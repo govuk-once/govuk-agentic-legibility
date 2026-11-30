@@ -9,6 +9,7 @@
  *  5. Values written as they are in the schema.
  *  6. Status text colours.
  *  7. Secondary text colour.
+ *  8. Blue button.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -168,4 +169,17 @@ button.govuk-link:active {
    secondary text colour, which is also used for hint text. */
 .secondary-text {
 	color: #505a5f;
+}
+
+/* 8. Blue button ----------------------------------------------------------------
+   A blue version of the GOV.UK button. The Design System has no blue button,
+   because blue is normally kept for links, but the editor's designs use one for
+   a main action such as opening the graph or showing the modules. The blue is
+   the GOV.UK link colour and the shadow and hover are its dark blue. */
+.govuk-button--blue {
+	background-color: #1d70b8;
+	box-shadow: 0 2px 0 #003078;
+}
+.govuk-button--blue:hover {
+	background-color: #003078;
 }

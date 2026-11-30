@@ -92,7 +92,7 @@
 				<p class="govuk-body">This {subject} matches the schema with no warnings.</p>
 			{/if}
 
-			<a class="govuk-button picker-page__open picker-page__open--blue" href={openHref(selectedExample.slug)}>
+			<a class="govuk-button govuk-button--blue picker-page__open" href={openHref(selectedExample.slug)}>
 				Open the graph
 				<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 					<rect x="1" y="1" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -151,16 +151,5 @@
 		align-items: center;
 		gap: 10px;
 		margin-bottom: 0;
-	}
-
-	/* The GOV.UK Design System has no blue button variant of its own, blue is normally reserved for
-		links, but this screen's own design calls for a blue primary action here. */
-	.picker-page__open--blue {
-		background-color: #1d70b8;
-		box-shadow: 0 2px 0 #003078;
-	}
-
-	.picker-page__open--blue:hover {
-		background-color: #003078;
 	}
 </style>

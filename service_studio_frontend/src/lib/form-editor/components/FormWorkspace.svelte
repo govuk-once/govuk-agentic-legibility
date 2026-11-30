@@ -36,6 +36,9 @@
 		showDeveloperStates: boolean;
 		// Draws the sample best practice hints on the graph.
 		showHints: boolean;
+		// Shows the module menu across the top. The page holds it, so the menu stays open or closed when this
+		// component is shown afresh.
+		showModules: boolean;
 		// Where the person has dragged boxes to, and the call that records a drag. The page holds them, so they last
 		// when the developer states are shown or hidden and this component is shown afresh.
 		positions: NodePositions;
@@ -65,6 +68,7 @@
 		process,
 		showDeveloperStates,
 		showHints,
+		showModules,
 		positions,
 		onMoveNodes,
 		layoutRound,
@@ -266,7 +270,9 @@
 </script>
 
 <div class="form-workspace">
-	<ModuleMenu categories={moduleCategories} tools={formPaletteTools} />
+	{#if showModules}
+		<ModuleMenu categories={moduleCategories} tools={formPaletteTools} />
+	{/if}
 
 	<div class="form-workspace__body">
 		<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its card
@@ -393,7 +399,7 @@
 </div>
 
 <style>
-	/* The module menu runs across the top and the problems bar along the bottom. The canvas and the panel sit side
+	/* The module menu, while it is shown, runs across the top and the problems bar along the bottom. The canvas and the panel sit side
 		by side between them. */
 	.form-workspace {
 		display: flex;

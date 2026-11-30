@@ -106,6 +106,10 @@
 	// Whether the best practice hints are drawn on the graph. They are hidden at first.
 	let showHints = $state(false);
 
+	// Whether the module menu is shown across the top of the editor. It is shown at first, and hiding it gives the
+	// graph more room.
+	let showModules = $state(true);
+
 	// The number of steps is the number of numbered boxes shown, so it matches the numbers on the graph and the list.
 	const shown = $derived(
 		visibleGraph(processToGraph(process, formHiddenStateTypes), {
@@ -141,6 +145,20 @@
 					{branches === 1 ? 'branch' : 'branches'}
 				</span>
 			</div>
+			<button
+				class="govuk-button govuk-button--blue govuk-!-margin-bottom-0 form-editor-page__modules-button"
+				type="button"
+				aria-expanded={showModules}
+				onclick={() => (showModules = !showModules)}
+			>
+				<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+					<path d="M7 2.5V11.5M2.5 7H11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+				</svg>
+				Add module
+				<svg class="form-editor-page__modules-arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+					<path d="M2.5 6.25L5 3.75L7.5 6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</button>
 		</div>
 
 		<div class="form-editor-page__toolbar-controls">
@@ -155,15 +173,14 @@
 					<!-- Showing or hiding the developer states arranges the graph again, so boxes dragged before are put back. -->
 					<input
 						class="govuk-checkboxes__input"
-						id="show-developer-states"
+						id="show-error-states"
 						type="checkbox"
 						bind:checked={showDeveloperStates}
 						onchange={() => (positions = {})}
 					/>
-					<label class="govuk-label govuk-checkboxes__label" for="show-developer-states">Show developer states</label>
+					<label class="govuk-label govuk-checkboxes__label" for="show-error-states">Show error states</label>
 				</div>
 			</div>
-			<a class="govuk-link govuk-body-s govuk-!-margin-bottom-0" href={resolve('/edit-form')}>Choose a different form</a>
 		</div>
 	</div>
 
@@ -174,6 +191,7 @@
 			{process}
 			{showDeveloperStates}
 			{showHints}
+			{showModules}
 			{positions}
 			{layoutRound}
 			onMoveNodes={moveNodes}
@@ -242,6 +260,25 @@
 
 	.form-editor-page__stat + .form-editor-page__stat {
 		border-left: 1px solid #b1b4b6;
+	}
+
+	/* A shorter GOV.UK button that sits on one line with the step and branch counts, with a plus before its words and
+		an arrow after them. The GOV.UK button is too tall for the toolbar, so its padding is replaced. It is the same
+		height as the counts beside it, and has no shadow, so the two line up top and bottom. */
+	.form-editor-page__modules-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		flex-shrink: 0;
+		height: 32px;
+		padding: 0 10px;
+		box-shadow: none;
+	}
+
+	/* The arrow points up while the menu is open, to show that pressing the button closes it, and down while it is
+		closed. */
+	.form-editor-page__modules-button[aria-expanded='false'] .form-editor-page__modules-arrow {
+		transform: rotate(180deg);
 	}
 
 	.form-editor-page__toolbar-controls {
