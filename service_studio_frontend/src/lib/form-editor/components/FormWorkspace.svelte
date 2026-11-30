@@ -269,48 +269,29 @@
 	<ModuleMenu categories={moduleCategories} tools={formPaletteTools} />
 
 	<div class="form-workspace__body">
-		<!-- The canvas and the problems bar under it share one column, so the bar stops at the side panel and never
-			covers the panel's buttons. -->
-		<div class="form-workspace__canvas-column">
-			<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its card
-				too, ready for its words to be typed. -->
-			<ProcessCanvas
-				{process}
-				{graph}
-				paletteTools={formPaletteTools}
-				connectedStepKind="input"
-				showErrorRoutes={showDeveloperStates}
-				showDeveloperSteps={showDeveloperStates}
-				stepOutlineColours={stateOutlineColours}
-				{positions}
-				{layoutRound}
-				{onMoveNodes}
-				{drafts}
-				{onChangeDrafts}
-				onChangeProcess={applyChange}
-				bind:selectedStateId={() => selectedStateId, openCard}
-				bind:messages
-				onEditState={openCard}
-				onDeleteStates={removeFromProcess}
-				{problemMarks}
-				{hints}
-			/>
-
-			<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
-				{#snippet actions()}
-					{#if sendRefused && errors.length > 0}
-						<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">Fix the errors in problems before sending</p>
-					{/if}
-					{#if sendFailed}
-						<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">The draft could not be saved in this browser, so it was not sent</p>
-					{/if}
-					<!-- A draft can be saved with errors and warnings, because it is a way to stop part way through or to ask for
-						help before the form is finished. -->
-					<SaveDraftButton onSave={onSaveDraft} />
-					<button class="govuk-button govuk-!-margin-bottom-0" type="button" onclick={sendToOwnerReview}>Send to review</button>
-				{/snippet}
-			</ProblemsDrawer>
-		</div>
+		<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its card
+			too, ready for its words to be typed. -->
+		<ProcessCanvas
+			{process}
+			{graph}
+			paletteTools={formPaletteTools}
+			connectedStepKind="input"
+			showErrorRoutes={showDeveloperStates}
+			showDeveloperSteps={showDeveloperStates}
+			stepOutlineColours={stateOutlineColours}
+			{positions}
+			{layoutRound}
+			{onMoveNodes}
+			{drafts}
+			{onChangeDrafts}
+			onChangeProcess={applyChange}
+			bind:selectedStateId={() => selectedStateId, openCard}
+			bind:messages
+			onEditState={openCard}
+			onDeleteStates={removeFromProcess}
+			{problemMarks}
+			{hints}
+		/>
 
 		<aside class="form-workspace__panel" aria-label="Steps">
 			{#if openState && selection.code && (openState.state_type === 'input' || openState.state_type === 'output') && selectedRowIndex >= 0}
@@ -392,11 +373,28 @@
 			{/if}
 		</aside>
 	</div>
+
+	<!-- The problems bar runs along the bottom of the whole editor, under the canvas and the side panel, so the edit
+		card ends above it. Opened, its list lies over the bottom of the canvas and the card. -->
+	<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
+		{#snippet actions()}
+			{#if sendRefused && errors.length > 0}
+				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">Fix the errors in problems before sending</p>
+			{/if}
+			{#if sendFailed}
+				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">The draft could not be saved in this browser, so it was not sent</p>
+			{/if}
+			<!-- A draft can be saved with errors and warnings, because it is a way to stop part way through or to ask for
+				help before the form is finished. -->
+			<SaveDraftButton onSave={onSaveDraft} />
+			<button class="govuk-button govuk-!-margin-bottom-0" type="button" onclick={sendToOwnerReview}>Send to review</button>
+		{/snippet}
+	</ProblemsDrawer>
 </div>
 
 <style>
-	/* The module menu runs across the top, over the canvas and the panel, which sit side by side below it. The
-		problems bar runs along the bottom of the canvas. */
+	/* The module menu runs across the top and the problems bar along the bottom. The canvas and the panel sit side
+		by side between them. */
 	.form-workspace {
 		display: flex;
 		flex-direction: column;
@@ -408,13 +406,6 @@
 		display: flex;
 		flex: 1 1 auto;
 		min-height: 0;
-	}
-
-	.form-workspace__canvas-column {
-		display: flex;
-		flex-direction: column;
-		flex: 1 1 auto;
-		min-width: 0;
 	}
 
 	.form-workspace__panel {

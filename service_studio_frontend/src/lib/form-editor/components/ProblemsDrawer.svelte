@@ -150,7 +150,7 @@
 	.problems-drawer {
 		--problems-number-column-width: 50px;
 		--problems-step-column-width: 180px;
-		--problems-bar-height: 69px;
+		--problems-bar-height: 55px;
 		position: relative;
 		z-index: 10;
 		flex: 0 0 var(--problems-bar-height);
@@ -168,8 +168,8 @@
 		border-top: 1px solid #b1b4b6;
 	}
 
-	/* While the list is open it lies over the graph, so a soft shadow along its top edge lifts it off the graph. The
-		negative spread keeps the shadow to the top edge, so none of it falls on the side panel beside the console. */
+	/* While the list is open it lies over the graph and the side panel, so a soft shadow along its top edge lifts it
+		off them. The negative spread keeps the shadow to the top edge. */
 	.problems-drawer__panel--open {
 		box-shadow: 0 -10px 15px -10px rgba(11, 12, 12, 0.15);
 	}
