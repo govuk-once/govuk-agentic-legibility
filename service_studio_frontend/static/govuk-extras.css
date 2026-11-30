@@ -4,6 +4,11 @@
  *  1. GDS Transport @font-face wired to the .ttf files under /static/fonts
  *     (gov.css ships @font-face blocks with their src: commented out).
  *  2. govuk-tag component, absent from this gov.css build.
+ *  3. Back link component, absent from this gov.css build.
+ *  4. Link colour on button elements that use govuk-link.
+ *  5. Values written as they are in the schema.
+ *  6. Status text colours.
+ *  7. Secondary text colour.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -155,4 +160,12 @@ button.govuk-link:active {
 }
 .status-text-problem {
 	color: #d4351c;
+}
+
+/* 7. Secondary text -------------------------------------------------------------
+   Grey text for words that support the main text, such as step numbers, counts,
+   hints beside a heading and descriptions under a title. It is the GOV.UK
+   secondary text colour, which is also used for hint text. */
+.secondary-text {
+	color: #505a5f;
 }
