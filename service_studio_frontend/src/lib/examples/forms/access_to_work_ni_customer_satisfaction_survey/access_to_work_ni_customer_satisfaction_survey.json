@@ -10,7 +10,7 @@
   },
   "states": {
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "How satisfied are you with the support you are receiving through Access to Work (NI)",
       "metadata": {
         "forms_step_id": "TEnubBvJ",
@@ -91,7 +91,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you feel that Access to Work (NI) support has helped to increase your confidence in work",
       "metadata": {
         "forms_step_id": "vei6JFAR",
@@ -172,7 +172,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you have any further feedback regarding your Access to Work (NI) support",
       "metadata": {
         "forms_step_id": "Y2c4riFY",
@@ -201,7 +201,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -210,7 +210,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

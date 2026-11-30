@@ -10,7 +10,7 @@
   },
   "states": {
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "Does the consumer choose or order the food in person at the premises",
       "metadata": {
         "forms_step_id": "ZR8Ya11i",
@@ -51,7 +51,7 @@
       "next": "step_1_routing"
     },
     "step_1_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_1",
       "metadata": {},
       "rules": [
@@ -66,7 +66,7 @@
       "default": "step_2"
     },
     "step_1_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -75,14 +75,14 @@
       "next": "step_1_exit_1_end"
     },
     "step_1_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the food presented to the consumer in packaging",
       "metadata": {
         "forms_step_id": "62bdjgQr",
@@ -123,7 +123,7 @@
       "next": "step_2_routing"
     },
     "step_2_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_2",
       "metadata": {},
       "rules": [
@@ -138,7 +138,7 @@
       "default": "step_3"
     },
     "step_2_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -147,14 +147,14 @@
       "next": "step_2_exit_1_end"
     },
     "step_2_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the food packaged before the consumer selects or orders it",
       "metadata": {
         "forms_step_id": "RJCfJ76o",
@@ -195,7 +195,7 @@
       "next": "step_3_routing"
     },
     "step_3_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_3",
       "metadata": {},
       "rules": [
@@ -210,7 +210,7 @@
       "default": "step_4"
     },
     "step_3_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -219,14 +219,14 @@
       "next": "step_3_exit_1_end"
     },
     "step_3_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the food packaged at the same place it is sold",
       "metadata": {
         "forms_step_id": "EmhJArxp",
@@ -267,7 +267,7 @@
       "next": "step_4_routing"
     },
     "step_4_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_4",
       "metadata": {},
       "rules": [
@@ -282,7 +282,7 @@
       "default": "step_5"
     },
     "step_4_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -291,14 +291,14 @@
       "next": "step_4_exit_1_end"
     },
     "step_4_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "Was this page useful",
       "metadata": {
         "forms_step_id": "czJb3XSe",
@@ -339,7 +339,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -348,7 +348,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

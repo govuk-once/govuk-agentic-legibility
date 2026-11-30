@@ -11,7 +11,7 @@
   },
   "states": {
     "declaration": {
-      "type": "output",
+      "state_type": "output",
       "name": "Declaration",
       "metadata": {},
       "channel": "transcript",
@@ -20,7 +20,7 @@
       "next": "declaration_accept"
     },
     "declaration_accept": {
-      "type": "input",
+      "state_type": "input",
       "name": "Accept Declaration",
       "metadata": {},
       "prompt": "Do you accept this declaration?",
@@ -32,7 +32,7 @@
       "next": "declaration_route"
     },
     "declaration_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Declaration Decision",
       "metadata": {},
       "rules": [
@@ -47,14 +47,14 @@
       "default": "declaration_declined"
     },
     "declaration_declined": {
-      "type": "end",
+      "state_type": "end",
       "name": "Declaration Declined",
       "metadata": {},
       "status": "offramp",
       "outcome": "declaration_declined"
     },
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "Tell us your case number",
       "metadata": {
         "forms_step_id": "pZjzzMAb",
@@ -82,7 +82,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What's your name",
       "metadata": {
         "forms_step_id": "1kTppypm",
@@ -110,7 +110,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What's your address",
       "metadata": {
         "forms_step_id": "mXDXdC39",
@@ -141,7 +141,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -150,7 +150,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

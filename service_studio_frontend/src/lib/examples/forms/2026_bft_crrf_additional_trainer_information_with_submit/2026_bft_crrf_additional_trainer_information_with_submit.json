@@ -12,7 +12,7 @@
   },
   "states": {
     "declaration": {
-      "type": "output",
+      "state_type": "output",
       "name": "Declaration",
       "metadata": {},
       "channel": "transcript",
@@ -21,7 +21,7 @@
       "next": "declaration_accept"
     },
     "declaration_accept": {
-      "type": "input",
+      "state_type": "input",
       "name": "Accept Declaration",
       "metadata": {},
       "prompt": "Do you accept this declaration?",
@@ -33,7 +33,7 @@
       "next": "declaration_route"
     },
     "declaration_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Declaration Decision",
       "metadata": {},
       "rules": [
@@ -48,14 +48,14 @@
       "default": "declaration_declined"
     },
     "declaration_declined": {
-      "type": "end",
+      "state_type": "end",
       "name": "Declaration Declined",
       "metadata": {},
       "status": "offramp",
       "outcome": "declaration_declined"
     },
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please enter applicant full name",
       "metadata": {
         "forms_step_id": "b22bNSbn",
@@ -83,7 +83,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "Name of vessel the your BFT CRRF application submission related to",
       "metadata": {
         "forms_step_id": "du868isA",
@@ -111,7 +111,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please detail each additional person you are seeking training for",
       "metadata": {
         "forms_step_id": "cqtVpg4G",
@@ -140,7 +140,7 @@
       "next": "step_3_append"
     },
     "step_3_append": {
-      "type": "assign",
+      "state_type": "assign",
       "name": "Append Answer",
       "metadata": {
         "group": "Add another answer"
@@ -155,7 +155,7 @@
       "next": "step_3_more"
     },
     "step_3_more": {
-      "type": "input",
+      "state_type": "input",
       "name": "Add Another Answer",
       "metadata": {
         "group": "Add another answer"
@@ -169,7 +169,7 @@
       "next": "step_3_repeat_route"
     },
     "step_3_repeat_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Repeat Question",
       "metadata": {
         "group": "Add another answer"
@@ -186,7 +186,7 @@
       "default": "submit"
     },
     "submit": {
-      "type": "api_call",
+      "state_type": "api_call",
       "name": "Submit form",
       "method": "POST",
       "service": "unconnected_service",
@@ -216,7 +216,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -225,13 +225,13 @@
       "next": "wait_for_processing"
     },
     "wait_for_processing": {
-      "type": "wait",
+      "state_type": "wait",
       "name": "Wait for the form to be processed",
       "duration": "PT30M",
       "next": "check_submission"
     },
     "check_submission": {
-      "type": "api_call",
+      "state_type": "api_call",
       "name": "Check submission",
       "method": "GET",
       "service": "govuk_forms",
@@ -250,7 +250,7 @@
       "next": "submission_processed"
     },
     "submission_processed": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Submission processed",
       "rules": [
         {
@@ -265,12 +265,12 @@
       "default": "wait_for_processing"
     },
     "end_submit_failed": {
-      "type": "end",
+      "state_type": "end",
       "name": "Something went wrong",
       "status": "failed"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

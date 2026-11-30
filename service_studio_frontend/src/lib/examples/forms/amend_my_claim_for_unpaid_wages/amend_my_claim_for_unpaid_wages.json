@@ -10,7 +10,7 @@
   },
   "states": {
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your full name",
       "metadata": {
         "forms_step_id": "22Ce6dqH",
@@ -37,7 +37,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your claim reference number",
       "metadata": {
         "forms_step_id": "bTPHEvKy",
@@ -64,7 +64,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your National Insurance number",
       "metadata": {
         "forms_step_id": "pjDzvJ8t",
@@ -85,7 +85,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "SPXg8A7U",
@@ -106,7 +106,7 @@
       "next": "step_5"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your date of birth",
       "metadata": {
         "forms_step_id": "sP9mkgSr",
@@ -133,7 +133,7 @@
       "next": "step_6"
     },
     "step_6": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your address",
       "metadata": {
         "forms_step_id": "Pa1xUiN9",
@@ -163,7 +163,7 @@
       "next": "step_7"
     },
     "step_7": {
-      "type": "input",
+      "state_type": "input",
       "name": "What company were you made redundant from",
       "metadata": {
         "forms_step_id": "2SZZ9xwN",
@@ -184,7 +184,7 @@
       "next": "step_8"
     },
     "step_8": {
-      "type": "input",
+      "state_type": "input",
       "name": "What type of wages are you owed",
       "metadata": {
         "forms_step_id": "ap76rrLF",
@@ -211,7 +211,7 @@
       "next": "step_9"
     },
     "step_9": {
-      "type": "input",
+      "state_type": "input",
       "name": "What dates did you work but were not paid for",
       "metadata": {
         "forms_step_id": "1ad2Du5X",
@@ -238,7 +238,7 @@
       "next": "step_10"
     },
     "step_10": {
-      "type": "input",
+      "state_type": "input",
       "name": "Within these dates, did you work any days that were not part of your normal shift pattern",
       "metadata": {
         "forms_step_id": "b88uDG94",
@@ -265,7 +265,7 @@
       "next": "step_11"
     },
     "step_11": {
-      "type": "input",
+      "state_type": "input",
       "name": "If your employer sent you a payslip but did not pay you, what is the ‘net’ amount you're owed?",
       "metadata": {
         "forms_step_id": "pzusXV1T",
@@ -292,7 +292,7 @@
       "next": "step_12"
     },
     "step_12": {
-      "type": "input",
+      "state_type": "input",
       "name": "If your employer did not pay you, what is the 'gross' amount you're owed",
       "metadata": {
         "forms_step_id": "f8dFiydv",
@@ -319,7 +319,7 @@
       "next": "step_13"
     },
     "step_13": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you have an attachment of earnings in place",
       "metadata": {
         "forms_step_id": "XTjJsYv4",
@@ -359,7 +359,7 @@
       "next": "step_13_routing"
     },
     "step_13_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_13",
       "metadata": {},
       "rules": [
@@ -374,7 +374,7 @@
       "default": "step_14"
     },
     "step_14": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the attachment of earnings you have",
       "metadata": {
         "forms_step_id": "NTa51Mja",
@@ -401,7 +401,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -410,7 +410,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",
