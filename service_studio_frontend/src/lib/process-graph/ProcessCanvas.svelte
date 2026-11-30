@@ -2,8 +2,8 @@
 	import { addModule, isModuleKey } from '$lib/modules/add-module';
 	import type { PaletteTool } from '$lib/modules/module-catalogue';
 	import type { ModuleKey } from '$lib/modules/module-states';
-	import { addLooseStep, addStepBeforeStart, isNewStepKind, type NewStepKind } from '$lib/schema/workflow/edit-journey';
-	import type { WorkingProcess } from '$lib/schema/workflow/working-process';
+	import { addLooseStep, addStepBeforeStart, isNewStepKind, type NewStepKind } from '$lib/schema/frontend/edit-journey';
+	import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 	import {
 		addDraft,
 		addDraftLine,

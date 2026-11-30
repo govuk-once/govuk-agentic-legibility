@@ -1,7 +1,7 @@
 import { describeDuration } from '$lib/process-graph/describe-value';
-import type { WaitState } from '$lib/schema/workflow/states';
+import type { WaitState } from '$lib/schema/workflow/wait-state';
 import { durationSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
-import type { WorkingWait } from '$lib/schema/workflow/working-process';
+import type { WorkingWait } from '$lib/schema/frontend/working-process';
 import type { StepValuesResult } from '$lib/form-editor/step-values/step-values';
 
 /*

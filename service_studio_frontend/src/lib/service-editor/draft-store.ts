@@ -1,6 +1,6 @@
 import type { DraftLoad } from '$lib/drafts/draft-load';
 import { parseWorkflow } from '$lib/schema/workflow/validate';
-import type { WorkingWorkflow } from '$lib/schema/workflow/working-process';
+import type { WorkingWorkflow } from '$lib/schema/frontend/working-process';
 
 /*
 	Holds a generated service draft in the browser tab so that the service editor can open it. The draft is generated

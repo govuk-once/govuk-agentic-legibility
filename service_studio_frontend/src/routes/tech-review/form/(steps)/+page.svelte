@@ -17,7 +17,7 @@
 		type WorkflowSettings,
 		type WorkflowSettingsField,
 		type WorkflowSettingsProblem
-	} from '$lib/schema/workflow/workflow-settings';
+	} from '$lib/schema/frontend/workflow-settings';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

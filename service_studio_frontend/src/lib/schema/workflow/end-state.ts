@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { baseStateFields } from '$lib/schema/workflow/states';
+import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
+import { expressionSchema } from '$lib/schema/workflow/expression';
 
 // How a process finished. The executor and the graph both read this to tell success from a failure.
 export const completionStatusSchema = z.enum(['success', 'cancelled', 'failed', 'offramp', 'needs_attention']);

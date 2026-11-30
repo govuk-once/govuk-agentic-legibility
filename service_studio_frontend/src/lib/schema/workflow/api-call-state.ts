@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { expressionSchema } from '$lib/schema/workflow/expression';
-import { baseStateFields } from '$lib/schema/workflow/states';
+import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
 import { durationSchema, dynamicRefSchema, stateRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
 
 /*

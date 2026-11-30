@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { NodePositions } from '$lib/process-graph/process-graph-types';
-import type { WorkingWorkflow } from '$lib/schema/workflow/working-process';
+import type { WorkingWorkflow } from '$lib/schema/frontend/working-process';
 
 /*
 	Saves forms that are still being worked on, so a person can leave one and come back to it, and move it between the

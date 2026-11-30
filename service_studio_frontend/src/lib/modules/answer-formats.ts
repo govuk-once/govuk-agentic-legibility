@@ -1,7 +1,7 @@
-import { answerTypeKey } from '$lib/schema/workflow/answer-types';
-import { withNote } from '$lib/schema/workflow/edit-state';
+import { answerTypeKey } from '$lib/schema/frontend/answer-types';
+import { withNote } from '$lib/schema/frontend/edit-state';
 import type { AnswerDefinition } from '$lib/schema/workflow/input-state';
-import type { WorkingState } from '$lib/schema/workflow/working-process';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
 import { isModuleKey } from '$lib/modules/add-module';
 import { moduleDefinitions } from '$lib/modules/module-states';
 

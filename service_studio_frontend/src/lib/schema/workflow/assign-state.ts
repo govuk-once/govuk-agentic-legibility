@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { baseStateFields } from '$lib/schema/workflow/states';
+import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
+import { expressionSchema } from '$lib/schema/workflow/expression';
+import { stateRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
 
 
 // Sets process variables. Each key is the variable to change and each value is an expression.

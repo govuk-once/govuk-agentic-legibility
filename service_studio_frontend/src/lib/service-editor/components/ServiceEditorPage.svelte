@@ -6,7 +6,7 @@
 	import { editStages } from '$lib/components/progress-stages';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
-	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/workflow/working-process';
+	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
 	import { processToGraph, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { tidyCode } from '$lib/graph-kit/tidy-code';
 	import type { Workflow } from '$lib/schema/workflow/workflow';

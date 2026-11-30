@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WorkingState } from '$lib/schema/workflow/working-process';
+	import type { WorkingState } from '$lib/schema/frontend/working-process';
 	import { moduleTileFor } from '$lib/modules/module-catalogue';
 	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 

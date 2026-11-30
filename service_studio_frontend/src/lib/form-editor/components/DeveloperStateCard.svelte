@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import type { StateFact } from '$lib/process-graph/describe-state';
-	import type { WorkingState } from '$lib/schema/workflow/working-process';
+	import type { WorkingState } from '$lib/schema/frontend/working-process';
 
 	interface Props {
 		// The state shown, so the card can say which module it came from.

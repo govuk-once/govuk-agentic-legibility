@@ -1,7 +1,7 @@
 import { apiCallStateSchema } from '$lib/schema/workflow/api-call-state';
-import { isPlaceholderBodyValue } from '$lib/schema/workflow/placeholders';
+import { isPlaceholderBodyValue } from '$lib/schema/frontend/placeholders';
 import { variablePathSchema } from '$lib/schema/workflow/primitives';
-import type { WorkingApiCall } from '$lib/schema/workflow/working-process';
+import type { WorkingApiCall } from '$lib/schema/frontend/working-process';
 import type { StepValueProblem, StepValuesResult } from '$lib/form-editor/step-values/step-values';
 
 /*

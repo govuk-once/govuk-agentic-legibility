@@ -20,8 +20,8 @@
 		withNextChoice,
 		withText,
 		withTitleAndDescription
-	} from '$lib/schema/workflow/edit-state';
-	import type { WorkingState } from '$lib/schema/workflow/working-process';
+	} from '$lib/schema/frontend/edit-state';
+	import type { WorkingState } from '$lib/schema/frontend/working-process';
 	import RemoveStepConfirm from '$lib/components/RemoveStepConfirm.svelte';
 
 	interface Props {

@@ -1,6 +1,6 @@
 import { expressionSchema, type Expression } from '$lib/schema/workflow/expression';
 import { variablePathSchema } from '$lib/schema/workflow/primitives';
-import type { WorkingAssign } from '$lib/schema/workflow/working-process';
+import type { WorkingAssign } from '$lib/schema/frontend/working-process';
 import type { StepValueProblem, StepValuesResult } from '$lib/form-editor/step-values/step-values';
 
 /*

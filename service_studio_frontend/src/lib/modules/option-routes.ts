@@ -1,7 +1,7 @@
-import { editableOptions } from '$lib/schema/workflow/answer-options';
-import { conditionForAnswer } from '$lib/schema/workflow/choice-answers';
-import { replaceState } from '$lib/schema/workflow/edit-state';
-import type { WorkingProcess, WorkingState } from '$lib/schema/workflow/working-process';
+import { editableOptions } from '$lib/schema/frontend/answer-options';
+import { conditionForAnswer } from '$lib/schema/frontend/choice-answers';
+import { replaceState } from '$lib/schema/frontend/edit-state';
+import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 import { isModuleKey } from '$lib/modules/add-module';
 import { isInModule, statesOfSameModule } from '$lib/modules/module-group';
 import { moduleDefinitions } from '$lib/modules/module-states';

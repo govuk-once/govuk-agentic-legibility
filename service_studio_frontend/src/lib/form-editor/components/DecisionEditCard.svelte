@@ -4,8 +4,8 @@
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
-	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/workflow/edit-state';
-	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/workflow/working-process';
+	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/frontend/edit-state';
+	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/frontend/working-process';
 	import { decisionRowLabels, ruleRowLabels } from '$lib/form-editor/decision-rows';
 
 	// The input a decision follows, with the number and title it has on the graph.

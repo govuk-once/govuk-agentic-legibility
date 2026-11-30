@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { placeholderWaitDuration } from '$lib/schema/workflow/placeholders';
-	import type { WorkingState, WorkingWait } from '$lib/schema/workflow/working-process';
+	import { placeholderWaitDuration } from '$lib/schema/frontend/placeholders';
+	import type { WorkingState, WorkingWait } from '$lib/schema/frontend/working-process';
 	import { typedDurationInWords, waitDurationField, waitDurationText, waitWithDuration } from '$lib/form-editor/step-values/wait-values';
 	import FieldError from '$lib/form-editor/components/FieldError.svelte';
 	import StepValuesForm from '$lib/form-editor/components/StepValuesForm.svelte';

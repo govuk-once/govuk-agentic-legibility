@@ -3,9 +3,9 @@
 import type { Edge, Node } from '@xyflow/svelte';
 import type { DecisionNodeData, StepNodeData, TerminalNodeData } from '$lib/graph-kit/node-types';
 import type { State } from '$lib/schema/workflow/process';
-import type { Route } from '$lib/schema/workflow/routes';
-import type { CompletionStatus } from '$lib/schema/workflow/states';
-import type { ProblemSeverity } from '$lib/schema/workflow/journey-problems';
+import type { Route } from '$lib/schema/frontend/routes';
+import type { CompletionStatus } from '$lib/schema/workflow/end-state';
+import type { ProblemSeverity } from '$lib/schema/frontend/journey-problems';
 
 // The copy of a module a state was added with: the key of the module, such as boolean_decision, and the random id
 // shared by every state of that one copy. The graph draws a border round the states that share an id.

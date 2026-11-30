@@ -1,4 +1,4 @@
-import type { WorkingProcess, WorkingState } from '$lib/schema/workflow/working-process';
+import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 import { moduleDefinitions, type ModuleKey } from '$lib/modules/module-states';
 
 /*

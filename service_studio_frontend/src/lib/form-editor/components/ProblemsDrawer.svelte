@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { ProblemSeverity } from '$lib/schema/workflow/journey-problems';
+	import type { ProblemSeverity } from '$lib/schema/frontend/journey-problems';
 	import type { JourneyProblem } from '$lib/schema/workflow/validate';
 	import { fixPictures } from '$lib/form-editor/fix-pictures';
 	import HowToFixPicture from '$lib/form-editor/components/HowToFixPicture.svelte';

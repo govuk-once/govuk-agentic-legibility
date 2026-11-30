@@ -8,7 +8,7 @@
 	import { saveDraftAsItIs } from '$lib/form-editor/review-draft';
 	import { ownerReviewSteps } from '$lib/form-editor/review-steps';
 	import { isTechReviewFinished } from '$lib/form-editor/tech-review-summary';
-	import { ownerDetailsOf, ownerDetailsProblems } from '$lib/schema/workflow/owner-details';
+	import { ownerDetailsOf, ownerDetailsProblems } from '$lib/schema/frontend/owner-details';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

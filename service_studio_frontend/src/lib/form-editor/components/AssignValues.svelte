@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WorkingAssign, WorkingState } from '$lib/schema/workflow/working-process';
+	import type { WorkingAssign, WorkingState } from '$lib/schema/frontend/working-process';
 	import {
 		assignKindLabels,
 		assignLinesOf,

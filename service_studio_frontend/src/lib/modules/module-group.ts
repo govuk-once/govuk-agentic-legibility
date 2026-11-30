@@ -1,4 +1,4 @@
-import type { WorkingProcess, WorkingState } from '$lib/schema/workflow/working-process';
+import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 
 /*
 	Finds the states that came in with the same copy of a module, by the group id each one keeps in its metadata. A

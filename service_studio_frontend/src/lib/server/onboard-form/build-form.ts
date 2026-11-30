@@ -1,7 +1,7 @@
 import { answerFormatOf, withFormatCheck } from '$lib/modules/answer-formats';
-import { answerTypeKey, answerTypesByKind } from '$lib/schema/workflow/answer-types';
+import { answerTypeKey, answerTypesByKind } from '$lib/schema/frontend/answer-types';
 import { isEditableInForm } from '$lib/form-editor/schema/form-states';
-import { descriptionKey } from '$lib/schema/workflow/edit-state';
+import { descriptionKey } from '$lib/schema/frontend/edit-state';
 import type { Process } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 import { buildDraftWorkflow } from '$lib/server/shared/build-draft-workflow';

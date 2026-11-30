@@ -1,5 +1,5 @@
 import { processToGraph, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
-import type { WorkingProcess } from '$lib/schema/workflow/working-process';
+import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 import { formHiddenStateTypes } from '$lib/form-editor/schema/form-states';
 
 /**

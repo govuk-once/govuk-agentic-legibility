@@ -1,4 +1,4 @@
-import { placeholderExecutor, placeholderNamespace, placeholderOwner } from '$lib/schema/workflow/placeholders';
+import { placeholderExecutor, placeholderNamespace, placeholderOwner } from '$lib/schema/frontend/placeholders';
 import type { Duration } from '$lib/schema/workflow/primitives';
 import type { Process } from '$lib/schema/workflow/process';
 import { currentSchemaVersion, type Manifest, type Workflow } from '$lib/schema/workflow/workflow';

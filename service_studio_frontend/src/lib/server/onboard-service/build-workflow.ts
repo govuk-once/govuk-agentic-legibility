@@ -1,5 +1,5 @@
-import { uniqueStateCode } from '$lib/schema/workflow/edit-process';
-import { placeholderApiCallDefaults, placeholderFailedEnd, placeholderRunTimeout } from '$lib/schema/workflow/placeholders';
+import { uniqueStateCode } from '$lib/schema/frontend/edit-process';
+import { placeholderApiCallDefaults, placeholderFailedEnd, placeholderRunTimeout } from '$lib/schema/frontend/placeholders';
 import type { Process } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 import { buildDraftWorkflow } from '$lib/server/shared/build-draft-workflow';

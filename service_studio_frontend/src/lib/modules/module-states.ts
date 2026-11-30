@@ -6,8 +6,8 @@ import {
 	placeholderOutput,
 	placeholderWaitDuration,
 	unconnectedApiCallDetails
-} from '$lib/schema/workflow/placeholders';
-import type { WorkingState } from '$lib/schema/workflow/working-process';
+} from '$lib/schema/frontend/placeholders';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { AnswerFormatKey } from '$lib/modules/answer-formats';
 import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
 

@@ -1,5 +1,5 @@
-import { descriptionKey } from '$lib/schema/workflow/edit-state';
-import { undecidedRule, unconnectedApiCallDetails } from '$lib/schema/workflow/placeholders';
+import { descriptionKey } from '$lib/schema/frontend/edit-state';
+import { undecidedRule, unconnectedApiCallDetails } from '$lib/schema/frontend/placeholders';
 import { firstVersion } from '$lib/server/shared/onboard-details';
 import { withProcessSchema } from '$lib/server/shared/process-json-schema';
 

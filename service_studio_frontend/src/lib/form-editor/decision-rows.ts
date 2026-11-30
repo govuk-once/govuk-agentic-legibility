@@ -1,6 +1,6 @@
 import { describeCondition } from '$lib/process-graph/describe-value';
-import { answerChoices, answerOfCondition } from '$lib/schema/workflow/choice-answers';
-import type { WorkingChoice, WorkingInput } from '$lib/schema/workflow/working-process';
+import { answerChoices, answerOfCondition } from '$lib/schema/frontend/choice-answers';
+import type { WorkingChoice, WorkingInput } from '$lib/schema/frontend/working-process';
 
 /*
 	The words shown beside each way out of a decision on its card. A decision has one way out for each of its rules

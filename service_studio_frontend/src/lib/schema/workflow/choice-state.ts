@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { conditionSchema } from '$lib/schema/workflow/condition';
-import { baseStateFields } from '$lib/schema/workflow/states';
+import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
 import { stateRefSchema } from '$lib/schema/workflow/primitives';
 
 /*

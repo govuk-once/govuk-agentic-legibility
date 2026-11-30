@@ -1,4 +1,4 @@
-import type { ApiCallState, RetryPolicy, Timeouts } from '$lib/schema/frontend/api-call-state';
+import type { ApiCallState, RetryPolicy, Timeouts } from '$lib/schema/workflow/api-call-state';
 import type { Condition } from '$lib/schema/workflow/condition';
 import type { InputState } from '$lib/schema/workflow/input-state';
 import type { Duration } from '$lib/schema/workflow/primitives';

@@ -7,7 +7,7 @@
 	import { isInModule } from '$lib/modules/module-group';
 	import { answerFormatOf, answerFormats, formatsFor, isAnswerFormatKey, withAnswerFormat } from '$lib/modules/answer-formats';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
-	import { editableOptions, newOption, withOptions } from '$lib/schema/workflow/answer-options';
+	import { editableOptions, newOption, withOptions } from '$lib/schema/frontend/answer-options';
 	import {
 		descriptionOf,
 		endsTheJourney,
@@ -19,8 +19,8 @@
 		withNote,
 		withText,
 		withTitleAndDescription
-	} from '$lib/schema/workflow/edit-state';
-	import type { WorkingState } from '$lib/schema/workflow/working-process';
+	} from '$lib/schema/frontend/edit-state';
+	import type { WorkingState } from '$lib/schema/frontend/working-process';
 	import { answerKindLabels } from '$lib/form-editor/state-labels';
 
 	interface Props {

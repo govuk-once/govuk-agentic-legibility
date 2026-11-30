@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { baseStateFields } from '$lib/schema/workflow/states';
+import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
+import { expressionSchema } from '$lib/schema/workflow/expression';
+import { stateRefSchema } from '$lib/schema/workflow/primitives';
 
 // Emits a message to the person or sends a notification. A new person facing step is usually this.
 export const outputStateSchema = z

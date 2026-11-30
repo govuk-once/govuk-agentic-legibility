@@ -1,7 +1,7 @@
 import { answerFormats } from '$lib/modules/answer-formats';
-import { answerTypeKey, answerTypesByKind } from '$lib/schema/workflow/answer-types';
-import { descriptionKey, hintKey } from '$lib/schema/workflow/edit-state';
-import { undecidedRule } from '$lib/schema/workflow/placeholders';
+import { answerTypeKey, answerTypesByKind } from '$lib/schema/frontend/answer-types';
+import { descriptionKey, hintKey } from '$lib/schema/frontend/edit-state';
+import { undecidedRule } from '$lib/schema/frontend/placeholders';
 import { firstVersion } from '$lib/server/shared/onboard-details';
 import { withProcessSchema } from '$lib/server/shared/process-json-schema';
 import { describeDraftModule, draftFormModuleKeys } from '$lib/server/onboard-form/draft-modules';

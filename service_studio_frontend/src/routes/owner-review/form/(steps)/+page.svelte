@@ -14,7 +14,7 @@
 		type OwnerDetails,
 		type OwnerDetailsField,
 		type OwnerDetailsProblem
-	} from '$lib/schema/workflow/owner-details';
+	} from '$lib/schema/frontend/owner-details';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

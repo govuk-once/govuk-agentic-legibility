@@ -1,5 +1,5 @@
 import { describeDuration } from '$lib/process-graph/describe-value';
-import { placeholderApiCallDefaults } from '$lib/schema/workflow/placeholders';
+import { placeholderApiCallDefaults } from '$lib/schema/frontend/placeholders';
 import type { Manifest, Workflow } from '$lib/schema/workflow/workflow';
 import { flexConnections } from '$lib/form-editor/flex-connections';
 import { techReviewChecked } from '$lib/form-editor/step-values/step-values';

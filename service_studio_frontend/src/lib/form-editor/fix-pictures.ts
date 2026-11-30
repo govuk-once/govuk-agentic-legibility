@@ -1,4 +1,4 @@
-import type { JourneyProblemKind } from '$lib/schema/workflow/journey-problems';
+import type { JourneyProblemKind } from '$lib/schema/frontend/journey-problems';
 
 /*
 	The small before and after pictures shown in the "How to fix it" column of the problems console, one for each sort

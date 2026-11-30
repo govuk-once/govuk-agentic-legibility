@@ -1,6 +1,6 @@
 import { processToGraph, visibleGraph } from '$lib/process-graph/process-to-graph';
 import { stateRows, type StateRow } from '$lib/process-graph/state-rows';
-import type { WorkingProcess } from '$lib/schema/workflow/working-process';
+import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 import { formHiddenStateTypes } from '$lib/form-editor/schema/form-states';
 
 /*

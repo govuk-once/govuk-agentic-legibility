@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { expressionSchema } from '$lib/schema/workflow/expression';
-import { durationOrRefSchema, metadataSchema, stateRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
 
 // Each workflow state is represented by a separate schema
 import { inputStateSchema } from '$lib/schema/workflow/input-state';
@@ -28,19 +26,13 @@ import { waitStateSchema } from '$lib/schema/workflow/wait-state';
 	   nothing back leaves the key out, and null is refused.
 */
 
-/**
- * The keys of the BaseState class in section 1.7 of the unified class structure document that every state
- * shares: the optional title and the notes. Each state schema spreads these in, so they are described once.
- * The document names the state type key state_type, as a field of BaseState. Each state gives it its own fixed value,
- * so it is written in each state schema and not here. A file may also say type, which is accepted when it is read.
- * See acceptTypeAlias in process.ts.
- */
-export const baseStateFields = {
-	name: z.string().min(1).optional(),
-	metadata: metadataSchema.optional()
-};
+// The keys every state shares, baseStateFields, are in base-state-fields.ts. They cannot live in this file,
+// because this file imports every state file, and a state file importing back from here makes a circular import.
 
-
+// Any one of the eight states. Open question: should this be z.discriminatedUnion('state_type', ...)?
+// It accepts the same states, but when a state is wrong it reports the real problem, such as a missing
+// prompt, where z.union reports only "Invalid input". Those messages are sent back to the AI when an
+// onboarding draft fails the check, so a clearer message may help it correct the draft.
 export const stateSchema = z.union([
 	inputStateSchema,
 	outputStateSchema,

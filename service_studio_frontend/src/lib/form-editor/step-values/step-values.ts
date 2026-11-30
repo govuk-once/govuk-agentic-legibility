@@ -1,6 +1,6 @@
 import { processToGraph, stateTitle } from '$lib/process-graph/process-to-graph';
-import { noteOf, replaceState, withNote } from '$lib/schema/workflow/edit-state';
-import type { WorkingState } from '$lib/schema/workflow/working-process';
+import { noteOf, replaceState, withNote } from '$lib/schema/frontend/edit-state';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 import { formDeveloperStateTypes } from '$lib/form-editor/schema/form-states';
 

@@ -10,7 +10,7 @@
 	import { saveDraftAsItIs, saveReviewedForm } from '$lib/form-editor/review-draft';
 	import { stateLabels, stateTagColours } from '$lib/form-editor/state-labels';
 	import { developerSteps, stepValuesSummary, withEntryState } from '$lib/form-editor/step-values/step-values';
-	import type { WorkingState } from '$lib/schema/workflow/working-process';
+	import type { WorkingState } from '$lib/schema/frontend/working-process';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

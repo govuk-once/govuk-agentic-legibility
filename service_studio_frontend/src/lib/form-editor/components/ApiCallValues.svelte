@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { WorkingApiCall, WorkingState } from '$lib/schema/workflow/working-process';
+	import type { WorkingApiCall, WorkingState } from '$lib/schema/frontend/working-process';
 	import { apiCallFields, apiCallMethods, apiCallValuesOf, apiCallWithValues, savedAnswerExample, type ApiCallValues } from '$lib/form-editor/step-values/api-call-values';
 	import FieldError from '$lib/form-editor/components/FieldError.svelte';
 	import StepValuesForm from '$lib/form-editor/components/StepValuesForm.svelte';

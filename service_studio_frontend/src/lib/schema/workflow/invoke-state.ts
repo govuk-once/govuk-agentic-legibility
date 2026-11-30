@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { catchClauseSchema } from '$lib/schema/workflow/api-call-state';
 import { expressionSchema } from '$lib/schema/workflow/expression';
-import { baseStateFields } from '$lib/schema/workflow/states';
+import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
 import { processRefSchema, stateRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
 
 /*

@@ -1,5 +1,5 @@
-import type { WorkingState } from '$lib/schema/workflow/working-process';
-import { routesOf, type Route } from '$lib/schema/workflow/routes';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
+import { routesOf, type Route } from '$lib/schema/frontend/routes';
 import { describeCondition, describeDuration, describeExpression } from '$lib/process-graph/describe-value';
 import { tidyCode } from '$lib/graph-kit/tidy-code';
 

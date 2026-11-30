@@ -1,9 +1,11 @@
 import { apiCallStateSchema } from '$lib/schema/workflow/api-call-state';
 import { inputStateSchema } from '$lib/schema/workflow/input-state';
-import { textOf } from '$lib/schema/workflow/edit-state';
-import { placeholderInput, placeholderOutput, placeholderWaitDuration, unconnectedApiCallDetails } from '$lib/schema/workflow/placeholders';
-import type { WorkingState } from '$lib/schema/workflow/working-process';
-import { assignStateSchema, outputStateSchema, waitStateSchema } from '$lib/schema/workflow/states';
+import { textOf } from '$lib/schema/frontend/edit-state';
+import { placeholderInput, placeholderOutput, placeholderWaitDuration, unconnectedApiCallDetails } from '$lib/schema/frontend/placeholders';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
+import { assignStateSchema } from '$lib/schema/workflow/assign-state';
+import { outputStateSchema } from '$lib/schema/workflow/output-state';
+import { waitStateSchema } from '$lib/schema/workflow/wait-state';
 
 /*
 	Changing a step from one type to another, for example an input to an output. Only the types that

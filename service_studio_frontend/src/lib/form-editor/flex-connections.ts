@@ -1,8 +1,8 @@
 import { processToGraph, stateTitle } from '$lib/process-graph/process-to-graph';
 import type { ApiCallState } from '$lib/schema/workflow/api-call-state';
-import { isPlaceholderBodyValue, isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/workflow/placeholders';
+import { isPlaceholderBodyValue, isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
 import type { Workflow } from '$lib/schema/workflow/workflow';
-import type { WorkingProcess } from '$lib/schema/workflow/working-process';
+import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 import { withEntryState } from '$lib/form-editor/step-values/step-values';
 
 /*

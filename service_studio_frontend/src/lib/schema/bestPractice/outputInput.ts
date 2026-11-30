@@ -1,7 +1,8 @@
 import { z } from 'zod';
+// Should these two lines be deleted, as the file does not use them?
 import { inputStateSchema } from '$lib/schema/workflow/input-state';
-import { outputStateSchema } from '$lib/schema/workflow/states';
-import { stateSchema } from '$lib/schame/workflow/workflow';
+import { outputStateSchema } from '$lib/schema/workflow/output-state';
+import { stateSchema } from '$lib/schema/workflow/states';
 
 
 export const outputInputSchema = z.array(stateSchema).superRefine((items, ctx) => {
