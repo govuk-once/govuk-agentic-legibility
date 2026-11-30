@@ -1,11 +1,11 @@
 import type { z } from 'zod';
-import { hasNext } from '$lib/schema/workflow/edit-state';
-import { isUndecidedRule, placeholderMessage, placeholderQuestion } from '$lib/schema/workflow/placeholders';
+import { hasNext } from '$lib/schema/frontend/edit-state';
+import { isUndecidedRule, placeholderMessage, placeholderQuestion } from '$lib/schema/frontend/placeholders';
 import { processSchema, type Process } from '$lib/schema/workflow/process';
-import { journeyOrder, reachableInOrder } from '$lib/schema/workflow/journey-order';
-import { schemaProblemTitle, wordsFor, type JourneyProblemKind } from '$lib/schema/workflow/journey-problems';
-import { routesOf } from '$lib/schema/workflow/routes';
-import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/workflow/working-process';
+import { journeyOrder, reachableInOrder } from '$lib/schema/frontend/journey-order';
+import { schemaProblemTitle, wordsFor, type JourneyProblemKind } from '$lib/schema/frontend/journey-problems';
+import { routesOf } from '$lib/schema/frontend/routes';
+import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
 import { workflowSchema, type Workflow } from '$lib/schema/workflow/workflow';
 
 /*

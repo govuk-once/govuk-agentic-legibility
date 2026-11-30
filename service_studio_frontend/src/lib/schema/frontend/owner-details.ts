@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { placeholderOwner } from '$lib/schema/workflow/placeholders';
+import { placeholderOwner } from '$lib/schema/frontend/placeholders';
 import type { Manifest } from '$lib/schema/workflow/workflow';
 
 /*
