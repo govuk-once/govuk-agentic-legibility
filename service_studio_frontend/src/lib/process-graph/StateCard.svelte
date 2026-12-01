@@ -6,8 +6,6 @@
 		// The step number. A decision has none, and is shown with a yellow diamond in its place.
 		number?: number;
 		title: string;
-		// A line of words under the title. Left out when the state has none.
-		description?: string;
 		tagLabel: string;
 		// The colour name the GOV.UK tag modifier expects, so the tag gets the right treatment for its kind of state.
 		tagColour: string;
@@ -28,7 +26,6 @@
 		stateId,
 		number,
 		title,
-		description,
 		tagLabel,
 		tagColour,
 		goesTo,
@@ -74,9 +71,6 @@
 	<div class="state-card__step">
 		<!-- The title is bold only while the row is selected, so the selected row stands out from the rest. -->
 		<h3 class={['govuk-body govuk-!-margin-bottom-0', selected && 'govuk-!-font-weight-bold']}>{title}</h3>
-		{#if description}
-			<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{description}</p>
-		{/if}
 	</div>
 	<div>
 		<strong class="govuk-tag govuk-tag--{tagColour}">{tagLabel}</strong>

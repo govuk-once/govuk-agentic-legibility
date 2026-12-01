@@ -16,7 +16,7 @@
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/frontend/edit-journey';
 	import { assignBefore, setStart } from '$lib/schema/frontend/edit-process';
-	import { descriptionOf, hasNext } from '$lib/schema/frontend/edit-state';
+	import { hasNext } from '$lib/schema/frontend/edit-state';
 	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
@@ -357,7 +357,6 @@
 						stateId={row.stateId}
 						number={row.number}
 						title={row.title}
-						description={descriptionOf(process.states[row.stateId])}
 						tagLabel={stateLabels[row.stateType]}
 						tagColour={stateTagColours[row.stateType]}
 						goesTo={goesTo(row.stateId)}

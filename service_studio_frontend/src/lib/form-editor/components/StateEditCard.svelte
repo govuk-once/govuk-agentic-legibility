@@ -11,12 +11,9 @@
 	import {
 		descriptionOf,
 		endsTheJourney,
-		hintKey,
-		noteOf,
 		nothingYet,
 		textOf,
 		withNextChoice,
-		withNote,
 		withText,
 		withTitleAndDescription
 	} from '$lib/schema/frontend/edit-state';
@@ -66,8 +63,7 @@
 	// Makes the id of each field unique, so the labels stay correct if two cards are ever on the page.
 	const fieldId = $props.id();
 
-	// An input has a hint and an answer type. A message has neither. The words field is named after what it holds:
-	// the question an input asks, or the message an output shows.
+	// The words field is named after what it holds: the question an input asks, or the message an output shows.
 	const isInput = $derived(currentState.state_type === 'input');
 	const wordsLabel = $derived(isInput ? 'Question' : 'Message');
 
@@ -75,8 +71,6 @@
 	// The card is shown afresh for each step, so it only needs the values the step had when it opened.
 	let draftTitle = $state(untrack(() => currentState.name ?? ''));
 	let draftWords = $state(untrack(() => textOf(currentState)));
-	let draftDescription = $state(untrack(() => descriptionOf(currentState)));
-	let draftHint = $state(untrack(() => noteOf(currentState, hintKey)));
 	let draftNext = $state(untrack(() => currentState.next ?? nothingYet));
 	// The options of an input where the person chooses, copied so each label can be typed into. An input with no
 	// options to change has none, and the options are not shown.
@@ -93,13 +87,14 @@
 	const removeNoun = $derived(isInModule(currentState) ? 'module' : 'step');
 
 	/**
-	 * Builds the changed step from what was typed and hands it over. The hint is only put on an input. Closing
-	 * the card is left to the page, because the page holds which step is open.
+	 * Builds the changed step from what was typed and hands it over. Closing the card is left to the page, because
+	 * the page holds which step is open.
 	 */
 	function applyChanges() {
-		const described = withTitleAndDescription(withText(currentState, draftWords), draftTitle, draftDescription);
-		const hinted = isInput ? withNote(described, hintKey, draftHint) : described;
-		const optioned = draftOptions ? withOptions(hinted, draftOptions) : hinted;
+		// The description and the hint are not edited on the card, so the description is passed back as it was and
+		// the hint is left untouched. Both stay in the form as they were generated or loaded.
+		const titled = withTitleAndDescription(withText(currentState, draftWords), draftTitle, descriptionOf(currentState));
+		const optioned = draftOptions ? withOptions(titled, draftOptions) : titled;
 		const formatted = formats.length > 0 ? withAnswerFormat(optioned, isAnswerFormatKey(draftFormat) ? draftFormat : undefined) : optioned;
 		onApply(withNextChoice(formatted, draftNext), draftNext === endsTheJourney);
 	}
@@ -136,32 +131,6 @@
 				bind:value={draftWords}
 			></textarea>
 		</div>
-
-		<div class="govuk-form-group state-edit-card__form-group">
-			<label class="govuk-label govuk-label--s" for="{fieldId}-description">Description</label>
-			<div id="{fieldId}-description-hint" class="govuk-hint govuk-!-margin-bottom-1">Not citizen facing</div>
-			<textarea
-				class="govuk-textarea govuk-!-margin-bottom-0"
-				id="{fieldId}-description"
-				name="description"
-				rows="2"
-				aria-describedby="{fieldId}-description-hint"
-				bind:value={draftDescription}
-			></textarea>
-		</div>
-
-		{#if isInput}
-			<div class="govuk-form-group state-edit-card__form-group">
-				<label class="govuk-label govuk-label--s" for="{fieldId}-hint">Hint</label>
-				<textarea
-					class="govuk-textarea govuk-!-margin-bottom-0"
-					id="{fieldId}-hint"
-					name="hint"
-					rows="2"
-					bind:value={draftHint}
-				></textarea>
-			</div>
-		{/if}
 
 		{#if formats.length > 0}
 			<div class="govuk-form-group state-edit-card__form-group">
