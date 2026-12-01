@@ -13,7 +13,7 @@
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
 	import { formStepCount } from '$lib/form-editor/form-step-count';
 	import { formHiddenStateTypes } from '$lib/form-editor/schema/form-states';
-	import FormWorkspace from '$lib/form-editor/components/FormWorkspace.svelte';
+	import FormWorkspace, { type EditorView } from '$lib/form-editor/components/FormWorkspace.svelte';
 
 	interface Props {
 		// The form to edit. The page edits the process the manifest names as its entry. A form opened from a saved
@@ -110,6 +110,9 @@
 	// graph more room.
 	let showModules = $state(true);
 
+	// Whether the graph or the list of steps is shown. The graph is shown at first.
+	let view = $state<EditorView>('graph');
+
 	// The number of steps is the number of numbered boxes shown, so it matches the numbers on the graph and the list.
 	const shown = $derived(
 		visibleGraph(processToGraph(process, formHiddenStateTypes), {
@@ -145,20 +148,23 @@
 					{branches === 1 ? 'branch' : 'branches'}
 				</span>
 			</div>
-			<button
-				class="govuk-button govuk-button--blue govuk-!-margin-bottom-0 form-editor-page__modules-button"
-				type="button"
-				aria-expanded={showModules}
-				onclick={() => (showModules = !showModules)}
-			>
-				<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-					<path d="M7 2.5V11.5M2.5 7H11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-				</svg>
-				Add module
-				<svg class="form-editor-page__modules-arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-					<path d="M2.5 6.25L5 3.75L7.5 6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-				</svg>
-			</button>
+			<!-- Modules are added on the graph, so the button is only shown with the graph. -->
+			{#if view === 'graph'}
+				<button
+					class="govuk-button govuk-button--blue govuk-!-margin-bottom-0 form-editor-page__modules-button"
+					type="button"
+					aria-expanded={showModules}
+					onclick={() => (showModules = !showModules)}
+				>
+					<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+						<path d="M7 2.5V11.5M2.5 7H11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+					</svg>
+					Add module
+					<svg class="form-editor-page__modules-arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+						<path d="M2.5 6.25L5 3.75L7.5 6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+					</svg>
+				</button>
+			{/if}
 		</div>
 
 		<div class="form-editor-page__toolbar-controls">
@@ -192,6 +198,7 @@
 			{showDeveloperStates}
 			{showHints}
 			{showModules}
+			bind:view
 			{positions}
 			{layoutRound}
 			onMoveNodes={moveNodes}

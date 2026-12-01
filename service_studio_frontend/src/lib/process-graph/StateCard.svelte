@@ -1,27 +1,25 @@
 <script lang="ts">
-	import RemoveStepConfirm from '$lib/components/RemoveStepConfirm.svelte';
 	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
 
 	interface Props {
 		stateId: string;
-		number: number;
+		// The step number. A decision has none, and is shown with a yellow diamond in its place.
+		number?: number;
 		title: string;
 		// A line of words under the title. Left out when the state has none.
 		description?: string;
 		tagLabel: string;
 		// The colour name the GOV.UK tag modifier expects, so the tag gets the right treatment for its kind of state.
 		tagColour: string;
+		// Where the state leads, one line for each way out.
+		goesTo: string[];
 		selected: boolean;
 		canMoveUp: boolean;
 		canMoveDown: boolean;
 		onSelect: (stateId: string) => void;
-		// The edit, remove and move actions are drawn on every card. A page that cannot do one gives no call for it,
-		// and choosing it does nothing.
+		// The edit and move actions are drawn on every row. A page that cannot do one gives no call for it, and
+		// choosing it does nothing.
 		onEdit?: (stateId: string) => void;
-		onRemove?: (stateId: string) => void;
-		// What removing takes out, in the person's words. A step that came in with a module takes the whole module, so
-		// an editor can say module here. It is step when left out.
-		removeNoun?: string;
 		onMoveUp?: (stateId: string) => void;
 		onMoveDown?: (stateId: string) => void;
 	}
@@ -33,87 +31,77 @@
 		description,
 		tagLabel,
 		tagColour,
+		goesTo,
 		selected,
 		canMoveUp,
 		canMoveDown,
 		onSelect,
 		onEdit,
-		onRemove,
-		removeNoun = 'step',
 		onMoveUp,
 		onMoveDown
 	}: Props = $props();
 
-	// Confirming locally, rather than removing immediately on the first click, guards against an accidental click on
-	// the remove icon losing a step.
-	let confirmingRemoval = $state(false);
+	// How the row is named to a screen reader, such as "step 3: Your name" or "decision: Repeat question".
+	const label = $derived(number === undefined ? `decision: ${title}` : `step ${number}: ${title}`);
 </script>
 
-<div class:state-card--selected={selected} class="state-card" role="group" aria-label="Step {number}: {title}">
-	<StateReorderButtons
-		label="step {number}: {title}"
-		{canMoveUp}
-		{canMoveDown}
-		onMoveUp={() => onMoveUp?.(stateId)}
-		onMoveDown={() => onMoveDown?.(stateId)}
-	/>
-	<span class="govuk-body-s govuk-!-font-weight-bold govuk-!-margin-bottom-0 state-card__number secondary-text" aria-hidden="true"
-		>{number}</span
-	>
-	<!-- A plain container, not a button, so the title stays a real heading rather than being nested inside
-		interactive content, which HTML does not allow. The invisible button layered over it is the actual
-		click target, sized to match by the absolute positioning below. A separate control from Edit:
-		activating this only highlights the step, both in this list and on the graph, it never opens the editor. -->
-	<div class="state-card__select">
-		<div class="state-card__summary">
-			<h3 class="govuk-heading-s govuk-!-margin-bottom-0">{title}</h3>
-			{#if description}
-				<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{description}</p>
-			{/if}
-			<!-- Status uses the supplied GOV.UK colour modifier rather than local tag styling. -->
-			<strong class="govuk-tag govuk-tag--{tagColour} state-card__tag">{tagLabel}</strong>
-		</div>
-		<button
-			type="button"
-			class="state-card__select-target"
-			aria-label="Select step {number}: {title}"
-			onclick={() => onSelect(stateId)}
-		></button>
-	</div>
+<!-- One row of the list of steps. Each part of the row is a column of the grid of the list it sits in, so the
+	columns line up from row to row. -->
+<div class:state-card--selected={selected} class="state-card" role="group" aria-label={label}>
+	<!-- The click target that highlights the state, here and on the graph. It lies over the whole row and is empty,
+		so the title stays a real heading, which HTML does not allow inside a button. It never opens the card, which is
+		what Edit does. The arrows and Edit sit above it. -->
+	<button type="button" class="state-card__select-target" aria-label="Select {label}" onclick={() => onSelect(stateId)}></button>
 
-	{#if confirmingRemoval}
-		<RemoveStepConfirm
-			noun={removeNoun}
-			onRemove={() => {
-				confirmingRemoval = false;
-				onRemove?.(stateId);
-			}}
-			onCancel={() => (confirmingRemoval = false)} />
-	{:else}
-		<div class="state-card__actions">
-			<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={() => onEdit?.(stateId)}>
-				Edit
-			</button>
-			<button
-				type="button"
-				class="state-card__remove"
-				aria-label={removeNoun === 'step' ? `Remove step ${number}: ${title}` : `Remove the ${removeNoun} that step ${number}: ${title} belongs to`}
-				onclick={() => (confirmingRemoval = true)}
-			>
-				<svg width="10" height="10" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-					<path d="M2 2 L12 12 M12 2 L2 12" fill="none" stroke="#505a5f" stroke-width="1.6" />
-				</svg>
-			</button>
-		</div>
-	{/if}
+	<div class="state-card__control">
+		<StateReorderButtons
+			{label}
+			{canMoveUp}
+			{canMoveDown}
+			onMoveUp={() => onMoveUp?.(stateId)}
+			onMoveDown={() => onMoveDown?.(stateId)}
+		/>
+	</div>
+	<span class="govuk-body-s govuk-!-margin-bottom-0 state-card__number secondary-text" aria-hidden="true">
+		{#if number === undefined}
+			<svg width="14" height="14" viewBox="0 0 22 22" aria-hidden="true">
+				<path d="M11 1.5L20.5 11L11 20.5L1.5 11Z" fill="#ffdd00" />
+			</svg>
+		{:else}
+			{number}
+		{/if}
+	</span>
+	<div class="state-card__step">
+		<!-- The title is bold only while the row is selected, so the selected row stands out from the rest. -->
+		<h3 class={['govuk-body govuk-!-margin-bottom-0', selected && 'govuk-!-font-weight-bold']}>{title}</h3>
+		{#if description}
+			<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{description}</p>
+		{/if}
+	</div>
+	<div>
+		<strong class="govuk-tag govuk-tag--{tagColour}">{tagLabel}</strong>
+	</div>
+	<div class="state-card__goes-to">
+		{#each goesTo as line, index (index)}
+			<p class="govuk-body govuk-!-margin-bottom-0">{line}</p>
+		{/each}
+	</div>
+	<div class="state-card__control">
+		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={() => onEdit?.(stateId)}>Edit</button>
+	</div>
 </div>
 
 <style>
+	/* The row spans every column of the list's grid and takes its columns from it, so the list says how wide each
+		column is and every row lines up. */
 	.state-card {
-		display: flex;
-		align-items: flex-start;
-		gap: 10px;
-		padding: 15px;
+		position: relative;
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+		align-items: start;
+		/* 40px on the left lines the arrows up with GOV.UK in the header and the form name in the toolbar. */
+		padding: 15px 20px 15px 40px;
 		background-color: #ffffff;
 		border-bottom: 1px solid #b1b4b6;
 		font-family: 'GDS Transport', arial, sans-serif;
@@ -121,17 +109,6 @@
 
 	.state-card--selected {
 		background-color: #e8f1f8;
-	}
-
-	.state-card__number {
-		flex-shrink: 0;
-		padding-top: 2px;
-	}
-
-	.state-card__select {
-		position: relative;
-		flex-grow: 1;
-		min-width: 0;
 	}
 
 	.state-card__select-target {
@@ -144,30 +121,34 @@
 		cursor: pointer;
 	}
 
-	.state-card__summary {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 5px;
+	/* Positioned so the arrows and Edit are drawn above the click target that covers the row. */
+	.state-card__control {
+		position: relative;
 	}
 
-	.state-card__tag {
-		margin: 5px 0 0;
-	}
-
-	.state-card__actions {
-		flex-shrink: 0;
+	/* The number, or a decision's diamond, sits in a square that turns blue with the row's selection, as the squares
+		on the rail do. */
+	.state-card__number {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 24px;
+		height: 24px;
+		border: 1px solid #b1b4b6;
 	}
 
-	.state-card__remove {
-		flex-shrink: 0;
+	.state-card--selected .state-card__number {
+		border-color: #1d70b8;
+		background-color: #1d70b8;
+		color: #ffffff;
+	}
+
+	.state-card__step,
+	.state-card__goes-to {
 		display: flex;
-		background: none;
-		border: 0;
-		padding: 0;
-		cursor: pointer;
+		flex-direction: column;
+		gap: 5px;
+		min-width: 0;
 	}
 </style>

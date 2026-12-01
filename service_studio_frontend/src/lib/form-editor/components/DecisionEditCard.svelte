@@ -6,7 +6,7 @@
 	import type { TargetOption } from '$lib/process-graph/state-rows';
 	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/frontend/edit-state';
 	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/frontend/working-process';
-	import { decisionRowLabels, ruleRowLabels } from '$lib/form-editor/decision-rows';
+	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 
 	// The input a decision follows, with the number and title it has on the graph.
 	type InputBefore = { input: WorkingInput; number: number; title: string };
@@ -37,9 +37,7 @@
 
 	// The words beside each way out of the decision, one for each rule and then one for the way taken when no rule
 	// matches. They name the answer that leads that way, and cannot be changed here.
-	const rowLabels = $derived(
-		afterDeveloperStep && !before ? ruleRowLabels(currentState) : decisionRowLabels(currentState, before?.input)
-	);
+	const rowLabels = $derived(wayOutLabels(currentState, before?.input, afterDeveloperStep !== undefined));
 
 	// What the person is choosing. It is held here, and not in the form being edited, until they choose Apply changes.
 	// The card is shown afresh for each decision, so it only needs the values the decision had when it opened. The

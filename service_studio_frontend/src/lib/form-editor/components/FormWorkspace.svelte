@@ -1,3 +1,8 @@
+<script module lang="ts">
+	// The two ways the form can be shown: as a graph, or as a list of its steps.
+	export type EditorView = 'graph' | 'list';
+</script>
+
 <script lang="ts">
 	import type { ContextItem } from '$lib/components/context';
 	import ProcessCanvas from '$lib/process-graph/ProcessCanvas.svelte';
@@ -19,10 +24,12 @@
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
-	import { isInModule, statesOfSameModule } from '$lib/modules/module-group';
+	import { statesOfSameModule } from '$lib/modules/module-group';
 	import { withRoutesForNewOptions } from '$lib/modules/option-routes';
 	import { formPaletteTools } from '$lib/form-editor/palette-tools';
 	import { formStepBlock } from '$lib/form-editor/step-blocks';
+	import { wayOutLabels } from '$lib/form-editor/decision-rows';
+	import { routesOf } from '$lib/schema/frontend/routes';
 	import { formDeveloperStateTypes, formHiddenStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
 	import { stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
 	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
@@ -40,6 +47,9 @@
 		// Shows the module menu across the top. The page holds it, so the menu stays open or closed when this
 		// component is shown afresh.
 		showModules: boolean;
+		// Whether the graph or the list is shown. The page holds it for the same reason as the module menu, and hides
+		// the Add module button while the list is shown.
+		view: EditorView;
 		// Where the person has dragged boxes to, and the call that records a drag. The page holds them, so they last
 		// when the developer states are shown or hidden and this component is shown afresh.
 		positions: NodePositions;
@@ -70,6 +80,7 @@
 		showDeveloperStates,
 		showHints,
 		showModules,
+		view = $bindable(),
 		positions,
 		onMoveNodes,
 		layoutRound,
@@ -176,6 +187,23 @@
 		return found && formDeveloperStateTypes.includes(found.state.state_type) ? stateTitle(found.state, found.code) : undefined;
 	}
 
+	/**
+	 * Says where a state leads, for the Goes to column of the list, naming each state the way the edit cards list
+	 * them. A decision with two ways out names both in the words its card gives them. One with more says how many
+	 * there are, because the full list would not fit in a row.
+	 */
+	function goesTo(code: string): string[] {
+		const state = process.states[code];
+		const nameOf = (target: string | undefined) =>
+			target === undefined ? 'Nothing yet' : (targets.find((option) => option.stateId === target)?.label ?? target);
+		if (state.state_type !== 'choice') return [nameOf(routesOf(state).find((route) => route.kind === 'next')?.target)];
+
+		const wayOuts = [...state.rules.map((rule) => rule.next), state.default];
+		if (wayOuts.length > 2) return [`Depends on the answer, ${wayOuts.length} routes`];
+		const labels = wayOutLabels(state, inputBefore(process, code)?.input, developerStepBefore(code) !== undefined);
+		return wayOuts.map((target, index) => `${labels[index]}: ${nameOf(target)}`);
+	}
+
 	// Highlights a state without opening its card, which is what choosing a card in the list does.
 	function highlight(code: string | null) {
 		if (code !== selection.code) selection = { code, open: false };
@@ -232,7 +260,7 @@
 		if (selectedStateId && !(selectedStateId in result.process.states)) highlight(null);
 	}
 
-	// Takes one state out, which is what Remove on its card and the cross on its card in the list do.
+	// Takes one state out, which is what Remove on its edit card does.
 	function removeState(code: string) {
 		removeFromProcess({ stateCodes: [code], lines: [] });
 	}
@@ -270,129 +298,146 @@
 	}
 </script>
 
+{#snippet viewToggle()}
+	<div class="view-toggle" role="group" aria-label="View">
+		<button class="view-toggle__button" type="button" aria-pressed={view === 'graph'} onclick={() => (view = 'graph')}>Graph</button>
+		<button class="view-toggle__button" type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
+	</div>
+{/snippet}
+
 <div class="form-workspace">
-	{#if showModules}
+	<!-- The module menu adds shapes to the graph, so it is only shown with the graph. -->
+	{#if showModules && view === 'graph'}
 		<ModuleMenu categories={moduleCategories} tools={formPaletteTools} />
 	{/if}
 
 	<div class="form-workspace__body">
-		<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its card
-			too, ready for its words to be typed. -->
-		<ProcessCanvas
-			{process}
-			{graph}
-			paletteTools={formPaletteTools}
-			connectedStepKind="input"
-			showErrorRoutes={showDeveloperStates}
-			showDeveloperSteps={showDeveloperStates}
-			stepOutlineColours={stateOutlineColours}
-			{positions}
-			{layoutRound}
-			{onMoveNodes}
-			{drafts}
-			{onChangeDrafts}
-			onChangeProcess={applyChange}
-			bind:selectedStateId={() => selectedStateId, openCard}
-			bind:messages
-			onEditState={openCard}
-			onDeleteStates={removeFromProcess}
-			{problemMarks}
-			{hints}
-		/>
+		{#if view === 'graph'}
+			<!-- The toggle lies over the top left corner of the graph, so the graph keeps its full height. -->
+			<div class="form-workspace__graph-toggle">{@render viewToggle()}</div>
 
-		<aside class="form-workspace__panel" aria-label="Steps">
-			{#if openState && selection.code && (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
-				{@const code = selection.code}
-				<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
-				{#key code}
-					<StateEditCard
-						currentState={openState}
-						number={selectedRow.number}
-						title={selectedRow.title}
-						totalSteps={steps}
-						targets={targets.filter((target) => target.stateId !== code)}
-						contextItems={stepContext[code] ?? []}
-						onContextChange={(items) => onChangeStepContext(code, items)}
-						onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
-						onCancel={() => (selection = { code, open: false })}
-						onSetStart={process.start === code ? undefined : () => makeStart(code)}
-						onEndJourney={canEndJourneyAt(process, code) ? () => endJourney(code) : undefined}
-						onRemove={() => removeState(code)}
-					/>
-				{/key}
-			{:else if openState && selection.code && openState.state_type === 'choice'}
-				{@const code = selection.code}
-				<!-- Shown afresh for each decision, so what was chosen for one never carries over to another. -->
-				{#key code}
-					<DecisionEditCard
-						currentState={openState}
-						title={stateTitle(openState, code)}
-						before={inputRowBefore(code)}
-						afterDeveloperStep={developerStepBefore(code)}
-						targets={targets.filter((target) => target.stateId !== code)}
-						onApply={(updated) => applyEdit(code, updated)}
-						onCancel={() => (selection = { code, open: false })}
-						onRemove={() => removeState(code)}
-					/>
-				{/key}
-			{:else if openState && selection.code && !isEditableInForm(openState)}
-				{@const code = selection.code}
-				<DeveloperStateCard
-					currentState={openState}
-					title={stateTitle(openState, code)}
-					tagLabel={stateLabels[openState.state_type]}
-					tagColour={stateTagColours[openState.state_type]}
-					facts={describeState(openState, code, () => undefined).facts}
-					onClose={() => (selection = { code, open: false })}
-				/>
-			{:else}
-				<div class="form-workspace__list">
-					<div class="form-workspace__list-header">
-						<h2 class="govuk-heading-s govuk-!-margin-bottom-0">Steps</h2>
-						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
-							{steps}
-							{steps === 1 ? 'step' : 'steps'} · {selectedRow?.number !== undefined ? `step ${selectedRow.number} selected` : 'nothing selected'}
-						</p>
-					</div>
+			<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its
+				card too, ready for its words to be typed. -->
+			<ProcessCanvas
+				{process}
+				{graph}
+				paletteTools={formPaletteTools}
+				connectedStepKind="input"
+				showErrorRoutes={showDeveloperStates}
+				showDeveloperSteps={showDeveloperStates}
+				stepOutlineColours={stateOutlineColours}
+				{positions}
+				{layoutRound}
+				{onMoveNodes}
+				{drafts}
+				{onChangeDrafts}
+				onChangeProcess={applyChange}
+				bind:selectedStateId={() => selectedStateId, openCard}
+				bind:messages
+				onEditState={openCard}
+				onDeleteStates={removeFromProcess}
+				{problemMarks}
+				{hints}
+			/>
+		{:else}
+			<div class="form-workspace__list">
+				<div class="form-workspace__list-toggle">{@render viewToggle()}</div>
 
-					<!-- Only the numbered steps have a card here. A decision is chosen on the graph or the rail. -->
-					{#each rows as row (row.stateId)}
-						{#if row.number !== undefined}
-							<StateCard
-								stateId={row.stateId}
-								number={row.number}
-								title={row.title}
-								description={descriptionOf(process.states[row.stateId])}
-								tagLabel={stateLabels[row.stateType]}
-								tagColour={stateTagColours[row.stateType]}
-								selected={row.stateId === selectedStateId}
-								canMoveUp={canMoveEarlier(process, row.stateId, formStepBlock)}
-								canMoveDown={canMoveLater(process, row.stateId, formStepBlock)}
-								onSelect={highlight}
-								onEdit={openCard}
-								onRemove={removeState}
-								removeNoun={isInModule(process.states[row.stateId]) ? 'module' : 'step'}
-								onMoveUp={(stateId) => moveStep(stateId, 'up')}
-								onMoveDown={(stateId) => moveStep(stateId, 'down')}
-							/>
-						{/if}
-					{/each}
+				<!-- The headings name the columns for a sighted person. Each row is named in full to a screen reader, so
+					the headings are hidden from it. -->
+				<div class="form-workspace__list-headings" aria-hidden="true">
+					<span></span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">No.</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Step</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Type</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Goes to</span>
+					<span></span>
 				</div>
 
-			{/if}
-		</aside>
+				<!-- A step is removed from the graph or its card, not from the list. -->
+				{#each rows as row (row.stateId)}
+					<StateCard
+						stateId={row.stateId}
+						number={row.number}
+						title={row.title}
+						description={descriptionOf(process.states[row.stateId])}
+						tagLabel={stateLabels[row.stateType]}
+						tagColour={stateTagColours[row.stateType]}
+						goesTo={goesTo(row.stateId)}
+						selected={row.stateId === selectedStateId}
+						canMoveUp={canMoveEarlier(process, row.stateId, formStepBlock)}
+						canMoveDown={canMoveLater(process, row.stateId, formStepBlock)}
+						onSelect={highlight}
+						onEdit={openCard}
+						onMoveUp={(stateId) => moveStep(stateId, 'up')}
+						onMoveDown={(stateId) => moveStep(stateId, 'down')}
+					/>
+				{/each}
+			</div>
+		{/if}
 
-		<!-- Choosing a square highlights its state on the graph and opens its card, the same as choosing its box. The
-			arrow closes the card and leaves the state highlighted, or opens the card of the highlighted state, or of the
-			first step when nothing is highlighted. -->
-		<StepRail
-			{rows}
-			{selectedStateId}
-			onChoose={openCard}
-			cardOpen={openState !== undefined}
-			onCloseCard={() => (selection = { code: selection.code, open: false })}
-			onOpenCard={() => openCard(selection.code ?? rows[0]?.stateId ?? null)}
-		/>
+		<!-- The card of the chosen state opens on the right, beside the graph or the list. -->
+		{#if openState && selection.code}
+			{@const code = selection.code}
+			<aside class="form-workspace__panel" aria-label="Edit card">
+				{#if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
+					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
+					{#key code}
+						<StateEditCard
+							currentState={openState}
+							number={selectedRow.number}
+							title={selectedRow.title}
+							totalSteps={steps}
+							targets={targets.filter((target) => target.stateId !== code)}
+							contextItems={stepContext[code] ?? []}
+							onContextChange={(items) => onChangeStepContext(code, items)}
+							onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
+							onCancel={() => (selection = { code, open: false })}
+							onSetStart={process.start === code ? undefined : () => makeStart(code)}
+							onEndJourney={canEndJourneyAt(process, code) ? () => endJourney(code) : undefined}
+							onRemove={() => removeState(code)}
+						/>
+					{/key}
+				{:else if openState.state_type === 'choice'}
+					<!-- Shown afresh for each decision, so what was chosen for one never carries over to another. -->
+					{#key code}
+						<DecisionEditCard
+							currentState={openState}
+							title={stateTitle(openState, code)}
+							before={inputRowBefore(code)}
+							afterDeveloperStep={developerStepBefore(code)}
+							targets={targets.filter((target) => target.stateId !== code)}
+							onApply={(updated) => applyEdit(code, updated)}
+							onCancel={() => (selection = { code, open: false })}
+							onRemove={() => removeState(code)}
+						/>
+					{/key}
+				{:else if !isEditableInForm(openState)}
+					<DeveloperStateCard
+						currentState={openState}
+						title={stateTitle(openState, code)}
+						tagLabel={stateLabels[openState.state_type]}
+						tagColour={stateTagColours[openState.state_type]}
+						facts={describeState(openState, code, () => undefined).facts}
+						onClose={() => (selection = { code, open: false })}
+					/>
+				{/if}
+			</aside>
+		{/if}
+
+		{#if view === 'graph'}
+			<!-- Choosing a square highlights its state on the graph and opens its card, the same as choosing its box. The
+				arrow closes the card and leaves the state highlighted, or opens the card of the highlighted state, or of
+				the first step when nothing is highlighted. -->
+			<StepRail
+				{rows}
+				{selectedStateId}
+				onChoose={openCard}
+				cardOpen={openState !== undefined}
+				onCloseCard={() => (selection = { code: selection.code, open: false })}
+				onOpenCard={() => openCard(selection.code ?? rows[0]?.stateId ?? null)}
+			/>
+		{/if}
 	</div>
 
 	<!-- The problems bar runs along the bottom of the whole editor, under the canvas and the side panel, so the edit
@@ -414,8 +459,8 @@
 </div>
 
 <style>
-	/* The module menu, while it is shown, runs across the top and the problems bar along the bottom. The canvas and the panel sit side
-		by side between them. */
+	/* The module menu, while it is shown, runs across the top and the problems bar along the bottom. Between them sit
+		the graph or the list, then the card when one is open, then the rail with the graph. */
 	.form-workspace {
 		display: flex;
 		flex-direction: column;
@@ -424,9 +469,19 @@
 	}
 
 	.form-workspace__body {
+		position: relative;
 		display: flex;
 		flex: 1 1 auto;
 		min-height: 0;
+	}
+
+	/* Sits on top of the graph, below the reasons a change was refused, which lie across the top of the graph. It is
+		40px from the left, in line with GOV.UK in the header, the form name in the toolbar and the list. */
+	.form-workspace__graph-toggle {
+		position: absolute;
+		top: 15px;
+		left: 40px;
+		z-index: 4;
 	}
 
 	.form-workspace__panel {
@@ -441,18 +496,37 @@
 		border-left: 1px solid #b1b4b6;
 	}
 
+	/* The list takes the width the graph had, and scrolls on its own. It is a grid whose columns are the arrows, the
+		number, the step, the type, where it goes and Edit. Each row takes these columns from it, so the columns line
+		up. The type column is wider than its longest tag, which leaves a gap before where it goes, and the step column
+		takes two parts of the space left to the three parts where it goes takes. */
 	.form-workspace__list {
 		flex: 1 1 auto;
+		min-width: 0;
 		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 2fr) 150px minmax(0, 3fr) auto;
+		align-content: start;
+		column-gap: 15px;
 	}
 
-	.form-workspace__list-header {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		padding: 20px 15px 15px;
+	/* The toggle stays at the top while the list scrolls under it, so the graph is always one click away. It is drawn
+		above the rows, which are positioned so their arrows sit over their click targets. */
+	.form-workspace__list-toggle {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		grid-column: 1 / -1;
+		padding: 15px 40px;
+		background-color: #ffffff;
+	}
+
+	.form-workspace__list-headings {
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+		padding: 10px 20px 10px 40px;
+		background-color: #f3f2f1;
 		border-bottom: 1px solid #b1b4b6;
 	}
 

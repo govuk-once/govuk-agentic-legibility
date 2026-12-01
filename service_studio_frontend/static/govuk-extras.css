@@ -10,6 +10,7 @@
  *  6. Status text colours.
  *  7. Secondary text colour.
  *  8. Blue button.
+ *  9. View toggle.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -182,4 +183,37 @@ button.govuk-link:active {
 }
 .govuk-button--blue:hover {
 	background-color: #003078;
+}
+
+/* 9. View toggle ----------------------------------------------------------------
+   Two buttons joined side by side that switch between two views of the same
+   thing, such as the graph and the list of a form. The Design System has no
+   component for this. The view in use is filled black, and each button says
+   whether it is pressed so a screen reader knows which view is shown. */
+.view-toggle {
+	display: inline-flex;
+	border: 1px solid #0b0c0c;
+	background-color: #ffffff;
+}
+.view-toggle__button {
+	margin: 0;
+	padding: 5px 15px;
+	border: 0;
+	background: none;
+	color: #0b0c0c;
+	font-family: "GDS Transport", arial, sans-serif;
+	font-size: 1rem;
+	line-height: 1.25;
+	cursor: pointer;
+}
+.view-toggle__button:hover {
+	background-color: #f3f2f1;
+}
+.view-toggle__button[aria-pressed="true"] {
+	background-color: #0b0c0c;
+	color: #ffffff;
+}
+.view-toggle__button:focus-visible {
+	outline: 3px solid #ffdd00;
+	outline-offset: 0;
 }

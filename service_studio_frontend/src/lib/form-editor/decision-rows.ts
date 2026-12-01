@@ -36,7 +36,7 @@ function shortAnswerLabel(label: string): string {
  * Names every way out of a decision, in order: one for each rule and then the one taken when no rule matches. The
  * input is the one the decision follows, or nothing when it follows no single input.
  */
-export function decisionRowLabels(choice: WorkingChoice, input: WorkingInput | undefined): string[] {
+function decisionRowLabels(choice: WorkingChoice, input: WorkingInput | undefined): string[] {
 	const [onlyRule, ...otherRules] = choice.rules;
 	const when = onlyRule?.when;
 	if (input && otherRules.length === 0 && when?.op === 'not_empty' && 'path' in when && when.path === input.assign) {
@@ -61,6 +61,15 @@ export function decisionRowLabels(choice: WorkingChoice, input: WorkingInput | u
  * Names every way out of a decision by its rule in words, such as 'If job.status is "done"', and then "Otherwise" for
  * the way taken when no rule matches. Used for a decision that tests what a developer step saved.
  */
-export function ruleRowLabels(choice: WorkingChoice): string[] {
+function ruleRowLabels(choice: WorkingChoice): string[] {
 	return [...choice.rules.map((rule) => `If ${describeCondition(rule.when)}`), 'Otherwise'];
+}
+
+/**
+ * Names every way out of a decision in the words that suit what it follows. A decision that follows a developer
+ * step and no input names its ways out by their rules, and any other decision names them by the answers. The
+ * decision card and the list of steps both name the ways out this way.
+ */
+export function wayOutLabels(choice: WorkingChoice, input: WorkingInput | undefined, afterDeveloperStep: boolean): string[] {
+	return afterDeveloperStep && !input ? ruleRowLabels(choice) : decisionRowLabels(choice, input);
 }

@@ -179,7 +179,8 @@
 		display: flex;
 		align-items: center;
 		height: var(--problems-bar-height);
-		padding: 0 25px;
+		/* 40px on the left lines Show problems up with GOV.UK in the header and the editor above. */
+		padding: 0 25px 0 40px;
 	}
 
 	/* A button that reads as a link, with a triangle drawn in CSS that points down when the list is open, in the
@@ -238,7 +239,7 @@
 	.problems-drawer__list {
 		box-sizing: content-box;
 		overflow-y: auto;
-		padding: 0 25px 15px;
+		padding: 0 25px 15px 40px;
 		border-top: 1px solid #b1b4b6;
 	}
 
