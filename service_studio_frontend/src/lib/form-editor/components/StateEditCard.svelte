@@ -58,6 +58,8 @@
 	// The words field is named after what it holds: the question an input asks, or the message an output shows.
 	const isInput = $derived(currentState.state_type === 'input');
 	const wordsLabel = $derived(isInput ? 'Question' : 'Message');
+	// A message is usually longer than a question, so its box is drawn deeper.
+	const wordsRows = $derived(isInput ? 3 : 5);
 
 	// What the person is typing. It is held here, and not in the form being edited, until they choose Apply changes.
 	// The card is shown afresh for each step, so it only needs the values the step had when it opened.
@@ -109,20 +111,20 @@
 			<input class="govuk-input" id="{fieldId}-title" name="title" type="text" bind:value={draftTitle} />
 		</div>
 
-		<div class="govuk-form-group state-edit-card__form-group">
+		<div class="govuk-form-group state-edit-card__form-group edit-card-section">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-words">{wordsLabel}</label>
 			<textarea
 				class="govuk-textarea govuk-!-margin-bottom-0"
 				id="{fieldId}-words"
 				name="words"
-				rows="3"
+				rows={wordsRows}
 				required
 				bind:value={draftWords}
 			></textarea>
 		</div>
 
 		{#if formats.length > 0}
-			<div class="govuk-form-group state-edit-card__form-group">
+			<div class="govuk-form-group state-edit-card__form-group edit-card-section">
 				<label class="govuk-label govuk-label--s" for="{fieldId}-format">Answer format</label>
 				<div id="{fieldId}-format-hint" class="govuk-hint govuk-!-margin-bottom-1">The answer is checked against this format</div>
 				<select
@@ -143,9 +145,9 @@
 		{#if draftOptions}
 			<!-- Each option is typed in its own field. Its value was made when it was added and is not shown, because a
 				decision tests the value and it must not change while the words are edited. -->
-			<fieldset class="govuk-fieldset state-edit-card__form-group">
+			<fieldset class="govuk-fieldset state-edit-card__form-group edit-card-section">
 				<legend class="govuk-fieldset__legend govuk-fieldset__legend--s">Options</legend>
-				<ul class="govuk-list state-edit-card__options">
+				<ul class="state-edit-card__options">
 					{#each draftOptions as option, index (option.value)}
 						<li class="state-edit-card__option">
 							<label class="govuk-label govuk-visually-hidden" for="{fieldId}-option-{index}">Option {index + 1}</label>
@@ -179,7 +181,7 @@
 			</fieldset>
 		{/if}
 
-		<div class="govuk-form-group state-edit-card__form-group">
+		<div class="govuk-form-group state-edit-card__form-group edit-card-section">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-continues-to">Continues to</label>
 			<select class="govuk-select" id="{fieldId}-continues-to" name="continues-to" bind:value={draftNext}>
 				<option value={nothingYet}>Nothing yet</option>
@@ -192,26 +194,29 @@
 
 		<!-- The last field, after the step's own details and its route, because it adds to the step rather than
 			changing it. -->
-		<StateContext items={contextItems} onChange={onContextChange} />
+		<div class="edit-card-section">
+			<StateContext items={contextItems} onChange={onContextChange} />
+		</div>
 
-		<!-- Sits straight above the buttons, because it warns what Remove will take with it. -->
-		<ModuleNote {currentState} />
-
-		{#if confirmingRemoval}
-			<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
-		{:else}
-			<div class="state-edit-card__actions">
-				<button class="govuk-button state-edit-card__apply" type="submit">Apply changes</button>
-				<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onCancel}>Cancel</button>
-				<button
-					type="button"
-					class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-edit-card__remove"
-					onclick={() => (confirmingRemoval = true)}
-				>
-					Remove {removeNoun}
-				</button>
-			</div>
-		{/if}
+		<!-- The module note sits straight above the buttons, because it warns what Remove will take with it. -->
+		<div class="state-edit-card__footer edit-card-section">
+			<ModuleNote {currentState} />
+			{#if confirmingRemoval}
+				<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
+			{:else}
+				<div class="state-edit-card__actions">
+					<button class="govuk-button state-edit-card__apply" type="submit">Apply changes</button>
+					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onCancel}>Cancel</button>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-edit-card__remove"
+						onclick={() => (confirmingRemoval = true)}
+					>
+						Remove {removeNoun}
+					</button>
+				</div>
+			{/if}
+		</div>
 	</form>
 </div>
 
@@ -225,12 +230,9 @@
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
+	/* No padding below, because the form under it starts with its own. */
 	.state-edit-card__header {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		padding: 15px;
-		border-bottom: 1px solid #b1b4b6;
+		padding: 15px 15px 0;
 	}
 
 	.state-edit-card__form {
@@ -254,11 +256,16 @@
 		width: 100%;
 	}
 
+	/* The list has no bullets or indent. It does not use govuk-list for this, because that sets the text inside to
+		19px, and the Remove link beside each option would then be larger than the other links on the card. */
 	.state-edit-card__options {
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+		margin-top: 0;
 		margin-bottom: 15px;
+		padding-left: 0;
+		list-style: none;
 	}
 
 	.state-edit-card__option {
@@ -266,6 +273,14 @@
 		align-items: center;
 		gap: 15px;
 		margin-bottom: 0;
+	}
+
+	/* Holds the module note that warns what Remove takes with it, and the buttons or the question that takes their
+		place. */
+	.state-edit-card__footer {
+		display: flex;
+		flex-direction: column;
+		gap: 15px;
 	}
 
 	.state-edit-card__actions {

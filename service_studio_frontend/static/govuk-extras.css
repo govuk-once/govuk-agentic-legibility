@@ -11,6 +11,7 @@
  *  7. Secondary text colour.
  *  8. Blue button.
  *  9. View toggle.
+ * 10. Edit card section.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -216,4 +217,13 @@ button.govuk-link:active {
 .view-toggle__button:focus-visible {
 	outline: 3px solid #ffdd00;
 	outline-offset: 0;
+}
+
+/* 10. Edit card section ---------------------------------------------------------
+   A grey line above a part of an edit card, such as a field or the buttons, so
+   each part is set apart from the one before it. The first field on a card has
+   no line, because the header above it already sets it apart. */
+.edit-card-section {
+	padding-top: 15px;
+	border-top: 1px solid #b1b4b6;
 }

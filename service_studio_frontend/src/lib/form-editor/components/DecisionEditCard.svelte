@@ -73,7 +73,7 @@
 
 		<!-- One row for every way out of the decision: the answer that leads that way, and the state it leads to. -->
 		{#each rowLabels as label, index (index)}
-			<div class="govuk-form-group decision-edit-card__form-group decision-edit-card__way">
+			<div class="govuk-form-group decision-edit-card__form-group edit-card-section">
 				<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{label}</p>
 				<label class="govuk-label" for="{fieldId}-target-{index}">Go to</label>
 				<select class="govuk-select" id="{fieldId}-target-{index}" name="target-{index}" bind:value={draftTargets[index]}>
@@ -86,7 +86,7 @@
 		{/each}
 
 		<!-- The module note sits straight above the buttons, because it warns what Remove will take with it. -->
-		<div class="decision-edit-card__footer">
+		<div class="decision-edit-card__footer edit-card-section">
 			<ModuleNote {currentState} />
 			{#if confirmingRemoval}
 				<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
@@ -117,12 +117,9 @@
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
+	/* No padding below, because the form under it starts with its own. */
 	.decision-edit-card__header {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		padding: 15px;
-		border-bottom: 1px solid #b1b4b6;
+		padding: 15px 15px 0;
 	}
 
 	.decision-edit-card__form {
@@ -146,26 +143,18 @@
 		width: 100%;
 	}
 
-	/* Each way out is set apart from the one before it, so it is clear which answer goes with which state. */
-	.decision-edit-card__way {
-		padding-top: 15px;
-		border-top: 1px solid #b1b4b6;
-	}
-
 	.decision-edit-card__actions {
 		display: flex;
 		align-items: center;
 		gap: 20px;
 	}
 
-	/* The buttons, or the question that takes their place, are set apart from the ways out above them, together with
-		the module note that warns what Remove takes with it. */
+	/* Holds the module note that warns what Remove takes with it, and the buttons or the question that takes their
+		place. */
 	.decision-edit-card__footer {
 		display: flex;
 		flex-direction: column;
 		gap: 15px;
-		padding-top: 15px;
-		border-top: 1px solid #b1b4b6;
 	}
 
 	.decision-edit-card__apply {

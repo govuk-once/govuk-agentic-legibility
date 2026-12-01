@@ -44,8 +44,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		padding: 15px;
-		border-bottom: 1px solid #b1b4b6;
+		/* No padding below, because the body under it starts with its own. */
+		padding: 15px 15px 0;
 	}
 
 	.developer-state-card__body {
