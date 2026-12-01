@@ -2,10 +2,11 @@
 	import type { ContextItem } from '$lib/components/context';
 	import ProcessCanvas from '$lib/process-graph/ProcessCanvas.svelte';
 	import StateCard from '$lib/process-graph/StateCard.svelte';
+	import StepRail from '$lib/process-graph/StepRail.svelte';
 	import { describeState } from '$lib/process-graph/describe-state';
 	import type { DraftSet } from '$lib/process-graph/drafts';
 	import type { DeletedElements, NodePositions } from '$lib/process-graph/process-graph-types';
-	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
+	import { processToGraph, stateTitle, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/frontend/edit-journey';
@@ -91,6 +92,8 @@
 		visibleGraph(graph, { showErrorRoutes: showDeveloperStates, showDeveloperSteps: showDeveloperStates })
 	);
 	const rows = $derived(stateRows(shown.nodes));
+	// The number of numbered steps shown. The rows also hold the decisions, which are not counted.
+	const steps = $derived(stepCount(shown));
 
 	// Every state a step could continue to, named for the list of choices on the edit card. It uses the whole graph
 	// and not only what is shown, because a step can continue to a state that is hidden with the developer states.
@@ -164,7 +167,7 @@
 	function inputRowBefore(code: string) {
 		const found = inputBefore(process, code);
 		const row = found && rows.find((candidate) => candidate.stateId === found.code);
-		return found && row ? { input: found.input, number: row.number, title: row.title } : undefined;
+		return found && row?.number !== undefined ? { input: found.input, number: row.number, title: row.title } : undefined;
 	}
 
 	// Finds the title of the developer step a decision follows, such as an API call, for the decision card.
@@ -186,11 +189,9 @@
 
 	// The state whose card is open.
 	const openState = $derived(selection.open && selection.code ? process.states[selection.code] : undefined);
-	// Where the highlighted state is in the list, whether or not its card is open. It is -1 for a decision or an end,
-	// which are not numbered steps and have no row.
-	const selectedRowIndex = $derived(rows.findIndex((row) => row.stateId === selection.code));
-	// The row of the highlighted state, for the line under the heading of the list and the step's edit card.
-	const selectedRow = $derived(rows[selectedRowIndex]);
+	// The row of the highlighted state, whether or not its card is open, for the line under the heading of the list
+	// and the step's edit card. An end has no row, and a decision has a row with no number.
+	const selectedRow = $derived(rows.find((row) => row.stateId === selection.code));
 
 	// Why the last change could not be made, in words, shown over the canvas until it is dismissed. It is empty when
 	// there is nothing to say. The canvas shows it and can add to it, so the two share it.
@@ -300,16 +301,15 @@
 		/>
 
 		<aside class="form-workspace__panel" aria-label="Steps">
-			{#if openState && selection.code && (openState.state_type === 'input' || openState.state_type === 'output') && selectedRowIndex >= 0}
+			{#if openState && selection.code && (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
 				{@const code = selection.code}
-				{@const row = rows[selectedRowIndex]}
 				<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
 				{#key code}
 					<StateEditCard
 						currentState={openState}
-						number={row.number}
-						title={row.title}
-						totalSteps={rows.length}
+						number={selectedRow.number}
+						title={selectedRow.title}
+						totalSteps={steps}
 						targets={targets.filter((target) => target.stateId !== code)}
 						contextItems={stepContext[code] ?? []}
 						onContextChange={(items) => onChangeStepContext(code, items)}
@@ -350,34 +350,49 @@
 					<div class="form-workspace__list-header">
 						<h2 class="govuk-heading-s govuk-!-margin-bottom-0">Steps</h2>
 						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
-							{rows.length}
-							{rows.length === 1 ? 'step' : 'steps'} · {selectedRow ? `step ${selectedRow.number} selected` : 'nothing selected'}
+							{steps}
+							{steps === 1 ? 'step' : 'steps'} · {selectedRow?.number !== undefined ? `step ${selectedRow.number} selected` : 'nothing selected'}
 						</p>
 					</div>
 
+					<!-- Only the numbered steps have a card here. A decision is chosen on the graph or the rail. -->
 					{#each rows as row (row.stateId)}
-						<StateCard
-							stateId={row.stateId}
-							number={row.number}
-							title={row.title}
-							description={descriptionOf(process.states[row.stateId])}
-							tagLabel={stateLabels[row.stateType]}
-							tagColour={stateTagColours[row.stateType]}
-							selected={row.stateId === selectedStateId}
-							canMoveUp={canMoveEarlier(process, row.stateId, formStepBlock)}
-							canMoveDown={canMoveLater(process, row.stateId, formStepBlock)}
-							onSelect={highlight}
-							onEdit={openCard}
-							onRemove={removeState}
-							removeNoun={isInModule(process.states[row.stateId]) ? 'module' : 'step'}
-							onMoveUp={(stateId) => moveStep(stateId, 'up')}
-							onMoveDown={(stateId) => moveStep(stateId, 'down')}
-						/>
+						{#if row.number !== undefined}
+							<StateCard
+								stateId={row.stateId}
+								number={row.number}
+								title={row.title}
+								description={descriptionOf(process.states[row.stateId])}
+								tagLabel={stateLabels[row.stateType]}
+								tagColour={stateTagColours[row.stateType]}
+								selected={row.stateId === selectedStateId}
+								canMoveUp={canMoveEarlier(process, row.stateId, formStepBlock)}
+								canMoveDown={canMoveLater(process, row.stateId, formStepBlock)}
+								onSelect={highlight}
+								onEdit={openCard}
+								onRemove={removeState}
+								removeNoun={isInModule(process.states[row.stateId]) ? 'module' : 'step'}
+								onMoveUp={(stateId) => moveStep(stateId, 'up')}
+								onMoveDown={(stateId) => moveStep(stateId, 'down')}
+							/>
+						{/if}
 					{/each}
 				</div>
 
 			{/if}
 		</aside>
+
+		<!-- Choosing a square highlights its state on the graph and opens its card, the same as choosing its box. The
+			arrow closes the card and leaves the state highlighted, or opens the card of the highlighted state, or of the
+			first step when nothing is highlighted. -->
+		<StepRail
+			{rows}
+			{selectedStateId}
+			onChoose={openCard}
+			cardOpen={openState !== undefined}
+			onCloseCard={() => (selection = { code: selection.code, open: false })}
+			onOpenCard={() => openCard(selection.code ?? rows[0]?.stateId ?? null)}
+		/>
 	</div>
 
 	<!-- The problems bar runs along the bottom of the whole editor, under the canvas and the side panel, so the edit

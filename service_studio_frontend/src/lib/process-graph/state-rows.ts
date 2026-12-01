@@ -2,29 +2,33 @@ import type { State } from '$lib/schema/workflow/process';
 import type { ProcessNode } from '$lib/process-graph/process-graph-types';
 
 /**
- * One line of the list of steps beside the graph. It carries the number and the title, which are the same as
- * the numbered box on the graph, and the kind of state, so an editor can choose to show a tag for it.
+ * One line of the list of states beside the graph. It carries the number and the title, which are the same as
+ * the box on the graph, and the kind of state, so an editor can choose to show a tag for it. A decision has no
+ * number, because it is not a step.
  */
 export type StateRow = {
 	stateId: string;
 	title: string;
-	number: number;
+	number?: number;
 	stateType: State['state_type'];
 };
 
 /**
  * Turns the graph's nodes into the rows of the list, in the same order as the graph so the numbers
- * match. Only the numbered boxes are listed. A decision diamond, an end dot and a developer step are not
- * steps, so they are left out of the list and out of the count, and are chosen on the graph itself.
- * Reading the nodes and not the process keeps the list and the graph from disagreeing about a title or
- * a number.
+ * match. The numbered boxes and the decision diamonds are listed. An end dot and an unnumbered developer step
+ * are left out, and are chosen on the graph itself. Reading the nodes and not the process keeps the list and
+ * the graph from disagreeing about a title or a number.
  */
 export function stateRows(nodes: ProcessNode[]): StateRow[] {
-	return nodes.flatMap((node): StateRow[] =>
-		node.type === 'step' && node.data.stepNumber !== undefined
-			? [{ stateId: node.data.stateId, title: node.data.title, number: node.data.stepNumber, stateType: node.data.stateType }]
-			: []
-	);
+	return nodes.flatMap((node): StateRow[] => {
+		if (node.type === 'step' && node.data.stepNumber !== undefined) {
+			return [{ stateId: node.data.stateId, title: node.data.title, number: node.data.stepNumber, stateType: node.data.stateType }];
+		}
+		if (node.type === 'condition') {
+			return [{ stateId: node.data.stateId, title: node.data.title, stateType: 'choice' }];
+		}
+		return [];
+	});
 }
 
 /**
