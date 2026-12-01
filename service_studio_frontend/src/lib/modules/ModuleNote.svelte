@@ -1,11 +1,10 @@
 <script lang="ts">
 	import type { WorkingState } from '$lib/schema/frontend/working-process';
 	import { moduleTileFor } from '$lib/modules/module-catalogue';
-	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 
 	/*
-		A line on the card of a state saying which module it came from, beside the module's icon in the same grey square
-		the menu draws it in. A state that was not added with a module shows nothing.
+		A line on the card of a state saying which module it came from, and that deleting the state removes the whole
+		module. A state that was not added with a module shows nothing.
 	*/
 	interface Props {
 		currentState: WorkingState;
@@ -18,29 +17,7 @@
 </script>
 
 {#if tile}
-	<p class="govuk-body govuk-!-margin-bottom-0 module-note secondary-text">
-		<span class="module-note__icon"><ModuleIcon name={tile.key} /></span>
-		<span>This state belongs to the {tile.label} module. Deleting it removes the whole module.</span>
+	<p class="govuk-body govuk-!-margin-bottom-0">
+		This state belongs to the {tile.label} module. Deleting it removes the whole module.
 	</p>
 {/if}
-
-<style>
-	/* The square keeps its size when the words beside it wrap. */
-	.module-note {
-		display: flex;
-		align-items: center;
-		gap: 15px;
-	}
-
-	/* The same grey square as a tile in the module menu, so the module is recognised from the menu. */
-	.module-note__icon {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		width: 44px;
-		height: 44px;
-		color: #3f484c;
-		background-color: #f3f2f1;
-	}
-</style>

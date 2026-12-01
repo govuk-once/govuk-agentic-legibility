@@ -1,3 +1,4 @@
+import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
 import type { StepOutlineColours } from '$lib/process-graph/process-graph-types';
 import type { AnswerDefinition } from '$lib/schema/workflow/input-state';
 import type { State } from '$lib/schema/workflow/process';
@@ -43,6 +44,14 @@ export const stateOutlineColours: StepOutlineColours = {
 	api_call: '#28a197',
 	wait: '#f47738',
 	assign: '#505a5f'
+};
+
+// The icon of the basic shape for each kind of state that has one in the module menu, shown on the edit card of a
+// state that was not added with a module. A kind with no icon here, such as an API call, has no basic shape.
+export const stateIcons: Partial<Record<State['state_type'], ModuleIconName>> = {
+	input: 'input',
+	output: 'output',
+	choice: 'decision'
 };
 
 // The words a person sees for each kind of answer an input can take. The record is keyed by every kind of answer,

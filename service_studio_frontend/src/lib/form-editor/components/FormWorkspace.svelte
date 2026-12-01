@@ -11,7 +11,7 @@
 	import { describeState } from '$lib/process-graph/describe-state';
 	import type { DraftSet } from '$lib/process-graph/drafts';
 	import type { DeletedElements, NodePositions } from '$lib/process-graph/process-graph-types';
-	import { processToGraph, stateTitle, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
+	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/frontend/edit-journey';
@@ -20,7 +20,7 @@
 	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
-	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+	import type { WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
@@ -101,8 +101,6 @@
 	// graph.
 	const shown = $derived(visibleGraph(graph, { showErrorRoutes: showErrorStates }));
 	const rows = $derived(stateRows(shown.nodes));
-	// The number of numbered steps shown. The rows also hold the decisions, which are not counted.
-	const steps = $derived(stepCount(shown));
 
 	// Every state a step could continue to, named for the list of choices on the edit card. It uses the whole graph
 	// and not only what is shown, because a step can continue to a state that is hidden with the error states.
@@ -170,19 +168,14 @@
 	}
 
 	/**
-	 * Finds the input a decision follows, with the number and title it has in the list, for the decision card.
-	 * There is none when the decision follows no single input, or the input is not a numbered step.
+	 * Names each way out of a decision, for its card and for the Goes to column of the list. A decision that follows a
+	 * developer step, such as an API call, has its ways out named by their rules, because they test what that step
+	 * saved and not an answer.
 	 */
-	function inputRowBefore(code: string) {
-		const found = inputBefore(process, code);
-		const row = found && rows.find((candidate) => candidate.stateId === found.code);
-		return found && row?.number !== undefined ? { input: found.input, number: row.number, title: row.title } : undefined;
-	}
-
-	// Finds the title of the developer step a decision follows, such as an API call, for the decision card.
-	function developerStepBefore(code: string): string | undefined {
+	function decisionLabels(code: string, state: WorkingChoice): string[] {
 		const found = stateBefore(process, code);
-		return found && formDeveloperStateTypes.includes(found.state.state_type) ? stateTitle(found.state, found.code) : undefined;
+		const afterDeveloperStep = found !== undefined && formDeveloperStateTypes.includes(found.state.state_type);
+		return wayOutLabels(state, inputBefore(process, code)?.input, afterDeveloperStep);
 	}
 
 	/**
@@ -198,7 +191,7 @@
 
 		const wayOuts = [...state.rules.map((rule) => rule.next), state.default];
 		if (wayOuts.length > 2) return [`Depends on the answer, ${wayOuts.length} routes`];
-		const labels = wayOutLabels(state, inputBefore(process, code)?.input, developerStepBefore(code) !== undefined);
+		const labels = decisionLabels(code, state);
 		return wayOuts.map((target, index) => `${labels[index]}: ${nameOf(target)}`);
 	}
 
@@ -383,7 +376,6 @@
 							currentState={openState}
 							number={selectedRow.number}
 							title={selectedRow.title}
-							totalSteps={steps}
 							targets={targets.filter((target) => target.stateId !== code)}
 							contextItems={stepContext[code] ?? []}
 							onContextChange={(items) => onChangeStepContext(code, items)}
@@ -400,8 +392,7 @@
 						<DecisionEditCard
 							currentState={openState}
 							title={stateTitle(openState, code)}
-							before={inputRowBefore(code)}
-							afterDeveloperStep={developerStepBefore(code)}
+							rowLabels={decisionLabels(code, openState)}
 							targets={targets.filter((target) => target.stateId !== code)}
 							onApply={(updated) => applyEdit(code, updated)}
 							onCancel={() => (selection = { code, open: false })}
@@ -412,8 +403,6 @@
 					<DeveloperStateCard
 						currentState={openState}
 						title={stateTitle(openState, code)}
-						tagLabel={stateLabels[openState.state_type]}
-						tagColour={stateTagColours[openState.state_type]}
 						facts={describeState(openState, code, () => undefined).facts}
 						onClose={() => (selection = { code, open: false })}
 					/>

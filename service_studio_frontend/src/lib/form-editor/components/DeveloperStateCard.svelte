@@ -1,31 +1,30 @@
 <script lang="ts">
+	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import type { StateFact } from '$lib/process-graph/describe-state';
 	import type { WorkingState } from '$lib/schema/frontend/working-process';
 
 	interface Props {
-		// The state shown, so the card can say which module it came from.
+		// The state shown, so the card can say what kind of state it is and which module it came from.
 		currentState: WorkingState;
 		title: string;
-		// The label and colour of the tag for this kind of state, the same as it has anywhere else in the editor.
-		tagLabel: string;
-		tagColour: string;
 		// What the state does, as lines of words. Nothing here can be changed.
 		facts: StateFact[];
 		onClose: () => void;
 	}
 
-	let { currentState, title, tagLabel, tagColour, facts, onClose }: Props = $props();
+	let { currentState, title, facts, onClose }: Props = $props();
 </script>
 
 <!-- A state that a developer sets up is shown with its values as words, so a person can see what it does without
 	being able to break it. -->
 <div class="developer-state-card" role="group" aria-label="{title}, set up by a developer">
 	<div class="developer-state-card__header">
+		<!-- The title is shown under the header here, because this card has no title field that would show it. -->
 		<div class="developer-state-card__summary">
+			<EditCardHeader {currentState} />
+			<p class="govuk-body govuk-!-margin-bottom-0">{title}</p>
 			<ModuleNote {currentState} />
-			<h3 class="govuk-heading-s govuk-!-margin-bottom-0">{title}</h3>
-			<strong class="govuk-tag govuk-tag--{tagColour}">{tagLabel}</strong>
 		</div>
 		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onClose}>Close</button>
 	</div>

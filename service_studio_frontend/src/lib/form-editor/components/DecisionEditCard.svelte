@@ -5,11 +5,8 @@
 	import { isInModule } from '$lib/modules/module-group';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
 	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/frontend/edit-state';
-	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/frontend/working-process';
-	import { wayOutLabels } from '$lib/form-editor/decision-rows';
-
-	// The input a decision follows, with the number and title it has on the graph.
-	type InputBefore = { input: WorkingInput; number: number; title: string };
+	import type { WorkingChoice, WorkingState } from '$lib/schema/frontend/working-process';
+	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
 
 	interface Props {
 		// The decision as it is now. The card starts from it and only changes a copy.
@@ -17,11 +14,9 @@
 		// The title the decision has in the lists of choices. It is only read out to a screen reader, because the title
 		// field on the card already shows it.
 		title: string;
-		// The input the decision follows. There is none when a message leads to it, or more than one step does.
-		before: InputBefore | undefined;
-		// The title of the developer step the decision follows, such as an API call. Its ways out are then named by
-		// their rules, because they test what that step saved and not an answer.
-		afterDeveloperStep?: string;
+		// The words beside each way out of the decision, one for each rule and then one for the way taken when no rule
+		// matches. They name the answer that leads that way, and cannot be changed here.
+		rowLabels: string[];
 		// Every other state a way out could lead to, named for the list of choices.
 		targets: TargetOption[];
 		// Called with the changed decision when the person applies.
@@ -30,14 +25,10 @@
 		onRemove: () => void;
 	}
 
-	let { currentState, title, before, afterDeveloperStep, targets, onApply, onCancel, onRemove }: Props = $props();
+	let { currentState, title, rowLabels, targets, onApply, onCancel, onRemove }: Props = $props();
 
 	// Makes the id of each field unique, so the labels stay correct if two cards are ever on the page.
 	const fieldId = $props.id();
-
-	// The words beside each way out of the decision, one for each rule and then one for the way taken when no rule
-	// matches. They name the answer that leads that way, and cannot be changed here.
-	const rowLabels = $derived(wayOutLabels(currentState, before?.input, afterDeveloperStep !== undefined));
 
 	// What the person is choosing. It is held here, and not in the form being edited, until they choose Apply changes.
 	// The card is shown afresh for each decision, so it only needs the values the decision had when it opened. The
@@ -64,19 +55,9 @@
 </script>
 
 <div class="decision-edit-card" role="group" aria-label="Decision: {title}, editing">
-	<!-- The header says which module the decision belongs to, when it came in with one, and what it decides on. The
-		title is not repeated here, because the title field below shows it. -->
 	<div class="decision-edit-card__header">
+		<EditCardHeader {currentState} />
 		<ModuleNote {currentState} />
-		<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
-			{#if before}
-				Decides on the answer to step {before.number}: {before.title}
-			{:else if afterDeveloperStep}
-				Decides on what {afterDeveloperStep} saved
-			{:else}
-				Does not follow a single input
-			{/if}
-		</p>
 	</div>
 
 	<form

@@ -3,6 +3,7 @@
 	import RemoveStepConfirm from '$lib/components/RemoveStepConfirm.svelte';
 	import StateContext from '$lib/components/StateContext.svelte';
 	import type { ContextItem } from '$lib/components/context';
+	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
 	import { answerFormatOf, answerFormats, formatsFor, isAnswerFormatKey, withAnswerFormat } from '$lib/modules/answer-formats';
@@ -23,11 +24,10 @@
 	interface Props {
 		// The input or message as it is now. The card starts from it and only changes a copy.
 		currentState: Extract<WorkingState, { state_type: 'input' | 'output' }>;
-		// The number and the title the step has on the graph and in the list, and how many steps there are. The title
-		// is only read out to a screen reader, because the title field below already shows it.
+		// The number and the title the step has on the graph and in the list. They are only read out to a screen
+		// reader, because the title field below already shows the title.
 		number: number;
 		title: string;
-		totalSteps: number;
 		// Every other state this step could continue to, named for the list of choices.
 		targets: TargetOption[];
 		// Context added for the agent on this step. It is held by the page and changed straight away when added or
@@ -49,7 +49,6 @@
 		currentState,
 		number,
 		title,
-		totalSteps,
 		targets,
 		contextItems,
 		onContextChange,
@@ -101,11 +100,9 @@
 </script>
 
 <div class="state-edit-card" role="group" aria-label="Step {number}: {title}, editing">
-	<!-- The header says which module the step belongs to, when it came in with one, and where it is in the journey.
-		The title is not repeated here, because the title field below shows it. -->
 	<div class="state-edit-card__header">
+		<EditCardHeader {currentState} />
 		<ModuleNote {currentState} />
-		<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Editing · step {number} of {totalSteps}</p>
 	</div>
 
 	<form
