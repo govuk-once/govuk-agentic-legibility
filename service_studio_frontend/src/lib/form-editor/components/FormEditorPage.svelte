@@ -4,24 +4,34 @@
 	import type { ContextItem } from '$lib/components/context';
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
-	import { editStages } from '$lib/components/progress-stages';
+	import { stagesAt } from '$lib/components/progress-stages';
+	import { noReviewProgress, saveDraft, setOpenDraft, type DraftStage, type SavedDraft } from '$lib/drafts/draft-store';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
 	import { processToGraph, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
-	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/workflow/working-process';
-	import type { Workflow } from '$lib/schema/workflow/workflow';
-	import { saveFormForReview } from '../review-store';
-	import { formDeveloperStateTypes } from '../schema/form-states';
-	import FormWorkspace from './FormWorkspace.svelte';
+	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
+	import { formStageLinks } from '$lib/form-editor/form-stage-links';
+	import { formStepCount } from '$lib/form-editor/form-step-count';
+	import { formHiddenStateTypes } from '$lib/form-editor/schema/form-states';
+	import FormWorkspace from '$lib/form-editor/components/FormWorkspace.svelte';
 
-	// The page for editing one form. A form is a single process, which the route has already checked, so the page
-	// edits the process the manifest names as its entry.
-	let { workflow }: { workflow: Workflow } = $props();
+	interface Props {
+		// The form to edit. The page edits the process the manifest names as its entry. A form opened from a saved
+		// draft may be unfinished, so it is taken in its editing shape.
+		workflow: WorkingWorkflow;
+		// The saved draft the form was opened from, for its id, where its boxes were dragged to and how far its reviews
+		// have got. A form opened from an example has none, and is given an id the first time it is saved.
+		draft?: SavedDraft;
+	}
+
+	let { workflow, draft }: Props = $props();
 
 	// The form being edited. It starts as the one that was loaded and is replaced by a new copy with every change. It
-	// is not saved, and it is not checked against the schema while it is being edited, because a journey is allowed
-	// to be unfinished then.
+	// is not checked against the schema while it is being edited, because a journey is allowed to be unfinished then.
 	let workingWorkflow = $derived<WorkingWorkflow>(workflow);
+
+	// The id the form is saved under, once it has one.
+	let draftId = $derived(draft?.id);
 
 	const processId = $derived(workflow.manifest.entry);
 	const process = $derived(workingWorkflow.processes[processId]);
@@ -31,16 +41,40 @@
 		workingWorkflow = { ...workingWorkflow, processes: { ...workingWorkflow.processes, [processId]: updated } };
 	}
 
-	// Holds the edited form in the browser tab and goes on to tech review, so the review pages can open what was
-	// edited here. The form has passed its check by now, and the review pages check it again when they load it.
-	function sendToTechReview() {
-		saveFormForReview(workingWorkflow);
-		goto(resolve('/tech-review/form'));
+	/**
+	 * Saves the form and where its boxes were dragged to as a draft, at the stage it is going on to, and marks it as
+	 * the draft open in this browser tab so the next page opens it. The promise is rejected when the browser will not
+	 * store it.
+	 */
+	async function keepDraft(stage: DraftStage): Promise<void> {
+		draftId ??= crypto.randomUUID();
+		await saveDraft({
+			id: draftId,
+			name: workflow.manifest.description,
+			stage,
+			steps: formStepCount(process),
+			workflow: workingWorkflow,
+			positions,
+			reviewProgress: draft?.reviewProgress ?? noReviewProgress
+		});
+		setOpenDraft(draftId);
 	}
 
-	// Where the person has dragged boxes to. It is only how the graph is drawn, so it is not part of the form and is
-	// not saved.
-	let positions = $state<NodePositions>({});
+	// Saves the form and goes on to owner review, which opens the same draft. The form has passed its check by now,
+	// and the review pages check it again when they open it.
+	async function sendToOwnerReview(): Promise<boolean> {
+		try {
+			await keepDraft('Owner review');
+		} catch {
+			return false;
+		}
+		await goto(resolve('/owner-review/form'));
+		return true;
+	}
+
+	// Where the person has dragged boxes to. It is saved with a draft, beside the form and not inside it, because it
+	// is only how the graph is drawn.
+	let positions = $derived<NodePositions>(draft?.positions ?? {});
 
 	function moveNodes(moved: NodePositions) {
 		positions = { ...positions, ...moved };
@@ -58,8 +92,8 @@
 	}
 
 	// The shapes placed from the palette that are not in the process yet. They are held here and not beside the
-	// graph, because the graph is built again when the developer states are shown or hidden. Like the positions they
-	// are only how the graph is drawn, so they are not part of the form and are not saved.
+	// graph, because the graph is built again when the developer states are shown or hidden. They are not part of the
+	// form and are not saved with a draft.
 	let drafts = $state.raw<DraftSet>(noDrafts);
 
 	// The context added for the agent, by the code of the step it was added to. It lasts while the page is open. It
@@ -69,9 +103,12 @@
 	// Developer states and the error routes are hidden at first so the questions are easy to follow. One tick shows both.
 	let showDeveloperStates = $state(false);
 
+	// Whether the best practice hints are drawn on the graph. They are hidden at first.
+	let showHints = $state(false);
+
 	// The number of steps is the number of numbered boxes shown, so it matches the numbers on the graph and the list.
 	const shown = $derived(
-		visibleGraph(processToGraph(process, formDeveloperStateTypes), {
+		visibleGraph(processToGraph(process, formHiddenStateTypes), {
 			showErrorRoutes: showDeveloperStates,
 			showDeveloperSteps: showDeveloperStates
 		})
@@ -87,7 +124,7 @@
 </svelte:head>
 
 <ServiceHeader>
-	<Progress stages={editStages} compact />
+	<Progress stages={stagesAt('Edit', formStageLinks)} compact />
 </ServiceHeader>
 
 <main class="form-editor-page">
@@ -107,11 +144,25 @@
 		</div>
 
 		<div class="form-editor-page__toolbar-controls">
-			<label class="govuk-body-s govuk-!-margin-bottom-0 form-editor-page__toggle">
-				<!-- Showing or hiding the developer states arranges the graph again, so boxes dragged before are put back. -->
-				<input type="checkbox" bind:checked={showDeveloperStates} onchange={() => (positions = {})} />
-				Show developer states
-			</label>
+			<div class="govuk-checkboxes govuk-checkboxes--small">
+				<div class="govuk-checkboxes__item">
+					<input class="govuk-checkboxes__input" id="show-hints" type="checkbox" bind:checked={showHints} />
+					<label class="govuk-label govuk-checkboxes__label" for="show-hints">Show hints</label>
+				</div>
+			</div>
+			<div class="govuk-checkboxes govuk-checkboxes--small">
+				<div class="govuk-checkboxes__item">
+					<!-- Showing or hiding the developer states arranges the graph again, so boxes dragged before are put back. -->
+					<input
+						class="govuk-checkboxes__input"
+						id="show-developer-states"
+						type="checkbox"
+						bind:checked={showDeveloperStates}
+						onchange={() => (positions = {})}
+					/>
+					<label class="govuk-label govuk-checkboxes__label" for="show-developer-states">Show developer states</label>
+				</div>
+			</div>
 			<a class="govuk-link govuk-body-s govuk-!-margin-bottom-0" href={resolve('/edit-form')}>Choose a different form</a>
 		</div>
 	</div>
@@ -122,6 +173,7 @@
 		<FormWorkspace
 			{process}
 			{showDeveloperStates}
+			{showHints}
 			{positions}
 			{layoutRound}
 			onMoveNodes={moveNodes}
@@ -131,16 +183,24 @@
 			onChangeProcess={changeProcess}
 			{stepContext}
 			onChangeStepContext={(code, items) => (stepContext = { ...stepContext, [code]: items })}
-			onSendToTechReview={sendToTechReview}
+			onSaveDraft={async () => {
+				await keepDraft('Edit');
+				return true;
+			}}
+			onSendToOwnerReview={sendToOwnerReview}
 		/>
 	{/key}
 </main>
 
 <style>
+	/* The page takes the height left under the service header, whatever height the header is, so the editor reaches
+		the bottom of the window with no gap. It does not grow with its content, which scrolls inside the canvas and
+		the side panel instead. */
 	.form-editor-page {
 		display: flex;
 		flex-direction: column;
-		height: calc(100vh - 74px);
+		flex: 1 1 0;
+		min-height: 0;
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
@@ -152,14 +212,14 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 20px;
-		padding: 12px 40px;
+		padding: 10px 40px;
 		border-bottom: 1px solid #b1b4b6;
 	}
 
 	.form-editor-page__toolbar-summary {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		min-width: 0;
 	}
 
@@ -176,7 +236,7 @@
 	}
 
 	.form-editor-page__stat {
-		padding: 6px 14px;
+		padding: 5px 15px;
 		background-color: #f3f2f1;
 	}
 
@@ -192,15 +252,9 @@
 		gap: 15px;
 	}
 
-	.form-editor-page__toggle {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.form-editor-page__toggle input {
-		width: 16px;
-		height: 16px;
-		accent-color: #0b0c0c;
+	/* GOV.UK limits a checkbox label to the width of its group less the box, and a group in a row of controls is only
+		as wide as its words, so the label would wrap onto two lines. Each label is kept on one line instead. */
+	.form-editor-page__toolbar-controls :global(.govuk-checkboxes__label) {
+		white-space: nowrap;
 	}
 </style>

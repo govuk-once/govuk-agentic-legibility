@@ -1,6 +1,6 @@
-import { addBranch, addEndState, drawLine, endJourneyAt, type EditResult } from '$lib/schema/workflow/edit-journey';
-import { setStart } from '$lib/schema/workflow/edit-process';
-import type { WorkingProcess } from '$lib/schema/workflow/working-process';
+import { addBranch, addEndState, drawLine, endJourneyAt, type EditResult } from '$lib/schema/frontend/edit-journey';
+import { setStart } from '$lib/schema/frontend/edit-process';
+import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 
 /*
 	Shapes placed on the canvas that are not part of the process yet. A start needs a state to lead to, an end
@@ -53,7 +53,7 @@ export function newDraftId(): string {
 /**
  * Tells whether two ends of a line are the same thing.
  */
-export function sameEndpoint(a: Endpoint, b: Endpoint): boolean {
+function sameEndpoint(a: Endpoint, b: Endpoint): boolean {
 	if (a.kind !== b.kind) return false;
 	if (a.kind === 'state' && b.kind === 'state') return a.code === b.code;
 	if (a.kind === 'draft' && b.kind === 'draft') return a.id === b.id;

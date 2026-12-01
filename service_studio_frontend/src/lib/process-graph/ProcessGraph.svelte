@@ -1,14 +1,18 @@
 <script lang="ts">
-	import { SvelteFlow, Background, Controls, MarkerType, MiniMap, type Edge, type Node } from '@xyflow/svelte';
+	import { SvelteFlow, Background, Controls, MarkerType, MiniMap, useSvelteFlow, type Edge, type Node } from '@xyflow/svelte';
 	import StepNode from '$lib/graph-kit/StepNode.svelte';
 	import ConditionNode from '$lib/graph-kit/ConditionNode.svelte';
 	import TerminalNode from '$lib/graph-kit/TerminalNode.svelte';
-	import FlowPositionBridge, { type FlowInstance } from '$lib/graph-kit/FlowPositionBridge.svelte';
+	import HintNode from '$lib/hints/HintNode.svelte';
+	import { hintNodeType, hintNodes, type CanvasHint } from '$lib/hints/hint-nodes';
+	import ModuleBorderNode from '$lib/modules/ModuleBorderNode.svelte';
+	import { moduleBorderNodeType, moduleBorders } from '$lib/modules/module-borders';
+	import ProblemStrip from '$lib/process-graph/ProblemStrip.svelte';
 	import { nodeSize } from '$lib/graph-kit/layout';
-	import { arrangeProcessGraph, placeBesideNeighbours } from './arrange';
-	import type { Draft, DraftSet, Endpoint } from './drafts';
-	import { separateEndDots, startNodeId, visibleGraph } from './process-to-graph';
-	import type { DeletedElements, NodePositions, ProcessGraphElements, ProcessNode, StepOutlineColours } from './process-graph-types';
+	import { arrangeProcessGraph, placeBesideNeighbours } from '$lib/process-graph/arrange';
+	import type { Draft, DraftSet, Endpoint } from '$lib/process-graph/drafts';
+	import { separateEndDots, startNodeId, visibleGraph } from '$lib/process-graph/process-to-graph';
+	import type { DeletedElements, NodePositions, ProblemMark, ProcessGraphElements, ProcessNode, StepOutlineColours } from '$lib/process-graph/process-graph-types';
 
 	interface Props {
 		// The nodes and edges of the process, built by the component that owns it so the list of states uses the same ones.
@@ -47,6 +51,11 @@
 		// Called once for each press of the Delete key with everything that was selected: draft shapes and lines,
 		// states of the process, and the lines between states. The page decides what each one means.
 		onDeleteElements?: (deleted: DeletedElements) => void;
+		// The problems to mark on a strip down the right edge of the canvas. The strip is only drawn while there is a
+		// problem to mark, so an editor that gives none, or a journey with no problems, has no strip.
+		problemMarks?: ProblemMark[];
+		// The best practice hints to draw beside the shapes they are about. An editor that gives none has no hints.
+		hints?: CanvasHint[];
 	}
 
 	let {
@@ -64,12 +73,15 @@
 		onConnect,
 		onCreateConnectedStep,
 		onDropShape,
-		onDeleteElements
+		onDeleteElements,
+		problemMarks,
+		hints = []
 	}: Props = $props();
 
 	// The node components for a step, a decision and the start and end dots are shared with the other graph editor,
-	// so a state looks the same in either.
-	const nodeTypes = { step: StepNode, condition: ConditionNode, terminal: TerminalNode };
+	// so a state looks the same in either. The border is drawn round the states of one copy of a module, and a hint
+	// beside the states it is about.
+	const nodeTypes = { step: StepNode, condition: ConditionNode, terminal: TerminalNode, [moduleBorderNodeType]: ModuleBorderNode, [hintNodeType]: HintNode };
 
 	// Declared once so Svelte Flow receives the same object on every update. The arrow head shows the
 	// direction of a route, which matters when a route loops back to an earlier state.
@@ -123,14 +135,32 @@
 	// A box the person has dragged keeps its place, and every other box stays where it was placed. The
 	// selected flag is set here for a state, so the list of steps and the graph always agree about which
 	// state is highlighted.
+	// The module being dragged by the move symbol on its border: its group id, where the border was when the drag began,
+	// and how far it has moved since. Every shape of that module is drawn moved by the same amount while the drag
+	// lasts, and the border follows them, because it is worked out from where they are.
+	let moduleDrag = $state<{ groupId: string; start: { x: number; y: number }; offset: { x: number; y: number } }>();
+
+	/**
+	 * Gives where a shape is drawn: where the person dragged it to, or where it was placed, moved along with its
+	 * module while the module is being dragged by its move symbol.
+	 */
+	function positionOf(node: ProcessNode): { x: number; y: number } {
+		const place = positions[node.id] ?? node.position;
+		if (!moduleDrag || node.data.moduleGroup?.id !== moduleDrag.groupId) return place;
+		return { x: place.x + moduleDrag.offset.x, y: place.y + moduleDrag.offset.y };
+	}
+
+	// The borders round the states of each copy of a module come first, so they are drawn behind the shapes.
 	const nodes = $derived<Node[]>([
+		...moduleBorders(laidOut, positionOf),
 		...laidOut.map((node) => ({
 			...node,
 			data: withOutlineColour(node),
-			position: positions[node.id] ?? node.position,
+			position: positionOf(node),
 			selected: node.data.stateId === selectedStateId
 		})),
-		...draftNodes.map((node) => ({ ...node, position: positions[node.id] ?? node.position }))
+		...draftNodes.map((node) => ({ ...node, position: positions[node.id] ?? node.position })),
+		...hintNodes(hints, laidOut, positionOf)
 	]);
 
 	// The lines drawn to and from the shapes placed from the palette. A line to a state that is not on the
@@ -146,8 +176,10 @@
 
 	const edges = $derived<Edge[]>([...shown.edges, ...draftEdges]);
 
-	// Where the canvas is on the screen, so a shape dropped from the palette lands where the pointer was.
-	let flowInstance: FlowInstance | undefined;
+	// The canvas's own helpers, which turn a point on the screen into a place on the canvas when a shape is dropped.
+	// This component draws the canvas and so is not inside it, which is why ProcessCanvas wraps it in a
+	// SvelteFlowProvider that makes them available here.
+	const flow = useSvelteFlow();
 
 	/**
 	 * Returns the data of a node, with the outline colour the editor chose for its kind of state when it is a box
@@ -219,10 +251,10 @@
 	 */
 	function handleDrop(event: DragEvent) {
 		const value = event.dataTransfer?.getData('application/x-journey-node');
-		if (!value || !flowInstance) return;
+		if (!value) return;
 
 		event.preventDefault();
-		onDropShape?.(value, flowInstance.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+		onDropShape?.(value, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
 	}
 
 	/**
@@ -272,7 +304,27 @@
 		{defaultEdgeOptions}
 		{proOptions}
 		nodesDraggable
-		onnodedragstop={({ nodes: dragged }) => onMoveNodes?.(Object.fromEntries(dragged.map((node) => [node.id, node.position])))}
+		onnodedragstart={({ targetNode }) => {
+			const groupId = targetNode?.type === moduleBorderNodeType ? targetNode.data.groupId : undefined;
+			if (!targetNode || typeof groupId !== 'string') return;
+			moduleDrag = { groupId, start: targetNode.position, offset: { x: 0, y: 0 } };
+		}}
+		onnodedrag={({ targetNode }) => {
+			if (!moduleDrag || targetNode?.type !== moduleBorderNodeType) return;
+			moduleDrag.offset = { x: targetNode.position.x - moduleDrag.start.x, y: targetNode.position.y - moduleDrag.start.y };
+		}}
+		onnodedragstop={({ nodes: dragged }) => {
+			// A module dragged by its move symbol keeps every shape where it was let go. The border itself has no place of its
+			// own to keep, because it is worked out from the shapes.
+			if (moduleDrag) {
+				const { groupId } = moduleDrag;
+				const moved = laidOut.filter((node) => node.data.moduleGroup?.id === groupId);
+				onMoveNodes?.(Object.fromEntries(moved.map((node) => [node.id, positionOf(node)])));
+				moduleDrag = undefined;
+				return;
+			}
+			onMoveNodes?.(Object.fromEntries(dragged.map((node) => [node.id, node.position])));
+		}}
 		{isValidConnection}
 		onconnect={({ source, target }) => {
 			const from = endpointOf(source);
@@ -304,10 +356,12 @@
 		}}
 		onpaneclick={() => (selectedStateId = null)}
 	>
-		<FlowPositionBridge onready={(instance) => (flowInstance = instance)} />
-		<Background />
+		<Background gap={25} size={1.5} patternColor="#646462" />
 		<Controls showLock={false} />
-		<MiniMap pannable zoomable />
+		<MiniMap pannable zoomable position="bottom-left" class="process-graph__minimap" />
+		{#if problemMarks && problemMarks.length > 0}
+			<ProblemStrip marks={problemMarks} />
+		{/if}
 	</SvelteFlow>
 </section>
 
@@ -321,6 +375,12 @@
 
 	.process-graph :global(.svelte-flow) {
 		background-color: #ffffff;
+	}
+
+	/* The small map of the graph sits at the bottom left, beside the zoom buttons, where the canvas has the most room.
+		It is moved right by the width of the buttons and the gap on either side of them, so it does not cover them. */
+	.process-graph :global(.process-graph__minimap) {
+		margin-left: 55px;
 	}
 
 	/* A small dot at each connection point that grows when the pointer is over it, so it is clear which one

@@ -11,7 +11,7 @@
   },
   "states": {
     "declaration": {
-      "type": "output",
+      "state_type": "output",
       "name": "Declaration",
       "metadata": {},
       "channel": "transcript",
@@ -20,7 +20,7 @@
       "next": "declaration_accept"
     },
     "declaration_accept": {
-      "type": "input",
+      "state_type": "input",
       "name": "Accept Declaration",
       "metadata": {},
       "prompt": "Do you accept this declaration?",
@@ -32,7 +32,7 @@
       "next": "declaration_route"
     },
     "declaration_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Declaration Decision",
       "metadata": {},
       "rules": [
@@ -47,14 +47,14 @@
       "default": "declaration_declined"
     },
     "declaration_declined": {
-      "type": "end",
+      "state_type": "end",
       "name": "Declaration Declined",
       "metadata": {},
       "status": "offramp",
       "outcome": "declaration_declined"
     },
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are you applying to license an English or Crown Dependency vessel",
       "metadata": {
         "forms_step_id": "7t3hUhr9",
@@ -105,7 +105,7 @@
       "next": "step_1_routing"
     },
     "step_1_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_1",
       "metadata": {},
       "rules": [
@@ -121,7 +121,7 @@
       "default": "step_2"
     },
     "step_1_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -130,14 +130,14 @@
       "next": "step_1_exit_1_end"
     },
     "step_1_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What licence category do you wish to apply for",
       "metadata": {
         "forms_step_id": "xoptNJR9",
@@ -228,7 +228,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the vessel",
       "metadata": {
         "forms_step_id": "KRVGuNcr",
@@ -256,7 +256,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the official registration number",
       "metadata": {
         "forms_step_id": "A1yHvXty",
@@ -284,7 +284,7 @@
       "next": "step_5"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the port letter and number (PLN)",
       "metadata": {
         "forms_step_id": "dCvqQWsp",
@@ -312,7 +312,7 @@
       "next": "step_6"
     },
     "step_6": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the overall vessel length (metres)",
       "metadata": {
         "forms_step_id": "XdKd18EB",
@@ -334,7 +334,7 @@
       "next": "step_7"
     },
     "step_7": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the registered vessel length (metres)",
       "metadata": {
         "forms_step_id": "JoyjexMf",
@@ -356,7 +356,7 @@
       "next": "step_8"
     },
     "step_8": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the maximum breadth of the vessel (metres)",
       "metadata": {
         "forms_step_id": "TSox9MT9",
@@ -378,7 +378,7 @@
       "next": "step_9"
     },
     "step_9": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the tonnage of the vessel",
       "metadata": {
         "forms_step_id": "ufxy4mfB",
@@ -400,7 +400,7 @@
       "next": "step_10"
     },
     "step_10": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the vessel engine power (kW)",
       "metadata": {
         "forms_step_id": "UWwKGy5g",
@@ -422,7 +422,7 @@
       "next": "step_11"
     },
     "step_11": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the International radio call sign (IRCS)",
       "metadata": {
         "forms_step_id": "PZy98SYa",
@@ -451,7 +451,7 @@
       "next": "step_12"
     },
     "step_12": {
-      "type": "input",
+      "state_type": "input",
       "name": "What are the main gears to be displayed on your fishing vessel licence",
       "metadata": {
         "forms_step_id": "bSLPfouk",
@@ -982,7 +982,7 @@
       "next": "step_13"
     },
     "step_13": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want a second main gear type to be displayed on your licence",
       "metadata": {
         "forms_step_id": "DBsGM6q6",
@@ -1023,7 +1023,7 @@
       "next": "step_13_routing"
     },
     "step_13_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_13",
       "metadata": {},
       "rules": [
@@ -1038,7 +1038,7 @@
       "default": "step_14"
     },
     "step_14": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the second main gear to be displayed on your fishing vessel licence",
       "metadata": {
         "forms_step_id": "o82h66St",
@@ -1569,7 +1569,7 @@
       "next": "step_15"
     },
     "step_15": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to add a third main gear type to be displayed on your licence",
       "metadata": {
         "forms_step_id": "CHZbMXHJ",
@@ -1610,7 +1610,7 @@
       "next": "step_15_routing"
     },
     "step_15_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_15",
       "metadata": {},
       "rules": [
@@ -1625,7 +1625,7 @@
       "default": "step_16"
     },
     "step_16": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the third main gear to be displayed on your fishing vessel licence",
       "metadata": {
         "forms_step_id": "WE4K74ci",
@@ -2156,7 +2156,7 @@
       "next": "step_17"
     },
     "step_17": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want a fourth main gear type to be displayed on your licence",
       "metadata": {
         "forms_step_id": "wFvoYEfF",
@@ -2197,7 +2197,7 @@
       "next": "step_17_routing"
     },
     "step_17_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_17",
       "metadata": {},
       "rules": [
@@ -2219,7 +2219,7 @@
       "default": "step_18"
     },
     "step_18": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the fourth main gear to be displayed on your fishing vessel licence",
       "metadata": {
         "forms_step_id": "M2V3v83D",
@@ -2750,7 +2750,7 @@
       "next": "step_19"
     },
     "step_19": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the first vessel owner as shown on the certificate of registry",
       "metadata": {
         "forms_step_id": "WoVdBWrg",
@@ -2778,7 +2778,7 @@
       "next": "step_20"
     },
     "step_20": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the first vessel owner on the certificate of registry a registered company?",
       "metadata": {
         "forms_step_id": "HBxTSccS",
@@ -2819,7 +2819,7 @@
       "next": "step_20_routing"
     },
     "step_20_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_20",
       "metadata": {},
       "rules": [
@@ -2834,7 +2834,7 @@
       "default": "step_21"
     },
     "step_21": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the company registration number",
       "metadata": {
         "forms_step_id": "DNyqk2uJ",
@@ -2862,7 +2862,7 @@
       "next": "step_22"
     },
     "step_22": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the address of the first vessel owner",
       "metadata": {
         "forms_step_id": "zDyprhpH",
@@ -2893,7 +2893,7 @@
       "next": "step_23"
     },
     "step_23": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the email address of the first vessel owner",
       "metadata": {
         "forms_step_id": "FcwiTbw8",
@@ -2915,7 +2915,7 @@
       "next": "step_24"
     },
     "step_24": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the first vessel owner",
       "metadata": {
         "forms_step_id": "2oeksfrY",
@@ -2937,7 +2937,7 @@
       "next": "step_25"
     },
     "step_25": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are there multiple owners",
       "metadata": {
         "forms_step_id": "XeUHZTfk",
@@ -2978,7 +2978,7 @@
       "next": "step_25_routing"
     },
     "step_25_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_25",
       "metadata": {},
       "rules": [
@@ -2993,7 +2993,7 @@
       "default": "step_26"
     },
     "step_26": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the second owner",
       "metadata": {
         "forms_step_id": "pQrB7NY6",
@@ -3021,7 +3021,7 @@
       "next": "step_27"
     },
     "step_27": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the second vessel owner on the certificate of registry a registered company",
       "metadata": {
         "forms_step_id": "Pgv98VMi",
@@ -3062,7 +3062,7 @@
       "next": "step_27_routing"
     },
     "step_27_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_27",
       "metadata": {},
       "rules": [
@@ -3077,7 +3077,7 @@
       "default": "step_28"
     },
     "step_28": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the company registration number",
       "metadata": {
         "forms_step_id": "XF8BSntg",
@@ -3105,7 +3105,7 @@
       "next": "step_29"
     },
     "step_29": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the address of the second owner",
       "metadata": {
         "forms_step_id": "5F1jTqWx",
@@ -3136,7 +3136,7 @@
       "next": "step_30"
     },
     "step_30": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the email address of the second owner",
       "metadata": {
         "forms_step_id": "MpxQZ5Tc",
@@ -3158,7 +3158,7 @@
       "next": "step_31"
     },
     "step_31": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the second owner",
       "metadata": {
         "forms_step_id": "a6pjC7ub",
@@ -3180,7 +3180,7 @@
       "next": "step_32"
     },
     "step_32": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is there a third vessel owner",
       "metadata": {
         "forms_step_id": "kMYRAgne",
@@ -3221,7 +3221,7 @@
       "next": "step_32_routing"
     },
     "step_32_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_32",
       "metadata": {},
       "rules": [
@@ -3236,7 +3236,7 @@
       "default": "step_33"
     },
     "step_33": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the third vessel owner",
       "metadata": {
         "forms_step_id": "aNpGGbMN",
@@ -3264,7 +3264,7 @@
       "next": "step_34"
     },
     "step_34": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the third vessel owner on the certificate of registry a registered company",
       "metadata": {
         "forms_step_id": "eC2KJqGu",
@@ -3305,7 +3305,7 @@
       "next": "step_34_routing"
     },
     "step_34_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_34",
       "metadata": {},
       "rules": [
@@ -3320,7 +3320,7 @@
       "default": "step_35"
     },
     "step_35": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the company registration number",
       "metadata": {
         "forms_step_id": "5ENAwig5",
@@ -3348,7 +3348,7 @@
       "next": "step_36"
     },
     "step_36": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the address of the third owner",
       "metadata": {
         "forms_step_id": "R9v94JEK",
@@ -3379,7 +3379,7 @@
       "next": "step_37"
     },
     "step_37": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the email address of the third owner",
       "metadata": {
         "forms_step_id": "suqybBvp",
@@ -3401,7 +3401,7 @@
       "next": "step_38"
     },
     "step_38": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the third owner",
       "metadata": {
         "forms_step_id": "NxYhqQn8",
@@ -3423,7 +3423,7 @@
       "next": "step_39"
     },
     "step_39": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is there a fourth owner",
       "metadata": {
         "forms_step_id": "xPod38x2",
@@ -3464,7 +3464,7 @@
       "next": "step_39_routing"
     },
     "step_39_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_39",
       "metadata": {},
       "rules": [
@@ -3479,7 +3479,7 @@
       "default": "step_40"
     },
     "step_40": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the fourth owner",
       "metadata": {
         "forms_step_id": "tuyAGNb8",
@@ -3507,7 +3507,7 @@
       "next": "step_41"
     },
     "step_41": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the fourth vessel owner on the certificate of registry a registered company",
       "metadata": {
         "forms_step_id": "dKFWoEiN",
@@ -3548,7 +3548,7 @@
       "next": "step_41_routing"
     },
     "step_41_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_41",
       "metadata": {},
       "rules": [
@@ -3563,7 +3563,7 @@
       "default": "step_42"
     },
     "step_42": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the company registration number",
       "metadata": {
         "forms_step_id": "TfSgpSws",
@@ -3591,7 +3591,7 @@
       "next": "step_43"
     },
     "step_43": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the address of the fourth owner",
       "metadata": {
         "forms_step_id": "o8JM1rQC",
@@ -3622,7 +3622,7 @@
       "next": "step_44"
     },
     "step_44": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the email address of the fourth owner",
       "metadata": {
         "forms_step_id": "Vm7f1sfZ",
@@ -3644,7 +3644,7 @@
       "next": "step_45"
     },
     "step_45": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the fourth owner",
       "metadata": {
         "forms_step_id": "LBufHgY1",
@@ -3666,7 +3666,7 @@
       "next": "step_46"
     },
     "step_46": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is there a fifth owner",
       "metadata": {
         "forms_step_id": "teg7f13V",
@@ -3707,7 +3707,7 @@
       "next": "step_46_routing"
     },
     "step_46_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_46",
       "metadata": {},
       "rules": [
@@ -3722,7 +3722,7 @@
       "default": "step_47"
     },
     "step_47": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the fifth owner",
       "metadata": {
         "forms_step_id": "BWqPL4P8",
@@ -3750,7 +3750,7 @@
       "next": "step_48"
     },
     "step_48": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the fifth vessel owner on the certificate of registry a registered company",
       "metadata": {
         "forms_step_id": "UHjf7eKn",
@@ -3791,7 +3791,7 @@
       "next": "step_48_routing"
     },
     "step_48_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_48",
       "metadata": {},
       "rules": [
@@ -3806,7 +3806,7 @@
       "default": "step_49"
     },
     "step_49": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the company registration number",
       "metadata": {
         "forms_step_id": "wXG9NJZV",
@@ -3834,7 +3834,7 @@
       "next": "step_50"
     },
     "step_50": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the address of the fifth owner",
       "metadata": {
         "forms_step_id": "iPoyBd5U",
@@ -3865,7 +3865,7 @@
       "next": "step_51"
     },
     "step_51": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the email address of the fifth owner",
       "metadata": {
         "forms_step_id": "HmTRXQaE",
@@ -3887,7 +3887,7 @@
       "next": "step_52"
     },
     "step_52": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the fifth owner",
       "metadata": {
         "forms_step_id": "uZk9FFCE",
@@ -3909,7 +3909,7 @@
       "next": "step_53"
     },
     "step_53": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you need to add any additional owners",
       "metadata": {
         "forms_step_id": "LTnFN66z",
@@ -3938,7 +3938,7 @@
       "next": "step_54"
     },
     "step_54": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to provide details for a nominee",
       "metadata": {
         "forms_step_id": "9A7fr8VG",
@@ -3989,7 +3989,7 @@
       "next": "step_54_routing"
     },
     "step_54_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_54",
       "metadata": {},
       "rules": [
@@ -4005,7 +4005,7 @@
       "default": "step_55"
     },
     "step_55": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the nominee",
       "metadata": {
         "forms_step_id": "sNjDyRru",
@@ -4033,7 +4033,7 @@
       "next": "step_56"
     },
     "step_56": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the address of the nominee",
       "metadata": {
         "forms_step_id": "PRDch4Mo",
@@ -4064,7 +4064,7 @@
       "next": "step_57"
     },
     "step_57": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the email address of the nominee",
       "metadata": {
         "forms_step_id": "WTEwvHfa",
@@ -4086,7 +4086,7 @@
       "next": "step_58"
     },
     "step_58": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the nominee",
       "metadata": {
         "forms_step_id": "omgh8E6p",
@@ -4108,7 +4108,7 @@
       "next": "step_59"
     },
     "step_59": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to nominate a second person to receive licence variation notifications alongside the nominee",
       "metadata": {
         "forms_step_id": "dx3xx73V",
@@ -4159,7 +4159,7 @@
       "next": "step_59_routing"
     },
     "step_59_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_59",
       "metadata": {},
       "rules": [
@@ -4175,7 +4175,7 @@
       "default": "step_60"
     },
     "step_60": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the second person you would like to receive licence variation notifications",
       "metadata": {
         "forms_step_id": "C4cojYvJ",
@@ -4203,7 +4203,7 @@
       "next": "step_61"
     },
     "step_61": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the e-mail address of the second person you would like to receive licence variation notifications",
       "metadata": {
         "forms_step_id": "G4S2Vgvz",
@@ -4225,7 +4225,7 @@
       "next": "step_62"
     },
     "step_62": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the mobile phone number of the second person you would like to receive licence variation notifications",
       "metadata": {
         "forms_step_id": "zijwEmno",
@@ -4247,7 +4247,7 @@
       "next": "step_63"
     },
     "step_63": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are you a member of a Producer Organisation?",
       "metadata": {
         "forms_step_id": "iTEM5oVH",
@@ -4288,7 +4288,7 @@
       "next": "step_63_routing"
     },
     "step_63_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_63",
       "metadata": {},
       "rules": [
@@ -4303,7 +4303,7 @@
       "default": "step_64"
     },
     "step_64": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the Producer Organisation",
       "metadata": {
         "forms_step_id": "JCN7haHL",
@@ -4564,7 +4564,7 @@
       "next": "step_65"
     },
     "step_65": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your intended home port",
       "metadata": {
         "forms_step_id": "ejosCaYm",
@@ -4592,7 +4592,7 @@
       "next": "step_66"
     },
     "step_66": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the number of the first entitlement or disaggregated component you want to use to license this vessel?",
       "metadata": {
         "forms_step_id": "MHa1NiFN",
@@ -4620,7 +4620,7 @@
       "next": "step_67"
     },
     "step_67": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the engine power (kW) on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "znJLQQGV",
@@ -4642,7 +4642,7 @@
       "next": "step_68"
     },
     "step_68": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the tonnage on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "vPzTCKzi",
@@ -4664,7 +4664,7 @@
       "next": "step_69"
     },
     "step_69": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to add an additional entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "fYiNhFLs",
@@ -4705,7 +4705,7 @@
       "next": "step_69_routing"
     },
     "step_69_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_69",
       "metadata": {},
       "rules": [
@@ -4720,7 +4720,7 @@
       "default": "step_70"
     },
     "step_70": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the number of the second entitlement or disaggregated component that you want to use to license this vessel",
       "metadata": {
         "forms_step_id": "1P3xFQCJ",
@@ -4748,7 +4748,7 @@
       "next": "step_71"
     },
     "step_71": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the engine power (kW) on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "pGV3u2UW",
@@ -4770,7 +4770,7 @@
       "next": "step_72"
     },
     "step_72": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the tonnage on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "S6dNcnEB",
@@ -4792,7 +4792,7 @@
       "next": "step_73"
     },
     "step_73": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to add an additional entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "9dnibCpv",
@@ -4833,7 +4833,7 @@
       "next": "step_73_routing"
     },
     "step_73_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_73",
       "metadata": {},
       "rules": [
@@ -4848,7 +4848,7 @@
       "default": "step_74"
     },
     "step_74": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the number of the third entitlement or disaggregated component that you want to use to license this vessel",
       "metadata": {
         "forms_step_id": "umq2uuqZ",
@@ -4870,7 +4870,7 @@
       "next": "step_75"
     },
     "step_75": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the engine power (kW) on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "939SHqML",
@@ -4892,7 +4892,7 @@
       "next": "step_76"
     },
     "step_76": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the tonnage on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "Bqk8YWLL",
@@ -4914,7 +4914,7 @@
       "next": "step_77"
     },
     "step_77": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to add an additional entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "2xEBTwPi",
@@ -4955,7 +4955,7 @@
       "next": "step_77_routing"
     },
     "step_77_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_77",
       "metadata": {},
       "rules": [
@@ -4970,7 +4970,7 @@
       "default": "step_78"
     },
     "step_78": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the number of the fourth entitlement or disaggregated component that you want to use to license this vessel",
       "metadata": {
         "forms_step_id": "VEcPEDYJ",
@@ -4998,7 +4998,7 @@
       "next": "step_79"
     },
     "step_79": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the engine power (kW) on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "QKudEKsW",
@@ -5020,7 +5020,7 @@
       "next": "step_80"
     },
     "step_80": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the tonnage on this entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "CSuzY1wL",
@@ -5042,7 +5042,7 @@
       "next": "step_81"
     },
     "step_81": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to add an additional entitlement or disaggregated component",
       "metadata": {
         "forms_step_id": "HTnTQVjp",
@@ -5083,7 +5083,7 @@
       "next": "step_81_routing"
     },
     "step_81_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_81",
       "metadata": {},
       "rules": [
@@ -5098,7 +5098,7 @@
       "default": "step_82"
     },
     "step_82": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please list any  additional entitlement and/or disaggregated component details you want to use to license this vessel",
       "metadata": {
         "forms_step_id": "ziJsnFzK",
@@ -5126,7 +5126,7 @@
       "next": "step_83"
     },
     "step_83": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please tell us if any of these points relate to your vessel and licence",
       "metadata": {
         "forms_step_id": "uVUPN4i7",
@@ -5155,7 +5155,7 @@
       "next": "step_84"
     },
     "step_84": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please upload your retained bass letter or email confirmation from MMO",
       "metadata": {
         "forms_step_id": "xSBcuvmt",
@@ -5183,7 +5183,7 @@
       "next": "step_85"
     },
     "step_85": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your name",
       "metadata": {
         "forms_step_id": "QrB8eTyS",
@@ -5211,7 +5211,7 @@
       "next": "step_86"
     },
     "step_86": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are you applying on behalf of a registered company",
       "metadata": {
         "forms_step_id": "jsX9Yma3",
@@ -5252,7 +5252,7 @@
       "next": "step_86_routing"
     },
     "step_86_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_86",
       "metadata": {},
       "rules": [
@@ -5267,7 +5267,7 @@
       "default": "step_87"
     },
     "step_87": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your position in the company",
       "metadata": {
         "forms_step_id": "M4xVvTa6",
@@ -5295,7 +5295,7 @@
       "next": "step_88"
     },
     "step_88": {
-      "type": "input",
+      "state_type": "input",
       "name": "Is the company you are applying for based in Jersey, Guernsey or the Isle of Man",
       "metadata": {
         "forms_step_id": "1BAgj4Wz",
@@ -5336,7 +5336,7 @@
       "next": "step_88_routing"
     },
     "step_88_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_88",
       "metadata": {},
       "rules": [
@@ -5351,7 +5351,7 @@
       "default": "step_89"
     },
     "step_89": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please upload the certificate of registration and the list of company directors.",
       "metadata": {
         "forms_step_id": "tfGmYwvs",
@@ -5373,7 +5373,7 @@
       "next": "step_90"
     },
     "step_90": {
-      "type": "input",
+      "state_type": "input",
       "name": "Have you already provided your contact email and mobile phone number in this application",
       "metadata": {
         "forms_step_id": "wysWNu5k",
@@ -5414,7 +5414,7 @@
       "next": "step_90_routing"
     },
     "step_90_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_90",
       "metadata": {},
       "rules": [
@@ -5429,7 +5429,7 @@
       "default": "step_91"
     },
     "step_91": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "nLyfF5gc",
@@ -5451,7 +5451,7 @@
       "next": "step_92"
     },
     "step_92": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your mobile phone number",
       "metadata": {
         "forms_step_id": "Tavodyzd",
@@ -5473,7 +5473,7 @@
       "next": "step_93"
     },
     "step_93": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are you already registered on the Fish Hub Electronic Reporting System",
       "metadata": {
         "forms_step_id": "jFATqx32",
@@ -5514,7 +5514,7 @@
       "next": "step_93_routing"
     },
     "step_93_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_93",
       "metadata": {},
       "rules": [
@@ -5529,7 +5529,7 @@
       "default": "step_94"
     },
     "step_94": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to register on the FishHub Electronic Reporting System",
       "metadata": {
         "forms_step_id": "dFbYshhp",
@@ -5570,7 +5570,7 @@
       "next": "step_94_routing"
     },
     "step_94_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_94",
       "metadata": {},
       "rules": [
@@ -5585,7 +5585,7 @@
       "default": "step_95"
     },
     "step_95": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you want to register on ERS using your own details or somebody else's",
       "metadata": {
         "forms_step_id": "91k3Wxnk",
@@ -5636,7 +5636,7 @@
       "next": "step_95_routing"
     },
     "step_95_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_95",
       "metadata": {},
       "rules": [
@@ -5652,7 +5652,7 @@
       "default": "step_96"
     },
     "step_96": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the person you want to register on ERS",
       "metadata": {
         "forms_step_id": "V4hqQLtg",
@@ -5680,7 +5680,7 @@
       "next": "step_97"
     },
     "step_97": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is their email address",
       "metadata": {
         "forms_step_id": "eKvBycfk",
@@ -5702,7 +5702,7 @@
       "next": "step_98"
     },
     "step_98": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the user ID or email address associated with the FishHub account",
       "metadata": {
         "forms_step_id": "BfyAJM6e",
@@ -5730,7 +5730,7 @@
       "next": "step_99"
     },
     "step_99": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please upload a copy of your certificate of registry.",
       "metadata": {
         "forms_step_id": "chGRArhb",
@@ -5758,7 +5758,7 @@
       "next": "step_100"
     },
     "step_100": {
-      "type": "input",
+      "state_type": "input",
       "name": "Upload your proof of authorisation to act on behalf of the current holder.",
       "metadata": {
         "forms_step_id": "dKGNX5NX",
@@ -5780,7 +5780,7 @@
       "next": "step_101"
     },
     "step_101": {
-      "type": "input",
+      "state_type": "input",
       "name": "Please can you tell us about your experience of completing this form today.",
       "metadata": {
         "forms_step_id": "YddQqyQZ",
@@ -5809,7 +5809,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -5818,7 +5818,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

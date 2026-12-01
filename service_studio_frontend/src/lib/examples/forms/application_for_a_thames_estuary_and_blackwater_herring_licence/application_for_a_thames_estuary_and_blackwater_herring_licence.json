@@ -11,7 +11,7 @@
   },
   "states": {
     "declaration": {
-      "type": "output",
+      "state_type": "output",
       "name": "Declaration",
       "metadata": {},
       "channel": "transcript",
@@ -20,7 +20,7 @@
       "next": "declaration_accept"
     },
     "declaration_accept": {
-      "type": "input",
+      "state_type": "input",
       "name": "Accept Declaration",
       "metadata": {},
       "prompt": "Do you accept this declaration?",
@@ -32,7 +32,7 @@
       "next": "declaration_route"
     },
     "declaration_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Declaration Decision",
       "metadata": {},
       "rules": [
@@ -47,14 +47,14 @@
       "default": "declaration_declined"
     },
     "declaration_declined": {
-      "type": "end",
+      "state_type": "end",
       "name": "Declaration Declined",
       "metadata": {},
       "status": "offramp",
       "outcome": "declaration_declined"
     },
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are you applying for a Thames Estuary & Blackwater Herring licence",
       "metadata": {
         "forms_step_id": "aaRkcrXf",
@@ -95,7 +95,7 @@
       "next": "step_1_routing"
     },
     "step_1_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_1",
       "metadata": {},
       "rules": [
@@ -110,7 +110,7 @@
       "default": "step_2"
     },
     "step_1_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -119,14 +119,14 @@
       "next": "step_1_exit_1_end"
     },
     "step_1_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you hold a UK domestic fishing vessel licence",
       "metadata": {
         "forms_step_id": "4MQjJMHx",
@@ -167,7 +167,7 @@
       "next": "step_2_routing"
     },
     "step_2_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_2",
       "metadata": {},
       "rules": [
@@ -182,7 +182,7 @@
       "default": "step_3"
     },
     "step_2_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -191,14 +191,14 @@
       "next": "step_2_exit_1_end"
     },
     "step_2_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the fishing vessel licence number",
       "metadata": {
         "forms_step_id": "YokQzPze",
@@ -226,7 +226,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the vessel",
       "metadata": {
         "forms_step_id": "wXZgziZ9",
@@ -254,7 +254,7 @@
       "next": "step_5"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the official registration number",
       "metadata": {
         "forms_step_id": "kyLErXpi",
@@ -282,7 +282,7 @@
       "next": "step_6"
     },
     "step_6": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the port letter and number (PLN)",
       "metadata": {
         "forms_step_id": "ZomnmX4L",
@@ -310,7 +310,7 @@
       "next": "step_7"
     },
     "step_7": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your name",
       "metadata": {
         "forms_step_id": "9HqArkmU",
@@ -338,7 +338,7 @@
       "next": "step_8"
     },
     "step_8": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "ifQczouS",
@@ -360,7 +360,7 @@
       "next": "step_9"
     },
     "step_9": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your mobile phone number",
       "metadata": {
         "forms_step_id": "3wxwcMdF",
@@ -382,7 +382,7 @@
       "next": "step_10"
     },
     "step_10": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your address",
       "metadata": {
         "forms_step_id": "ueq2RFQ5",
@@ -413,7 +413,7 @@
       "next": "step_11"
     },
     "step_11": {
-      "type": "input",
+      "state_type": "input",
       "name": "Are you applying on behalf of a registered company",
       "metadata": {
         "forms_step_id": "afY35LwS",
@@ -454,7 +454,7 @@
       "next": "step_11_routing"
     },
     "step_11_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_11",
       "metadata": {},
       "rules": [
@@ -469,7 +469,7 @@
       "default": "step_12"
     },
     "step_12": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the registered company",
       "metadata": {
         "forms_step_id": "xXsGsYYw",
@@ -497,7 +497,7 @@
       "next": "step_13"
     },
     "step_13": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your position in this company",
       "metadata": {
         "forms_step_id": "soqcdMdK",
@@ -525,7 +525,7 @@
       "next": "step_14"
     },
     "step_14": {
-      "type": "input",
+      "state_type": "input",
       "name": "Upload your proof of authorisation to act on behalf of the current holder",
       "metadata": {
         "forms_step_id": "uaLMuhkt",
@@ -547,7 +547,7 @@
       "next": "step_15"
     },
     "step_15": {
-      "type": "input",
+      "state_type": "input",
       "name": "Upload a copy of your certificate of registry",
       "metadata": {
         "forms_step_id": "DGECZf6D",
@@ -569,7 +569,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -578,7 +578,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

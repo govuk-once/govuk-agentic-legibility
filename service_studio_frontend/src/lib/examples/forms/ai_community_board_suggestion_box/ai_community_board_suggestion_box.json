@@ -11,7 +11,7 @@
   },
   "states": {
     "declaration": {
-      "type": "output",
+      "state_type": "output",
       "name": "Declaration",
       "metadata": {},
       "channel": "transcript",
@@ -20,7 +20,7 @@
       "next": "declaration_accept"
     },
     "declaration_accept": {
-      "type": "input",
+      "state_type": "input",
       "name": "Accept Declaration",
       "metadata": {},
       "prompt": "Do you accept this declaration?",
@@ -32,7 +32,7 @@
       "next": "declaration_route"
     },
     "declaration_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Declaration Decision",
       "metadata": {},
       "rules": [
@@ -47,14 +47,14 @@
       "default": "declaration_declined"
     },
     "declaration_declined": {
-      "type": "end",
+      "state_type": "end",
       "name": "Declaration Declined",
       "metadata": {},
       "status": "offramp",
       "outcome": "declaration_declined"
     },
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "bNNFajE4",
@@ -82,7 +82,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "Which part of public sector does this primarily impact?",
       "metadata": {
         "forms_step_id": "SozR23MV",
@@ -150,7 +150,7 @@
       "next": "step_2_none_of_the_above_route"
     },
     "step_2_none_of_the_above": {
-      "type": "input",
+      "state_type": "input",
       "name": "Other Answer",
       "metadata": {},
       "prompt": "Enter the impact as you see it",
@@ -162,7 +162,7 @@
       "next": "step_3"
     },
     "step_2_none_of_the_above_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "None Of The Above",
       "metadata": {},
       "rules": [
@@ -178,7 +178,7 @@
       "default": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "Describe your AI-driven suggestion",
       "metadata": {
         "forms_step_id": "dxbM33zY",
@@ -206,7 +206,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the cost of inaction?",
       "metadata": {
         "forms_step_id": "JH6Ghp5W",
@@ -234,7 +234,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -243,7 +243,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Stage } from './progress-stages';
+	import type { Stage } from '$lib/components/progress-stages';
 
 	interface Props {
 		stages: Stage[];
@@ -14,20 +14,25 @@
 	// The words read out before each stage, so a screen reader hears what the marker shows.
 	const visuallyHiddenStates: Record<Stage['state'], string> = {
 		complete: 'Completed',
-		unfinished: 'Not finished',
 		current: 'Current step',
 		upcoming: 'Upcoming step'
 	};
 </script>
 
-<!-- The progress navigation communicates completed, unfinished, current and upcoming prototype stages in one sequence. -->
+<!-- The progress navigation communicates completed, current and upcoming prototype stages in one sequence. -->
 <nav class="progress" class:progress--compact={compact} aria-label="Prototype stages">
 	{#each stages as stage, index (stage.number)}
 		{#if index > 0}
 			<!-- Dividers separate neighbouring stages without adding another item to the sequence. -->
 			<span class="progress__divider"></span>
 		{/if}
-		<div class="progress__stage" aria-current={stage.state === 'current' ? 'step' : undefined}>
+		<!-- A complete stage with an address is a link back to it, and every other stage is text. -->
+		<svelte:element
+			this={stage.href ? 'a' : 'div'}
+			href={stage.href}
+			class={['progress__stage', stage.href && 'govuk-link progress__stage--link']}
+			aria-current={stage.state === 'current' ? 'step' : undefined}
+		>
 			<span class="govuk-visually-hidden">
 				{visuallyHiddenStates[stage.state]}:
 			</span>
@@ -37,24 +42,21 @@
 						<path d="M1 5.5 L5 9.5 L13 1.5" fill="none" stroke="#ffffff" stroke-width="2.5" />
 					</svg>
 				</span>
-			{:else if stage.state === 'unfinished'}
-				<span class="progress__marker progress__marker--unfinished" aria-hidden="true">!</span>
 			{:else}
 				<span
 					class="progress__marker"
 					class:progress__marker--current={stage.state === 'current'}
 				>
-					{stage.number}
+					<span class="progress__number">{stage.number}</span>
 				</span>
 			{/if}
 			<span
 				class="progress__label"
 				class:progress__label--current={stage.state === 'current'}
-				class:progress__label--unfinished={stage.state === 'unfinished'}
 			>
 				{stage.label}
 			</span>
-		</div>
+		</svelte:element>
 	{/each}
 </nav>
 
@@ -97,6 +99,15 @@
 		height: 22px;
 	}
 
+	/* The GOV.UK font leaves more room below its letters than above them. The text box of each number and each label
+		is trimmed to the height of its capital letters, so the browser centres the letters themselves and not that
+		extra room. A browser that does not support text-box yet centres the whole line. The number has a span of its
+		own because only a block of text can be trimmed, and the marker round it is a flex box. */
+	.progress__number,
+	.progress__label {
+		text-box: trim-both cap alphabetic;
+	}
+
 	.progress__marker {
 		display: flex;
 		align-items: center;
@@ -126,25 +137,20 @@
 		color: #ffffff;
 	}
 
-	.progress__marker--unfinished {
-		background-color: #ffdd00;
-		border: 0;
-		color: #0b0c0c;
-	}
-
 	.progress__label {
 		font-size: 1rem;
 		line-height: 1.25;
 		color: #505a5f;
 	}
 
-	.progress__label--unfinished {
-		font-weight: 700;
-		color: #7a3c1c;
-	}
-
 	.progress--compact .progress__label {
 		white-space: nowrap;
+	}
+
+	/* A stage that links back shows its label in the link colour and underlined, as GOV.UK links are. */
+	.progress__stage--link .progress__label {
+		color: inherit;
+		text-decoration: underline;
 	}
 
 	.progress__label--current {

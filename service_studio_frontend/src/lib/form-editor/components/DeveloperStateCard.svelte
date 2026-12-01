@@ -1,7 +1,11 @@
 <script lang="ts">
+	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import type { StateFact } from '$lib/process-graph/describe-state';
+	import type { WorkingState } from '$lib/schema/frontend/working-process';
 
 	interface Props {
+		// The state shown, so the card can say which module it came from.
+		currentState: WorkingState;
 		title: string;
 		// The label and colour of the tag for this kind of state, the same as it has anywhere else in the editor.
 		tagLabel: string;
@@ -11,7 +15,7 @@
 		onClose: () => void;
 	}
 
-	let { title, tagLabel, tagColour, facts, onClose }: Props = $props();
+	let { currentState, title, tagLabel, tagColour, facts, onClose }: Props = $props();
 </script>
 
 <!-- A state that a developer sets up is shown with its values as words, so a person can see what it does without
@@ -19,6 +23,7 @@
 <div class="developer-state-card" role="group" aria-label="{title}, set up by a developer">
 	<div class="developer-state-card__header">
 		<div class="developer-state-card__summary">
+			<ModuleNote {currentState} />
 			<h3 class="govuk-heading-s govuk-!-margin-bottom-0">{title}</h3>
 			<strong class="govuk-tag govuk-tag--{tagColour}">{tagLabel}</strong>
 		</div>
@@ -58,7 +63,7 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: 10px;
-		padding: 18px 16px 14px;
+		padding: 20px 15px 15px;
 		border-bottom: 1px solid #b1b4b6;
 	}
 
@@ -76,7 +81,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 15px;
-		padding: 16px;
+		padding: 15px;
 	}
 
 	.developer-state-card__facts {

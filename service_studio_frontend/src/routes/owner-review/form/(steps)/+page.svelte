@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { tick } from 'svelte';
 	import ReviewStep from '$lib/components/ReviewStep.svelte';
+	import ErrorSummary from '$lib/form-editor/components/ErrorSummary.svelte';
 	import { ownerReviewSteps } from '$lib/form-editor/review-steps';
-	import { saveFormForReview } from '$lib/form-editor/review-store';
+	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
+	import { saveReviewedForm } from '$lib/form-editor/review-draft';
 	import {
 		agentNotesLimit,
 		ownerDetailsOf,
@@ -13,7 +14,7 @@
 		type OwnerDetails,
 		type OwnerDetailsField,
 		type OwnerDetailsProblem
-	} from '$lib/schema/workflow/owner-details';
+	} from '$lib/schema/frontend/owner-details';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -35,7 +36,7 @@
 	const problemFor = (field: OwnerDetailsField) => problems.find((problem) => problem.field === field)?.message;
 	const notesProblem = $derived(problemFor('agentNotes'));
 
-	let errorSummary = $state<HTMLDivElement>();
+	let detailsForm = $state<HTMLFormElement>();
 
 	// The id of each field, so the error summary can link to it.
 	const fieldIds: Record<OwnerDetailsField, string> = {
@@ -47,15 +48,11 @@
 		agentNotes: 'agent-notes'
 	};
 
-	/**
-	 * Checks the details and, when they pass, writes them into the form held in the browser tab and goes on to the
-	 * review. When they do not, the problems are listed at the top and the list is focused, as GOV.UK error summaries are.
-	 */
-	async function continueToReview(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-		event.preventDefault();
-		const fields = new FormData(event.currentTarget);
+	// Reads what is typed in each field.
+	function readDetails(form: HTMLFormElement): OwnerDetails {
+		const fields = new FormData(form);
 		const read = (field: OwnerDetailsField) => String(fields.get(field) ?? '');
-		const details: OwnerDetails = {
+		return {
 			firstName: read('firstName'),
 			lastName: read('lastName'),
 			department: read('department'),
@@ -63,15 +60,33 @@
 			agentPage: read('agentPage'),
 			agentNotes: read('agentNotes')
 		};
+	}
+
+	/**
+	 * Checks what is typed and, when every field passes, saves it into the draft. When any field has a problem nothing
+	 * is saved, and the problems are listed at the top. Says whether the details were saved.
+	 */
+	async function saveDetails(form: HTMLFormElement): Promise<boolean> {
+		const details = readDetails(form);
 		problems = ownerDetailsProblems(details);
-		if (problems.length > 0) {
-			await tick();
-			errorSummary?.focus();
-			return;
-		}
-		saveFormForReview({ ...data.workflow, manifest: withOwnerDetails(data.workflow.manifest, details) });
-		// The layout opened the form before the details were added, so it is opened again to pick them up.
-		await goto(resolve('/owner-review/form/review'), { invalidateAll: true });
+		if (problems.length > 0) return false;
+		await saveReviewedForm(data.draft, { stage: 'Owner review', workflow: { ...data.workflow, manifest: withOwnerDetails(data.workflow.manifest, details) } });
+		return true;
+	}
+
+	// Saves the details and goes on to the review. The layout opened the form before the details were added, so it is
+	// opened again to pick them up.
+	async function continueToReview(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+		event.preventDefault();
+		if (await saveDetails(event.currentTarget)) await goto(resolve('/owner-review/form/review'), { invalidateAll: true });
+	}
+
+	// Saves the details and stays on the page, so the owner can come back to the review later. The form is opened again
+	// so the page holds what was just saved.
+	async function saveDetailsDraft(): Promise<boolean> {
+		if (!detailsForm || !(await saveDetails(detailsForm))) return false;
+		await invalidateAll();
+		return true;
 	}
 </script>
 
@@ -122,20 +137,9 @@
 		<p class="govuk-body govuk-!-font-weight-bold">{hasOwner ? 'Saved' : 'Not saved yet'}</p>
 	{/snippet}
 
-	{#if problems.length > 0}
-		<div class="govuk-error-summary" bind:this={errorSummary} tabindex="-1" role="alert">
-			<h2 class="govuk-error-summary__title">There is a problem</h2>
-			<div class="govuk-error-summary__body">
-				<ul class="govuk-list govuk-error-summary__list">
-					{#each problems as problem (problem.field)}
-						<li><a href="#{fieldIds[problem.field]}">{problem.message}</a></li>
-					{/each}
-				</ul>
-			</div>
-		</div>
-	{/if}
+	<ErrorSummary problems={problems.map((problem) => ({ fieldId: fieldIds[problem.field], message: problem.message }))} />
 
-	<form id="owner-details" novalidate onsubmit={continueToReview}>
+	<form id="owner-details" novalidate onsubmit={continueToReview} bind:this={detailsForm}>
 		<h2 class="govuk-heading-m govuk-!-margin-bottom-2">Owner</h2>
 		<p class="govuk-hint govuk-!-margin-bottom-4">
 			The person accountable for this form once it is live. Only they can sign off, and they are told whenever it
@@ -193,7 +197,7 @@
 					value={saved.agentNotes}
 					oninput={(event) => (notesLength = event.currentTarget.value.length)}
 				></textarea>
-				<p id="agent-notes-count" class="govuk-body-s govuk-!-margin-bottom-0 owner-details__count" aria-live="polite">
+				<p id="agent-notes-count" class="govuk-body-s govuk-!-margin-bottom-0 secondary-text" aria-live="polite">
 					{notesLength.toLocaleString('en-GB')} of {agentNotesLimit.toLocaleString('en-GB')} characters
 				</p>
 			</div>
@@ -201,8 +205,11 @@
 	</form>
 
 	{#snippet actions()}
+		<!-- Back returns to the editor, which opens the same draft. Nothing typed here is saved unless Save draft is
+			chosen first. -->
+		<a class="govuk-link" href={resolve('/edit-form/draft')}>Back</a>
+		<SaveDraftButton onSave={saveDetailsDraft} />
 		<button class="govuk-button govuk-!-margin-bottom-0" type="submit" form="owner-details">Continue to review</button>
-		<a class="govuk-link" role="link" aria-disabled="true">Save for later</a>
 	{/snippet}
 </ReviewStep>
 
@@ -213,7 +220,4 @@
 		background-color: #f3f2f1;
 	}
 
-	.owner-details__count {
-		color: #505a5f;
-	}
 </style>

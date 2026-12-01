@@ -10,7 +10,7 @@
   },
   "states": {
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your name",
       "metadata": {
         "forms_step_id": "JT66j8pS",
@@ -38,7 +38,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "3TnqgGNT",
@@ -60,7 +60,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of your organisation",
       "metadata": {
         "forms_step_id": "BJ2piVoJ",
@@ -3081,7 +3081,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your question for the AI Community team",
       "metadata": {
         "forms_step_id": "evyMZjqz",
@@ -3109,7 +3109,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -3118,7 +3118,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

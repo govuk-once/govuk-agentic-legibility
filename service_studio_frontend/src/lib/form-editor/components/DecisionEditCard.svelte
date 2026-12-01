@@ -1,21 +1,24 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import RemoveStepConfirm from '$lib/components/RemoveStepConfirm.svelte';
+	import ModuleNote from '$lib/modules/ModuleNote.svelte';
+	import { isInModule } from '$lib/modules/module-group';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
-	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/workflow/edit-state';
-	import type { WorkingState } from '$lib/schema/workflow/working-process';
-	import { decisionRowLabels, ruleRowLabels } from '../decision-rows';
+	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/frontend/edit-state';
+	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/frontend/working-process';
+	import { decisionRowLabels, ruleRowLabels } from '$lib/form-editor/decision-rows';
 
-	// The question a decision follows, with the number and title it has on the graph.
-	type QuestionBefore = { question: Extract<WorkingState, { state_type: 'input' }>; number: number; title: string };
+	// The input a decision follows, with the number and title it has on the graph.
+	type InputBefore = { input: WorkingInput; number: number; title: string };
 
 	interface Props {
 		// The decision as it is now. The card starts from it and only changes a copy.
-		currentState: Extract<WorkingState, { state_type: 'choice' }>;
-		// The title the decision has in the lists of choices.
+		currentState: WorkingChoice;
+		// The title the decision has in the lists of choices. It is only read out to a screen reader, because the title
+		// field on the card already shows it.
 		title: string;
-		// The question the decision follows. There is none when a message leads to it, or more than one step does.
-		before: QuestionBefore | undefined;
+		// The input the decision follows. There is none when a message leads to it, or more than one step does.
+		before: InputBefore | undefined;
 		// The title of the developer step the decision follows, such as an API call. Its ways out are then named by
 		// their rules, because they test what that step saved and not an answer.
 		afterDeveloperStep?: string;
@@ -35,7 +38,7 @@
 	// The words beside each way out of the decision, one for each rule and then one for the way taken when no rule
 	// matches. They name the answer that leads that way, and cannot be changed here.
 	const rowLabels = $derived(
-		afterDeveloperStep && !before ? ruleRowLabels(currentState) : decisionRowLabels(currentState, before?.question)
+		afterDeveloperStep && !before ? ruleRowLabels(currentState) : decisionRowLabels(currentState, before?.input)
 	);
 
 	// What the person is choosing. It is held here, and not in the form being edited, until they choose Apply changes.
@@ -47,8 +50,10 @@
 		untrack(() => [...currentState.rules.map((rule) => rule.next ?? nothingYet), currentState.default ?? nothingYet])
 	);
 
-	// Removing asks first, in place of the buttons, so one stray click does not lose a decision.
+	// Removing asks first, in place of the buttons, so one stray click does not lose a decision. A decision that came
+	// in with a module takes the whole module with it, so the buttons say module.
 	let confirmingRemoval = $state(false);
+	const removeNoun = $derived(isInModule(currentState) ? 'module' : 'decision');
 
 	/**
 	 * Builds the changed decision from what was chosen and hands it over. Only where each way out leads and the
@@ -61,15 +66,17 @@
 </script>
 
 <div class="decision-edit-card" role="group" aria-label="Decision: {title}, editing">
+	<!-- The header says which module the decision belongs to, when it came in with one, and what it decides on. The
+		title is not repeated here, because the title field below shows it. -->
 	<div class="decision-edit-card__header">
-		<h3 class="govuk-heading-s govuk-!-margin-bottom-0">{title}</h3>
-		<p class="govuk-body-s govuk-!-margin-bottom-0 decision-edit-card__status">
+		<ModuleNote {currentState} />
+		<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
 			{#if before}
 				Decides on the answer to step {before.number}: {before.title}
 			{:else if afterDeveloperStep}
 				Decides on what {afterDeveloperStep} saved
 			{:else}
-				Does not follow a single question
+				Does not follow a single input
 			{/if}
 		</p>
 	</div>
@@ -102,7 +109,7 @@
 
 		{#if confirmingRemoval}
 			<div class="decision-edit-card__confirm">
-				<RemoveStepConfirm noun="decision" {onRemove} onCancel={() => (confirmingRemoval = false)} />
+				<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
 			</div>
 		{:else}
 			<div class="decision-edit-card__actions">
@@ -113,7 +120,7 @@
 					class="govuk-link govuk-body-s govuk-!-margin-bottom-0 decision-edit-card__remove"
 					onclick={() => (confirmingRemoval = true)}
 				>
-					Remove decision
+					Remove {removeNoun}
 				</button>
 			</div>
 		{/if}
@@ -133,13 +140,9 @@
 	.decision-edit-card__header {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 18px 16px 14px;
+		gap: 10px;
+		padding: 15px;
 		border-bottom: 1px solid #b1b4b6;
-	}
-
-	.decision-edit-card__status {
-		color: #505a5f;
 	}
 
 	.decision-edit-card__form {
@@ -149,7 +152,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 15px;
-		padding: 16px;
+		padding: 15px;
 	}
 
 	.decision-edit-card__form-group {

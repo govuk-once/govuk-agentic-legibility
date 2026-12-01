@@ -7,8 +7,8 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-{#if data.draft.ok}
-	<FormEditorPage workflow={data.draft.workflow} />
+{#if data.opened.ok}
+	<FormEditorPage workflow={data.opened.draft.workflow} draft={data.opened.draft} />
 {:else}
-	<DraftProblemPage problem={data.draft} startHref={resolve('/onboard/form/method')} />
+	<DraftProblemPage problem={data.opened} startHref={resolve('/onboard/form/method')} />
 {/if}

@@ -6,7 +6,7 @@
 	import { editStages } from '$lib/components/progress-stages';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
-	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/workflow/working-process';
+	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
 	import { processToGraph, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { tidyCode } from '$lib/graph-kit/tidy-code';
 	import type { Workflow } from '$lib/schema/workflow/workflow';
@@ -101,11 +101,13 @@
 		</div>
 
 		<div class="editor-page__toolbar-controls">
-			<label class="govuk-body govuk-!-margin-bottom-0 editor-page__toggle">
-				<!-- Showing or hiding the error routes arranges the graph again, so boxes dragged before are put back. -->
-				<input type="checkbox" bind:checked={showErrorRoutes} onchange={tidyUp} />
-				Show error routes
-			</label>
+			<div class="govuk-checkboxes govuk-checkboxes--small">
+				<div class="govuk-checkboxes__item">
+					<!-- Showing or hiding the error routes arranges the graph again, so boxes dragged before are put back. -->
+					<input class="govuk-checkboxes__input" id="show-error-routes" type="checkbox" bind:checked={showErrorRoutes} onchange={tidyUp} />
+					<label class="govuk-label govuk-checkboxes__label" for="show-error-routes">Show error routes</label>
+				</div>
+			</div>
 			{#if Object.keys(positions).length > 0}
 				<button type="button" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" onclick={tidyUp}>
 					Tidy up
@@ -135,10 +137,14 @@
 </main>
 
 <style>
+	/* The page takes the height left under the service header, whatever height the header is, so the editor reaches
+		the bottom of the window with no gap. It does not grow with its content, which scrolls inside the canvas and
+		the side panel instead. */
 	.editor-page {
 		display: flex;
 		flex-direction: column;
-		height: calc(100vh - 74px);
+		flex: 1 1 0;
+		min-height: 0;
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
@@ -148,7 +154,7 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 20px;
-		padding: 12px 40px;
+		padding: 10px 40px;
 		border-bottom: 1px solid #b1b4b6;
 	}
 
@@ -189,15 +195,9 @@
 		gap: 20px;
 	}
 
-	.editor-page__toggle {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
-	.editor-page__toggle input {
-		width: 20px;
-		height: 20px;
-		accent-color: #0b0c0c;
+	/* GOV.UK limits a checkbox label to the width of its group less the box, and a group in a row of controls is only
+		as wide as its words, so the label would wrap onto two lines. Each label is kept on one line instead. */
+	.editor-page__toolbar-controls :global(.govuk-checkboxes__label) {
+		white-space: nowrap;
 	}
 </style>

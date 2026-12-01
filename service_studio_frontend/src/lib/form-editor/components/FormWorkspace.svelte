@@ -7,26 +7,35 @@
 	import type { DeletedElements, NodePositions } from '$lib/process-graph/process-graph-types';
 	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
-	import { questionBefore, stateBefore } from '$lib/schema/workflow/choice-answers';
-	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/workflow/edit-journey';
-	import { assignBefore, setStart } from '$lib/schema/workflow/edit-process';
-	import { descriptionOf, hasNext } from '$lib/schema/workflow/edit-state';
-	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/workflow/move-state';
-	import { deleteFromJourney } from '$lib/schema/workflow/remove-state';
+	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
+	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/frontend/edit-journey';
+	import { assignBefore, setStart } from '$lib/schema/frontend/edit-process';
+	import { descriptionOf, hasNext } from '$lib/schema/frontend/edit-state';
+	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
+	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
-	import type { WorkingProcess, WorkingState } from '$lib/schema/workflow/working-process';
-	import { formPaletteTools } from '../palette-tools';
-	import { formDeveloperStateTypes, isEditableInForm } from '../schema/form-states';
-	import { stateLabels, stateOutlineColours, stateTagColours } from '../state-labels';
-	import DecisionEditCard from './DecisionEditCard.svelte';
-	import DeveloperStateCard from './DeveloperStateCard.svelte';
-	import JourneyCheckPanel from './JourneyCheckPanel.svelte';
-	import StateEditCard from './StateEditCard.svelte';
+	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+	import { sampleHints } from '$lib/hints/sample-hints';
+	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
+	import { moduleCategories } from '$lib/modules/module-catalogue';
+	import { isInModule, statesOfSameModule } from '$lib/modules/module-group';
+	import { withRoutesForNewOptions } from '$lib/modules/option-routes';
+	import { formPaletteTools } from '$lib/form-editor/palette-tools';
+	import { formStepBlock } from '$lib/form-editor/step-blocks';
+	import { formDeveloperStateTypes, formHiddenStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
+	import { stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
+	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
+	import DeveloperStateCard from '$lib/form-editor/components/DeveloperStateCard.svelte';
+	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
+	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
+	import StateEditCard from '$lib/form-editor/components/StateEditCard.svelte';
 
 	interface Props {
 		process: WorkingProcess;
 		// Shows the developer states and the error routes. Off, the graph and the list hold only the form's own steps.
 		showDeveloperStates: boolean;
+		// Draws the sample best practice hints on the graph.
+		showHints: boolean;
 		// Where the person has dragged boxes to, and the call that records a drag. The page holds them, so they last
 		// when the developer states are shown or hidden and this component is shown afresh.
 		positions: NodePositions;
@@ -44,14 +53,18 @@
 		// change to the context of one step. The page holds it for the same reason as the positions.
 		stepContext: Record<string, ContextItem[]>;
 		onChangeStepContext: (code: string, items: ContextItem[]) => void;
-		// Called when the form has passed its check and goes on to tech review. The page holds the whole form, so it
-		// is the page that passes it on.
-		onSendToTechReview: () => void;
+		// Saves the form as a draft, so it can be opened again later, and gives true once it is saved. The promise is
+		// rejected when the browser will not store it. The page holds the whole form, so it is the page that saves it.
+		onSaveDraft: () => Promise<boolean>;
+		// Called when the form has passed its check and goes on to owner review. Says whether it went, because the
+		// form is saved first and the browser may refuse to store it.
+		onSendToOwnerReview: () => Promise<boolean>;
 	}
 
 	let {
 		process,
 		showDeveloperStates,
+		showHints,
 		positions,
 		onMoveNodes,
 		layoutRound,
@@ -61,11 +74,12 @@
 		onChangeProcess,
 		stepContext,
 		onChangeStepContext,
-		onSendToTechReview
+		onSaveDraft,
+		onSendToOwnerReview
 	}: Props = $props();
 
 	// The graph is built once here and shared, so the canvas and the list always show the same titles and numbers.
-	const graph = $derived(processToGraph(process, formDeveloperStateTypes));
+	const graph = $derived(processToGraph(process, formHiddenStateTypes));
 
 	// What is shown with the developer states on or off. The list uses it, so it never offers a step that is not
 	// on the graph.
@@ -78,22 +92,51 @@
 	// and not only what is shown, because a step can continue to a state that is hidden with the developer states.
 	const targets = $derived(targetOptions(graph.nodes));
 
-	// The name of each state as the lists of choices give it, so a problem names a state in the same words.
-	const targetNames = $derived(new Map(targets.map((target) => [target.stateId, target.label])));
-
-	// Whether the check before tech review is shown in place of the list of steps. While it is, the problems are
-	// worked out again with every change, so a problem that is fixed leaves the list.
-	let checking = $state(false);
-	const errors = $derived(checking ? journeyErrors(process) : []);
-	const warnings = $derived(checking ? journeyWarnings(process) : []);
+	// The problems with the form, worked out again with every change, so the bar along the bottom always shows what
+	// is wrong now and a problem that is fixed leaves it.
+	const errors = $derived(journeyErrors(process));
+	const warnings = $derived(journeyWarnings(process));
 
 	/**
-	 * Checks the form before it is sent to tech review. A form with nothing to fix or finish goes straight on.
-	 * Otherwise the problems are shown in the side panel.
+	 * Gives the words that name the state a problem is about: its step number, or its title when it is not a numbered
+	 * step, such as a decision. The problems bar and the strip on the canvas name a state in the same words.
 	 */
-	function sendToTechReview() {
-		if (journeyErrors(process).length === 0 && journeyWarnings(process).length === 0) onSendToTechReview();
-		else checking = true;
+	function placeOf(code: string): { label: string; linkText: string } {
+		const number = rows.find((row) => row.stateId === code)?.number;
+		const title = stateTitle(process.states[code], code);
+		return number === undefined ? { label: title, linkText: `Go to ${title}` } : { label: `Step ${number}`, linkText: `Go to step ${number}` };
+	}
+
+	// Every problem with how serious it is, errors first, for the problems bar and the strip on the canvas.
+	const problems = $derived([
+		...errors.map((problem) => ({ problem, severity: 'error' as const })),
+		...warnings.map((problem) => ({ problem, severity: 'warning' as const }))
+	]);
+
+	// A mark on the strip down the edge of the canvas for each problem that is about a state.
+	const problemMarks = $derived(
+		problems.flatMap(({ problem, severity }) =>
+			problem.state ? [{ stateId: problem.state, severity, label: `${severity === 'error' ? 'Error' : 'Warning'} at ${placeOf(problem.state).label}: ${problem.title}` }] : []
+		)
+	);
+
+	// The sample hints for this form, while they are shown. They are not worked out from the form yet.
+	const hints = $derived(showHints ? (sampleHints[process.process_id] ?? []) : []);
+
+	// Whether Send was pressed while there were errors. The message by the button shows only while that is so, and
+	// goes once the errors are fixed.
+	let sendRefused = $state(false);
+
+	// Whether the form could not be sent because the browser would not store its draft.
+	let sendFailed = $state(false);
+
+	/**
+	 * Sends the form to owner review when it has no errors. Warnings do not stop it. With errors, a message by the
+	 * button points to the problems bar instead.
+	 */
+	async function sendToOwnerReview() {
+		sendRefused = errors.length > 0;
+		if (!sendRefused) sendFailed = !(await onSendToOwnerReview());
 	}
 
 	// The state highlighted on the graph and in the list, and whether its card is open in place of the list. They
@@ -102,7 +145,7 @@
 	const selectedStateId = $derived(selection.code);
 
 	/**
-	 * Tells whether a state has a card of its own to open: a question, a message or a decision, which a person
+	 * Tells whether a state has a card of its own to open: an input, a message or a decision, which a person
 	 * edits, or a state that a developer sets up, which is shown with its values as words. An end is only
 	 * highlighted.
 	 */
@@ -111,13 +154,13 @@
 	}
 
 	/**
-	 * Finds the question a decision follows, with the number and title it has in the list, for the decision card.
-	 * There is none when the decision follows no single question, or the question is not a numbered step.
+	 * Finds the input a decision follows, with the number and title it has in the list, for the decision card.
+	 * There is none when the decision follows no single input, or the input is not a numbered step.
 	 */
-	function questionRowBefore(code: string) {
-		const found = questionBefore(process, code);
+	function inputRowBefore(code: string) {
+		const found = inputBefore(process, code);
 		const row = found && rows.find((candidate) => candidate.stateId === found.code);
-		return found && row ? { question: found.question, number: row.number, title: row.title } : undefined;
+		return found && row ? { input: found.input, number: row.number, title: row.title } : undefined;
 	}
 
 	// Finds the title of the developer step a decision follows, such as an API call, for the decision card.
@@ -137,11 +180,13 @@
 		selection = { code, open: code !== null && hasCard(process.states[code]) };
 	}
 
-	// The state whose card is open, with the row it has in the list when it is a numbered step.
+	// The state whose card is open.
 	const openState = $derived(selection.open && selection.code ? process.states[selection.code] : undefined);
-	const openRowIndex = $derived(rows.findIndex((row) => row.stateId === selection.code));
-	// The row of the highlighted state, for the line under the heading of the list. A decision or an end has no row.
-	const selectedRow = $derived(rows[openRowIndex]);
+	// Where the highlighted state is in the list, whether or not its card is open. It is -1 for a decision or an end,
+	// which are not numbered steps and have no row.
+	const selectedRowIndex = $derived(rows.findIndex((row) => row.stateId === selection.code));
+	// The row of the highlighted state, for the line under the heading of the list and the step's edit card.
+	const selectedRow = $derived(rows[selectedRowIndex]);
 
 	// Why the last change could not be made, in words, shown over the canvas until it is dismissed. It is empty when
 	// there is nothing to say. The canvas shows it and can add to it, so the two share it.
@@ -158,7 +203,7 @@
 
 	/**
 	 * Lists a state to take out together with the assign that goes with it. A form saves an answer with an assign
-	 * placed straight before the next question or message. That assign is hidden with the developer states, so it is
+	 * placed straight before the next input or message. That assign is hidden with the developer states, so it is
 	 * taken out with its step and is not left behind where the person cannot see it.
 	 */
 	function withAttachedAssign(code: string): string[] {
@@ -167,9 +212,12 @@
 		return attached ? [attached, code] : [code];
 	}
 
-	// Takes states and lines out of the process, and drops the selection if the selected state went with them.
+	// Takes states and lines out of the process, and drops the selection if the selected state went with them. A state
+	// that came in with a module takes every other state of that copy of the module with it, so no part of a module
+	// is left behind.
 	function removeFromProcess(deleted: Pick<DeletedElements, 'stateCodes' | 'lines'>) {
-		const stateCodes = [...new Set(deleted.stateCodes.flatMap(withAttachedAssign))];
+		const withModules = deleted.stateCodes.flatMap((code) => statesOfSameModule(process, code));
+		const stateCodes = [...new Set(withModules.flatMap(withAttachedAssign))];
 		const result = deleteFromJourney(process, { stateCodes, lines: deleted.lines });
 		if (!result.ok) {
 			messages = [result.reason];
@@ -201,144 +249,172 @@
 		selection = { code, open: false };
 	}
 
-	// Moves a step up or down the journey, taking with it the assign that saves an answer before it. The graph is
-	// arranged again, so the boxes follow the new order of the list.
+	// Moves a step up or down the journey, taking with it the assign that saves an answer before it, or every state
+	// of its module. The graph is arranged again, so the boxes follow the new order of the list.
 	function moveStep(code: string, direction: 'up' | 'down') {
-		applyChange((direction === 'up' ? moveEarlier : moveLater)(process, code, assignBefore));
+		applyChange((direction === 'up' ? moveEarlier : moveLater)(process, code, formStepBlock));
 		onRearrange();
 	}
 
 	// Applies the edit card of a step or a decision and closes it, leaving it highlighted. The end is made in the
-	// same change when the person chose that a step ends the journey.
+	// same change when the person chose that a step ends the journey. An option added to the input of a module such
+	// as the Choice decision also adds a way out to that module's decision.
 	function applyEdit(code: string, updated: WorkingState, endsJourney = false) {
-		applyChange(applyStateEdit(process, code, updated, endsJourney));
+		applyChange(applyStateEdit(withRoutesForNewOptions(process, code, updated), code, updated, endsJourney));
 		selection = { code, open: false };
 	}
 </script>
 
 <div class="form-workspace">
-	<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its card
-		too, ready for its words to be typed. -->
-	<ProcessCanvas
-		{process}
-		{graph}
-		paletteTools={formPaletteTools}
-		connectedStepKind="input"
-		showErrorRoutes={showDeveloperStates}
-		showDeveloperSteps={showDeveloperStates}
-		stepOutlineColours={stateOutlineColours}
-		{positions}
-		{layoutRound}
-		{onMoveNodes}
-		{drafts}
-		{onChangeDrafts}
-		onChangeProcess={applyChange}
-		bind:selectedStateId={() => selectedStateId, openCard}
-		bind:messages
-		onEditState={openCard}
-		onDeleteStates={removeFromProcess}
-	/>
+	<ModuleMenu categories={moduleCategories} tools={formPaletteTools} />
 
-	<aside class="form-workspace__panel" aria-label="Steps">
-		{#if openState && selection.code && (openState.state_type === 'input' || openState.state_type === 'output') && openRowIndex >= 0}
-			{@const code = selection.code}
-			{@const row = rows[openRowIndex]}
-			<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
-			{#key code}
-				<StateEditCard
-					currentState={openState}
-					number={row.number}
-					title={row.title}
-					totalSteps={rows.length}
-					targets={targets.filter((target) => target.stateId !== code)}
-					canOpenPrevious={openRowIndex > 0}
-					canOpenNext={openRowIndex < rows.length - 1}
-					onOpenPrevious={() => openCard(rows[openRowIndex - 1].stateId)}
-					onOpenNext={() => openCard(rows[openRowIndex + 1].stateId)}
-					contextItems={stepContext[code] ?? []}
-					onContextChange={(items) => onChangeStepContext(code, items)}
-					onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
-					onCancel={() => (selection = { code, open: false })}
-					onSetStart={process.start === code ? undefined : () => makeStart(code)}
-					onEndJourney={canEndJourneyAt(process, code) ? () => endJourney(code) : undefined}
-					onRemove={() => removeState(code)}
-				/>
-			{/key}
-		{:else if openState && selection.code && openState.state_type === 'choice'}
-			{@const code = selection.code}
-			<!-- Shown afresh for each decision, so what was chosen for one never carries over to another. -->
-			{#key code}
-				<DecisionEditCard
-					currentState={openState}
-					title={stateTitle(openState, code)}
-					before={questionRowBefore(code)}
-					afterDeveloperStep={developerStepBefore(code)}
-					targets={targets.filter((target) => target.stateId !== code)}
-					onApply={(updated) => applyEdit(code, updated)}
-					onCancel={() => (selection = { code, open: false })}
-					onRemove={() => removeState(code)}
-				/>
-			{/key}
-		{:else if openState && selection.code && !isEditableInForm(openState)}
-			{@const code = selection.code}
-			<DeveloperStateCard
-				title={stateTitle(openState, code)}
-				tagLabel={stateLabels[openState.state_type]}
-				tagColour={stateTagColours[openState.state_type]}
-				facts={describeState(openState, code, () => undefined).facts}
-				onClose={() => (selection = { code, open: false })}
+	<div class="form-workspace__body">
+		<!-- The canvas and the problems bar under it share one column, so the bar stops at the side panel and never
+			covers the panel's buttons. -->
+		<div class="form-workspace__canvas-column">
+			<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its card
+				too, ready for its words to be typed. -->
+			<ProcessCanvas
+				{process}
+				{graph}
+				paletteTools={formPaletteTools}
+				connectedStepKind="input"
+				showErrorRoutes={showDeveloperStates}
+				showDeveloperSteps={showDeveloperStates}
+				stepOutlineColours={stateOutlineColours}
+				{positions}
+				{layoutRound}
+				{onMoveNodes}
+				{drafts}
+				{onChangeDrafts}
+				onChangeProcess={applyChange}
+				bind:selectedStateId={() => selectedStateId, openCard}
+				bind:messages
+				onEditState={openCard}
+				onDeleteStates={removeFromProcess}
+				{problemMarks}
+				{hints}
 			/>
-		{:else if checking}
-			<JourneyCheckPanel
-				{errors}
-				{warnings}
-				nameOf={(code) => targetNames.get(code) ?? code}
-				onSelect={highlight}
-				onBack={() => (checking = false)}
-				onContinue={onSendToTechReview}
-			/>
-		{:else}
-			<div class="form-workspace__list">
-				<div class="form-workspace__list-header">
-					<h2 class="govuk-heading-s govuk-!-margin-bottom-0">Steps</h2>
-					<p class="govuk-body-s govuk-!-margin-bottom-0 form-workspace__list-hint">
-						{rows.length}
-						{rows.length === 1 ? 'step' : 'steps'} · {selectedRow ? `step ${selectedRow.number} selected` : 'nothing selected'}
-					</p>
-				</div>
 
-				{#each rows as row (row.stateId)}
-					<StateCard
-						stateId={row.stateId}
+			<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
+				{#snippet actions()}
+					{#if sendRefused && errors.length > 0}
+						<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">Fix the errors in problems before sending</p>
+					{/if}
+					{#if sendFailed}
+						<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">The draft could not be saved in this browser, so it was not sent</p>
+					{/if}
+					<!-- A draft can be saved with errors and warnings, because it is a way to stop part way through or to ask for
+						help before the form is finished. -->
+					<SaveDraftButton onSave={onSaveDraft} />
+					<button class="govuk-button govuk-!-margin-bottom-0" type="button" onclick={sendToOwnerReview}>Send to review</button>
+				{/snippet}
+			</ProblemsDrawer>
+		</div>
+
+		<aside class="form-workspace__panel" aria-label="Steps">
+			{#if openState && selection.code && (openState.state_type === 'input' || openState.state_type === 'output') && selectedRowIndex >= 0}
+				{@const code = selection.code}
+				{@const row = rows[selectedRowIndex]}
+				<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
+				{#key code}
+					<StateEditCard
+						currentState={openState}
 						number={row.number}
 						title={row.title}
-						description={descriptionOf(process.states[row.stateId])}
-						tagLabel={stateLabels[row.stateType]}
-						tagColour={stateTagColours[row.stateType]}
-						selected={row.stateId === selectedStateId}
-						canMoveUp={canMoveEarlier(process, row.stateId, assignBefore)}
-						canMoveDown={canMoveLater(process, row.stateId, assignBefore)}
-						onSelect={highlight}
-						onEdit={openCard}
-						onRemove={removeState}
-						onMoveUp={(stateId) => moveStep(stateId, 'up')}
-						onMoveDown={(stateId) => moveStep(stateId, 'down')}
+						totalSteps={rows.length}
+						targets={targets.filter((target) => target.stateId !== code)}
+						contextItems={stepContext[code] ?? []}
+						onContextChange={(items) => onChangeStepContext(code, items)}
+						onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
+						onCancel={() => (selection = { code, open: false })}
+						onSetStart={process.start === code ? undefined : () => makeStart(code)}
+						onEndJourney={canEndJourneyAt(process, code) ? () => endJourney(code) : undefined}
+						onRemove={() => removeState(code)}
 					/>
-				{/each}
-			</div>
+				{/key}
+			{:else if openState && selection.code && openState.state_type === 'choice'}
+				{@const code = selection.code}
+				<!-- Shown afresh for each decision, so what was chosen for one never carries over to another. -->
+				{#key code}
+					<DecisionEditCard
+						currentState={openState}
+						title={stateTitle(openState, code)}
+						before={inputRowBefore(code)}
+						afterDeveloperStep={developerStepBefore(code)}
+						targets={targets.filter((target) => target.stateId !== code)}
+						onApply={(updated) => applyEdit(code, updated)}
+						onCancel={() => (selection = { code, open: false })}
+						onRemove={() => removeState(code)}
+					/>
+				{/key}
+			{:else if openState && selection.code && !isEditableInForm(openState)}
+				{@const code = selection.code}
+				<DeveloperStateCard
+					currentState={openState}
+					title={stateTitle(openState, code)}
+					tagLabel={stateLabels[openState.state_type]}
+					tagColour={stateTagColours[openState.state_type]}
+					facts={describeState(openState, code, () => undefined).facts}
+					onClose={() => (selection = { code, open: false })}
+				/>
+			{:else}
+				<div class="form-workspace__list">
+					<div class="form-workspace__list-header">
+						<h2 class="govuk-heading-s govuk-!-margin-bottom-0">Steps</h2>
+						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
+							{rows.length}
+							{rows.length === 1 ? 'step' : 'steps'} · {selectedRow ? `step ${selectedRow.number} selected` : 'nothing selected'}
+						</p>
+					</div>
 
-			<div class="form-workspace__panel-footer">
-				<button class="govuk-button govuk-!-margin-bottom-0" type="button" onclick={sendToTechReview}>Send to tech review</button>
-			</div>
-		{/if}
-	</aside>
+					{#each rows as row (row.stateId)}
+						<StateCard
+							stateId={row.stateId}
+							number={row.number}
+							title={row.title}
+							description={descriptionOf(process.states[row.stateId])}
+							tagLabel={stateLabels[row.stateType]}
+							tagColour={stateTagColours[row.stateType]}
+							selected={row.stateId === selectedStateId}
+							canMoveUp={canMoveEarlier(process, row.stateId, formStepBlock)}
+							canMoveDown={canMoveLater(process, row.stateId, formStepBlock)}
+							onSelect={highlight}
+							onEdit={openCard}
+							onRemove={removeState}
+							removeNoun={isInModule(process.states[row.stateId]) ? 'module' : 'step'}
+							onMoveUp={(stateId) => moveStep(stateId, 'up')}
+							onMoveDown={(stateId) => moveStep(stateId, 'down')}
+						/>
+					{/each}
+				</div>
+
+			{/if}
+		</aside>
+	</div>
 </div>
 
 <style>
+	/* The module menu runs across the top, over the canvas and the panel, which sit side by side below it. The
+		problems bar runs along the bottom of the canvas. */
 	.form-workspace {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+
+	.form-workspace__body {
 		display: flex;
 		flex: 1 1 auto;
 		min-height: 0;
+	}
+
+	.form-workspace__canvas-column {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 auto;
+		min-width: 0;
 	}
 
 	.form-workspace__panel {
@@ -363,27 +439,13 @@
 	.form-workspace__list-header {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 18px 16px 14px;
+		gap: 5px;
+		padding: 20px 15px 15px;
 		border-bottom: 1px solid #b1b4b6;
 	}
 
-	.form-workspace__list-hint {
-		color: #505a5f;
-	}
-
-	.form-workspace__panel-footer {
-		padding: 16px;
-	}
-
-	/* GOV.UK's own button is full width only below its tablet breakpoint, auto width above it. This panel is much
-		narrower than that breakpoint even on a wide screen, so the button is told to stay full width of it. */
-	.form-workspace__panel-footer .govuk-button {
-		width: 100%;
-	}
-
 	@media (max-width: 900px) {
-		.form-workspace {
+		.form-workspace__body {
 			flex-direction: column;
 		}
 

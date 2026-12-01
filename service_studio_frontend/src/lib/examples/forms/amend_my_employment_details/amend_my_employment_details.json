@@ -10,7 +10,7 @@
   },
   "states": {
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your full name",
       "metadata": {
         "forms_step_id": "HaCtt3R3",
@@ -38,7 +38,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your claim reference number",
       "metadata": {
         "forms_step_id": "tgRj2d1F",
@@ -66,7 +66,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your National Insurance number",
       "metadata": {
         "forms_step_id": "KzpxgiMz",
@@ -88,7 +88,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "wiimm6jw",
@@ -110,7 +110,7 @@
       "next": "step_5"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your date of birth",
       "metadata": {
         "forms_step_id": "1CW4JUxe",
@@ -138,7 +138,7 @@
       "next": "step_6"
     },
     "step_6": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your address",
       "metadata": {
         "forms_step_id": "c7xDP8Je",
@@ -169,7 +169,7 @@
       "next": "step_7"
     },
     "step_7": {
-      "type": "input",
+      "state_type": "input",
       "name": "What company were you made redundant from",
       "metadata": {
         "forms_step_id": "G5QeHzXC",
@@ -197,7 +197,7 @@
       "next": "step_8"
     },
     "step_8": {
-      "type": "input",
+      "state_type": "input",
       "name": "What was your gross weekly rate of pay",
       "metadata": {
         "forms_step_id": "MrYQ7XzJ",
@@ -226,7 +226,7 @@
       "next": "step_9"
     },
     "step_9": {
-      "type": "input",
+      "state_type": "input",
       "name": "When did your employment start?",
       "metadata": {
         "forms_step_id": "Gsm8ZdcG",
@@ -255,7 +255,7 @@
       "next": "step_10"
     },
     "step_10": {
-      "type": "input",
+      "state_type": "input",
       "name": "When did your employment end",
       "metadata": {
         "forms_step_id": "H5sTReyg",
@@ -284,7 +284,7 @@
       "next": "step_11"
     },
     "step_11": {
-      "type": "input",
+      "state_type": "input",
       "name": "When were you given notice of redundancy",
       "metadata": {
         "forms_step_id": "uySs91BA",
@@ -313,7 +313,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -322,7 +322,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

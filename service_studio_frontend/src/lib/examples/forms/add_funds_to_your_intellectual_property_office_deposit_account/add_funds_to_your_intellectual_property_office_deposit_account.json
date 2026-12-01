@@ -11,7 +11,7 @@
   },
   "states": {
     "declaration": {
-      "type": "output",
+      "state_type": "output",
       "name": "Declaration",
       "metadata": {},
       "channel": "transcript",
@@ -20,7 +20,7 @@
       "next": "declaration_accept"
     },
     "declaration_accept": {
-      "type": "input",
+      "state_type": "input",
       "name": "Accept Declaration",
       "metadata": {},
       "prompt": "Do you accept this declaration?",
@@ -32,7 +32,7 @@
       "next": "declaration_route"
     },
     "declaration_route": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Declaration Decision",
       "metadata": {},
       "rules": [
@@ -47,14 +47,14 @@
       "default": "declaration_declined"
     },
     "declaration_declined": {
-      "type": "end",
+      "state_type": "end",
       "name": "Declaration Declined",
       "metadata": {},
       "status": "offramp",
       "outcome": "declaration_declined"
     },
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "Do you accept the terms and conditions for use of IPO deposit accounts",
       "metadata": {
         "forms_step_id": "7fVbWMbs",
@@ -95,7 +95,7 @@
       "next": "step_1_routing"
     },
     "step_1_routing": {
-      "type": "choice",
+      "state_type": "choice",
       "name": "Route from step_1",
       "metadata": {},
       "rules": [
@@ -110,7 +110,7 @@
       "default": "step_2"
     },
     "step_1_exit_1": {
-      "type": "output",
+      "state_type": "output",
       "name": "Exit Page",
       "metadata": {},
       "channel": "transcript",
@@ -119,14 +119,14 @@
       "next": "step_1_exit_1_end"
     },
     "step_1_exit_1_end": {
-      "type": "end",
+      "state_type": "end",
       "name": "Exit Page Complete",
       "metadata": {},
       "status": "offramp",
       "outcome": "exit_page"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your deposit account number",
       "metadata": {
         "forms_step_id": "4yFerKUd",
@@ -154,7 +154,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is the name of the person completing this form",
       "metadata": {
         "forms_step_id": "CtA1wsbH",
@@ -182,7 +182,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "JAJcPqfe",
@@ -204,7 +204,7 @@
       "next": "step_5"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your telephone number",
       "metadata": {
         "forms_step_id": "Vu3FHmGx",
@@ -232,7 +232,7 @@
       "next": "step_6"
     },
     "step_6": {
-      "type": "input",
+      "state_type": "input",
       "name": "How much are you intending to add to your deposit account",
       "metadata": {
         "forms_step_id": "Gm9bhkTd",
@@ -260,7 +260,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -269,7 +269,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",

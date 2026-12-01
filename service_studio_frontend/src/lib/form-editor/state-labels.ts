@@ -3,14 +3,15 @@ import type { AnswerDefinition } from '$lib/schema/workflow/input-state';
 import type { State } from '$lib/schema/workflow/process';
 
 /*
-	The words a person sees for each kind of state in the form editor. The palette and the tags on the cards both read
-	them from here, so a state is called the same thing wherever it appears. Question and Message are the plain words
-	for input and output. The other kinds keep the schema's own names, so a developer can match them to the file.
+	The words a person sees for each kind of state in the form editor. The tags on the cards and the panel read
+	them from here, so a state is called the same thing wherever it appears. Message is the plain word for output.
+	Every other kind keeps the schema's own name, so a developer can match it to the file. Input is one of these,
+	because a question in the module menu is made of one or more states and is not the same thing as an input.
 */
 
 // The record is keyed by every kind of state, so adding a kind to the schema without a label here fails to compile.
 export const stateLabels: Record<State['state_type'], string> = {
-	input: 'Question',
+	input: 'Input',
 	output: 'Message',
 	choice: 'Decision',
 	end: 'End',
@@ -20,10 +21,7 @@ export const stateLabels: Record<State['state_type'], string> = {
 	api_call: 'API call'
 };
 
-// The start dot is on the canvas but is not a state of the process, so it has a label of its own.
-export const startLabel = 'Start';
-
-// The GOV.UK tag colour for each kind of state, so a question, a message and a decision can be told apart at a glance.
+// The GOV.UK tag colour for each kind of state, so an input, a message and a decision can be told apart at a glance.
 // The record is keyed by every kind of state, so adding a kind to the schema without a colour here fails to compile.
 export const stateTagColours: Record<State['state_type'], string> = {
 	input: 'blue',
@@ -32,19 +30,22 @@ export const stateTagColours: Record<State['state_type'], string> = {
 	assign: 'grey',
 	end: 'green',
 	wait: 'orange',
-	invoke: 'teal',
-	api_call: 'magenta'
+	invoke: 'magenta',
+	api_call: 'teal'
 };
 
-// The colour of the outline of a question box and a message box on the graph, so the two can be told apart there as
-// they are by their tags. They are the blue and the purple of the GOV.UK palette. Every other kind of state keeps
-// the usual grey outline.
+// The colour of the outline of each kind of box on the graph, so the kinds can be told apart there as they are by
+// their tags. They are the GOV.UK palette colours that match each tag. A kind with no colour here, such as an
+// invoke, keeps the usual light grey outline.
 export const stateOutlineColours: StepOutlineColours = {
 	input: '#1d70b8',
-	output: '#4c2c92'
+	output: '#4c2c92',
+	api_call: '#28a197',
+	wait: '#f47738',
+	assign: '#505a5f'
 };
 
-// The words a person sees for each kind of answer a question can take. The record is keyed by every kind of answer,
+// The words a person sees for each kind of answer an input can take. The record is keyed by every kind of answer,
 // so adding a kind to the schema without a label here fails to compile.
 export const answerKindLabels: Record<AnswerDefinition['kind'], string> = {
 	string: 'Text',

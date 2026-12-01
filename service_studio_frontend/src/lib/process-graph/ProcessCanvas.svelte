@@ -1,7 +1,9 @@
 <script lang="ts">
-	import NodePalette, { type PaletteTool } from '$lib/graph-kit/NodePalette.svelte';
-	import { addLooseStep, addStepBeforeStart, isNewStepKind, type NewStepKind } from '$lib/schema/workflow/edit-journey';
-	import type { WorkingProcess } from '$lib/schema/workflow/working-process';
+	import { addModule, isModuleKey } from '$lib/modules/add-module';
+	import type { PaletteTool } from '$lib/modules/module-catalogue';
+	import type { ModuleKey } from '$lib/modules/module-states';
+	import { addLooseStep, addStepBeforeStart, isNewStepKind, type NewStepKind } from '$lib/schema/frontend/edit-journey';
+	import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 	import {
 		addDraft,
 		addDraftLine,
@@ -13,23 +15,26 @@
 		type DraftKind,
 		type DraftSet,
 		type Endpoint
-	} from './drafts';
-	import ProcessGraph from './ProcessGraph.svelte';
-	import type { DeletedElements, NodePositions, ProcessGraphElements, StepOutlineColours } from './process-graph-types';
+	} from '$lib/process-graph/drafts';
+	import { SvelteFlowProvider } from '@xyflow/svelte';
+	import ProcessGraph from '$lib/process-graph/ProcessGraph.svelte';
+	import type { CanvasHint } from '$lib/hints/hint-nodes';
+	import type { DeletedElements, NodePositions, ProblemMark, ProcessGraphElements, StepOutlineColours } from '$lib/process-graph/process-graph-types';
 
 	/*
-		The palette, the graph and the message that explains a refused change, with everything the person can do
-		on the canvas: drop a shape, draw a line, drag a line out to empty canvas and press Delete. Any editor of a
-		process can use it. The editor supplies the panel beside it and decides how a state is edited or taken out.
+		The graph and the message that explains a refused change, with everything the person can do on the canvas:
+		drop a shape from the module menu, draw a line, drag a line out to empty canvas and press Delete. Any editor of
+		a process can use it. The editor supplies the menu above it and the panel beside it, and decides how a state is
+		edited or taken out.
 	*/
 
 	interface Props {
 		process: WorkingProcess;
 		// The nodes and edges of the process, built by the editor so its list of steps uses the same ones.
 		graph: ProcessGraphElements;
-		// The shapes the palette offers. The editor says which, so an editor that allows fewer shapes shows fewer.
-		// The value of a box shape is the kind of step it adds, input or output. A decision, a start and an end are
-		// told apart by their shape.
+		// What can be dropped from the module menu. The editor says which, so a drop it does not allow is ignored.
+		// The value of a box shape is the kind of step it adds, input or output, and the value of a module is its key.
+		// A decision, a start and an end are told apart by their shape.
 		paletteTools: PaletteTool[];
 		// The kind of step added when a line is let go on empty canvas, where no shape was chosen from the palette.
 		connectedStepKind: NewStepKind;
@@ -60,6 +65,10 @@
 		onEditState: (code: string) => void;
 		// Called with the states and lines that a press of Delete selected, which the editor takes out of the process.
 		onDeleteStates: (deleted: Pick<DeletedElements, 'stateCodes' | 'lines'>) => void;
+		// The problems to mark on a strip down the right edge of the canvas. An editor that gives none has no strip.
+		problemMarks?: ProblemMark[];
+		// The best practice hints to draw beside the shapes they are about. An editor that gives none has no hints.
+		hints?: CanvasHint[];
 	}
 
 	let {
@@ -80,7 +89,9 @@
 		selectedStateId = $bindable(null),
 		messages = $bindable([]),
 		onEditState,
-		onDeleteStates
+		onDeleteStates,
+		problemMarks,
+		hints
 	}: Props = $props();
 
 	/**
@@ -120,16 +131,29 @@
 	}
 
 	/**
-	 * Adds what a shape dropped from the palette stands for. The shape is found among the ones the editor offers, so
-	 * the canvas adds only what that editor allows. A box adds a step of the kind its value names. A decision, a
-	 * start or an end is placed as a draft.
+	 * Adds what a tile dropped from the module menu stands for. It is found among the ones the editor offers, so
+	 * the canvas adds only what that editor allows. A box adds a step of the kind its value names, and a module adds
+	 * all of its states. A decision, a start or an end is placed as a draft.
 	 */
 	function handleDropShape(value: string, position: { x: number; y: number }) {
 		const tool = paletteTools.find((candidate) => candidate.value === value);
 		if (!tool) return;
 
-		if (tool.shape !== 'step') handleCreateDraft(tool.shape, position);
+		if (tool.shape === 'module') {
+			if (isModuleKey(tool.value)) handleCreateModule(tool.value, position);
+		} else if (tool.shape !== 'step') handleCreateDraft(tool.shape, position);
 		else if (isNewStepKind(tool.value)) handleCreateStep(tool.value, position);
+	}
+
+	// Adds every state of a module, joined to each other but not to the rest of the journey. The state it begins at
+	// is placed where it was dropped, and the graph places each of the others below the state that leads into it.
+	// The first state's form opens so its words can be typed.
+	function handleCreateModule(key: ModuleKey, position: { x: number; y: number }) {
+		const added = addModule(process, key);
+		onChangeProcess(added.process);
+
+		onMoveNodes({ [added.first]: position });
+		onEditState(added.first);
 	}
 
 	// Adds a new step where it was dropped. It is part of the process at once, with nothing after it, and its edit
@@ -193,26 +217,30 @@
 	}
 </script>
 
-<NodePalette tools={paletteTools} />
-
 <div class="process-canvas">
-	<ProcessGraph
-		{graph}
-		{showErrorRoutes}
-		{showDeveloperSteps}
-		{stepOutlineColours}
-		{positions}
-		{layoutRound}
-		{onMoveNodes}
-		{drafts}
-		bind:selectedStateId
-		{onOpenProcess}
-		canConnect={(source, target) => canDraw(process, drafts, source, target)}
-		onConnect={handleConnect}
-		onCreateConnectedStep={handleCreateConnectedStep}
-		onDropShape={handleDropShape}
-		onDeleteElements={handleDeleteElements}
-	/>
+	<!-- The provider holds the canvas's state above the canvas itself, so the graph can ask it where a point on the
+		screen falls on the canvas when a shape is dropped from the palette. -->
+	<SvelteFlowProvider>
+		<ProcessGraph
+			{graph}
+			{showErrorRoutes}
+			{showDeveloperSteps}
+			{stepOutlineColours}
+			{positions}
+			{layoutRound}
+			{onMoveNodes}
+			{drafts}
+			bind:selectedStateId
+			{onOpenProcess}
+			canConnect={(source, target) => canDraw(process, drafts, source, target)}
+			onConnect={handleConnect}
+			onCreateConnectedStep={handleCreateConnectedStep}
+			onDropShape={handleDropShape}
+			onDeleteElements={handleDeleteElements}
+			{problemMarks}
+			{hints}
+		/>
+	</SvelteFlowProvider>
 
 	{#if messages.length > 0}
 		<div class="govuk-error-summary process-canvas__messages" role="alert">

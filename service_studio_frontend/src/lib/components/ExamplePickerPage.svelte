@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ResolvedPathname } from '$app/types';
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
 	import { editStages } from '$lib/components/progress-stages';
@@ -13,7 +14,7 @@
 		examples: WorkflowExample[];
 		// The address that opens the chosen example. The page that uses this one works it out, because each editor
 		// has its own route to open.
-		openHref: (slug: string) => string;
+		openHref: (slug: string) => ResolvedPathname;
 	}
 
 	let { subject, heading, intro, examples, openHref }: Props = $props();
@@ -64,11 +65,11 @@
 			<dl class="picker-page__stats">
 				<div class="picker-page__stat">
 					<dt class="govuk-heading-l govuk-!-margin-bottom-0">{processCount}</dt>
-					<dd class="govuk-body govuk-!-margin-bottom-0">{processCount === 1 ? 'process' : 'processes'}</dd>
+					<dd class="govuk-body govuk-!-margin-bottom-0 secondary-text">{processCount === 1 ? 'process' : 'processes'}</dd>
 				</div>
 				<div class="picker-page__stat">
 					<dt class="govuk-heading-l govuk-!-margin-bottom-0">{stateCount}</dt>
-					<dd class="govuk-body govuk-!-margin-bottom-0">{stateCount === 1 ? 'state' : 'states'}</dd>
+					<dd class="govuk-body govuk-!-margin-bottom-0 secondary-text">{stateCount === 1 ? 'state' : 'states'}</dd>
 				</div>
 			</dl>
 
@@ -143,7 +144,6 @@
 
 	.picker-page__stat dd {
 		margin: 0;
-		color: #505a5f;
 	}
 
 	.picker-page__open {

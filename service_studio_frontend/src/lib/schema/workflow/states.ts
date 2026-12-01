@@ -1,6 +1,15 @@
 import { z } from 'zod';
-import { expressionSchema } from './expression';
-import { durationOrRefSchema, metadataSchema, stateRefSchema, variablePathSchema } from './primitives';
+
+// Each workflow state is represented by a separate schema
+import { inputStateSchema } from '$lib/schema/workflow/input-state';
+import { apiCallStateSchema } from '$lib/schema/workflow/api-call-state';
+import { choiceStateSchema } from '$lib/schema/workflow/choice-state';
+import { invokeStateSchema } from '$lib/schema/workflow/invoke-state';
+import { endStateSchema } from '$lib/schema/workflow/end-state';
+import { assignStateSchema } from '$lib/schema/workflow/assign-state';
+import { outputStateSchema } from '$lib/schema/workflow/output-state';
+import { waitStateSchema } from '$lib/schema/workflow/wait-state';
+
 
 /*
 	The four simple states from sections 1.8, 1.11, 1.13 and 1.14 of the unified class structure
@@ -17,72 +26,22 @@ import { durationOrRefSchema, metadataSchema, stateRefSchema, variablePathSchema
 	   nothing back leaves the key out, and null is refused.
 */
 
-/**
- * The keys of the BaseState class in section 1.7 of the unified class structure document that every state
- * shares: the optional title and the notes. Each state schema spreads these in, so they are described once.
- * The document names the state type key state_type, as a field of BaseState. Each state gives it its own fixed value,
- * so it is written in each state schema and not here. A file may also say type, which is accepted when it is read.
- * See acceptTypeAlias in process.ts.
- */
-export const baseStateFields = {
-	name: z.string().min(1).optional(),
-	metadata: metadataSchema.optional()
-};
+// The keys every state shares, baseStateFields, are in base-state-fields.ts. They cannot live in this file,
+// because this file imports every state file, and a state file importing back from here makes a circular import.
 
-// Emits a message to the person or sends a notification. A new person facing step is usually this.
-export const outputStateSchema = z
-	.strictObject({
-		state_type: z.literal('output'),
-		...baseStateFields,
-		channel: z.enum(['transcript', 'email', 'sms']),
-		message: z.string().optional(),
-		template: z.string().optional(),
-		params: z.record(z.string(), expressionSchema).optional(),
-		idempotency_key: z.string().optional(),
-		also_transcript: z.string().optional(),
-		on_error: z.enum(['continue', 'fail']).optional(),
-		next: stateRefSchema
-	})
-	.superRefine((state, context) => {
-		// The transcript channel prints the message, while email and sms fill a named template.
-		if (state.channel === 'transcript' && state.message === undefined) {
-			context.addIssue({ code: 'custom', path: ['message'], message: 'A transcript output needs a message' });
-		}
-		if (state.channel !== 'transcript' && state.template === undefined) {
-			context.addIssue({ code: 'custom', path: ['template'], message: 'An email or sms output needs a template' });
-		}
-	});
+// Any one of the eight states. Open question: should this be z.discriminatedUnion('state_type', ...)?
+// It accepts the same states, but when a state is wrong it reports the real problem, such as a missing
+// prompt, where z.union reports only "Invalid input". Those messages are sent back to the AI when an
+// onboarding draft fails the check, so a clearer message may help it correct the draft.
+export const stateSchema = z.union([
+	inputStateSchema,
+	outputStateSchema,
+	assignStateSchema,
+	waitStateSchema,
+	endStateSchema,
+	apiCallStateSchema,
+	choiceStateSchema,
+	invokeStateSchema,
+]);
 
-// Sets process variables. Each key is the variable to change and each value is an expression.
-export const assignStateSchema = z.strictObject({
-	state_type: z.literal('assign'),
-	...baseStateFields,
-	set: z.record(variablePathSchema, expressionSchema),
-	next: stateRefSchema
-});
 
-// Pauses the workflow for a set time, for example between two checks of a remote service.
-export const waitStateSchema = z.strictObject({
-	state_type: z.literal('wait'),
-	...baseStateFields,
-	duration: durationOrRefSchema,
-	next: stateRefSchema
-});
-
-// How a process finished. The executor and the graph both read this to tell success from a failure.
-export const completionStatusSchema = z.enum(['success', 'cancelled', 'failed', 'offramp', 'needs_attention']);
-
-// Finishes the process. A sub process hands its return value back to the state that invoked it.
-export const endStateSchema = z.strictObject({
-	state_type: z.literal('end'),
-	...baseStateFields,
-	status: completionStatusSchema,
-	outcome: z.string().min(1).optional(),
-	return: z.record(z.string(), expressionSchema).optional()
-});
-
-export type OutputState = z.infer<typeof outputStateSchema>;
-export type AssignState = z.infer<typeof assignStateSchema>;
-export type WaitState = z.infer<typeof waitStateSchema>;
-export type EndState = z.infer<typeof endStateSchema>;
-export type CompletionStatus = z.infer<typeof completionStatusSchema>;

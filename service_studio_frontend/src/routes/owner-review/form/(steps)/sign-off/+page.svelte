@@ -2,9 +2,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ReviewStep from '$lib/components/ReviewStep.svelte';
+	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
 	import { ownerReviewProgress } from '$lib/form-editor/owner-review-progress.svelte';
+	import { deleteDraft } from '$lib/drafts/draft-store';
+	import { saveDraftAsItIs } from '$lib/form-editor/review-draft';
 	import { ownerReviewSteps } from '$lib/form-editor/review-steps';
-	import { ownerDetailsOf, ownerDetailsProblems } from '$lib/schema/workflow/owner-details';
+	import { isTechReviewFinished } from '$lib/form-editor/tech-review-summary';
+	import { ownerDetailsOf, ownerDetailsProblems } from '$lib/schema/frontend/owner-details';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,15 +17,25 @@
 	const hasOwner = $derived(ownerDetailsProblems(owner).length === 0);
 
 	// What must be done before the form can be published. Each item turns green when its part of the review is done, and
-	// the owner does not tick them. The checks have no real results until the tech review is built, so they are clear
-	// unless the example problems are shown.
+	// the owner does not tick them. The validation checks have no real results yet, so they are clear unless the example
+	// problems are shown.
 	const checklist = $derived([
 		{ label: 'Owner details added', done: hasOwner },
-		{ label: 'Technical review complete', done: !ownerReviewProgress.showExampleProblems },
+		{ label: 'Technical review complete', done: isTechReviewFinished(data.workflow) },
 		{ label: 'Validation checks cleared', done: !ownerReviewProgress.showExampleProblems },
-		{ label: 'I have read the citizen journey', done: ownerReviewProgress.journeyRead }
+		{ label: 'I have read the citizen journey', done: data.draft.reviewProgress.journeyRead }
 	]);
 	const ready = $derived(checklist.every((item) => item.done));
+
+	/**
+	 * Publishes the form. Publishing does not send it anywhere yet, so for now it deletes the draft, because a published
+	 * form is no longer a draft, and passes what the next page shows about the form with the navigation to it.
+	 */
+	async function publish() {
+		const { description, version, contact } = data.workflow.manifest;
+		await deleteDraft(data.draft.id);
+		await goto(resolve('/owner-review/form/published'), { state: { published: { description, version, contact } } });
+	}
 </script>
 
 <svelte:head>
@@ -34,7 +48,7 @@
 	hint="Confirm everything is in place. Publishing makes this form live and tells the department that you accept it."
 >
 	{#snippet status()}
-		<p class="govuk-body govuk-!-font-weight-bold sign-off__status" class:sign-off__status--ready={ready}>
+		<p class="govuk-body govuk-!-font-weight-bold {ready ? 'status-text-done' : 'status-text-problem'}">
 			{ready ? 'Ready to sign off' : 'Not ready to sign off'}
 		</p>
 	{/snippet}
@@ -42,8 +56,8 @@
 	<div class="sign-off__owner">
 		{#if hasOwner}
 			<h2 class="govuk-heading-s govuk-!-margin-bottom-1">{owner.firstName} {owner.lastName}</h2>
-			<p class="govuk-body govuk-!-margin-bottom-1 sign-off__muted">{owner.department}</p>
-			<p class="govuk-body govuk-!-margin-bottom-0 sign-off__muted">{owner.email}</p>
+			<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">{owner.department}</p>
+			<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">{owner.email}</p>
 		{:else}
 			<p class="govuk-body govuk-!-margin-bottom-0">
 				No owner has been added yet. <a class="govuk-link" href={resolve('/owner-review/form')}>Add the owner details</a>
@@ -70,35 +84,18 @@
 
 	{#snippet actions()}
 		<a class="govuk-link" href={resolve('/owner-review/form/review')}>Back</a>
-		<!-- Publishing will send the form to the workflow server. For now it only shows what happens after. -->
-		<button
-			class="govuk-button govuk-!-margin-bottom-0"
-			type="button"
-			disabled={!ready}
-			onclick={() => goto(resolve('/owner-review/form/published'))}
-		>
+		<SaveDraftButton onSave={() => saveDraftAsItIs(data.draft, 'Owner review')} />
+		<!-- Publishing will send the form to the workflow server. For now it deletes the draft and shows what happens after. -->
+		<button class="govuk-button govuk-!-margin-bottom-0" type="button" disabled={!ready} onclick={publish}>
 			Publish
 		</button>
-		<button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" disabled>Save for later</button>
 	{/snippet}
 </ReviewStep>
 
 <style>
-	.sign-off__status {
-		color: #d4351c;
-	}
-
-	.sign-off__status--ready {
-		color: #00703c;
-	}
-
 	.sign-off__owner {
 		padding-top: 15px;
 		border-top: 2px solid #0b0c0c;
-	}
-
-	.sign-off__muted {
-		color: #505a5f;
 	}
 
 	.sign-off__item {

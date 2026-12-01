@@ -1,9 +1,9 @@
-import { journeyOrder } from '$lib/schema/workflow/journey-order';
+import { journeyOrder } from '$lib/schema/frontend/journey-order';
 import type { State } from '$lib/schema/workflow/process';
-import type { WorkingProcess, WorkingState } from '$lib/schema/workflow/working-process';
-import { isErrorKind, routesOf } from '$lib/schema/workflow/routes';
+import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+import { isErrorKind, routesOf } from '$lib/schema/frontend/routes';
 import { estimateStepNodeHeight, estimateStepNodeWidth } from '$lib/graph-kit/node-sizing';
-import type { ProcessEdge, ProcessEdgeData, ProcessGraphElements, ProcessNode } from './process-graph-types';
+import type { ModuleGroup, ProcessEdge, ProcessGraphElements, ProcessNode } from '$lib/process-graph/process-graph-types';
 import { tidyCode } from '$lib/graph-kit/tidy-code';
 
 // A placeholder coordinate every node is created with. The layout replaces it, so this value is only
@@ -19,17 +19,17 @@ export const startNodeId = '__start__';
  * often lead to the same few end states and the lines cross the main journey, so the journey is
  * easier to read without them.
  */
-export function isErrorRoute(edge: ProcessEdge): boolean {
+function isErrorRoute(edge: ProcessEdge): boolean {
 	return edge.data !== undefined && isErrorKind(edge.data.kind);
 }
 
 /**
- * Finds every node that can be reached from the start dot by following the given edges. The walk is
+ * Finds every node that can be reached from the given nodes by following the given edges. The walk is
  * used to tell the main journey from the states that only an error route leads to.
  */
-function reachableNodes(edges: ProcessEdge[]): Set<string> {
-	const reached = new Set<string>([startNodeId]);
-	const queue = [startNodeId];
+function reachableNodes(edges: ProcessEdge[], from: string[]): Set<string> {
+	const reached = new Set<string>(from);
+	const queue = [...from];
 
 	while (queue.length) {
 		const node = queue.shift()!;
@@ -64,8 +64,15 @@ export function visibleGraph(graph: ProcessGraphElements, { showErrorRoutes, sho
  */
 function withoutErrorRoutes(graph: ProcessGraphElements): ProcessGraphElements {
 	const mainEdges = graph.edges.filter((edge) => !isErrorRoute(edge));
-	const reachedWithErrorRoutes = reachableNodes(graph.edges);
-	const reachedOnMainJourney = reachableNodes(mainEdges);
+
+	// The walks begin at the start dot and at every state that nothing leads to, such as the first state of a module
+	// that has just been dropped and is not joined to the journey yet. Without these, the error end of that module
+	// could not be reached from the start at all, and would be kept as if nothing led to it.
+	const targets = new Set(graph.edges.map((edge) => edge.target));
+	const beginnings = graph.nodes.filter((node) => node.id === startNodeId || !targets.has(node.id)).map((node) => node.id);
+
+	const reachedWithErrorRoutes = reachableNodes(graph.edges, beginnings);
+	const reachedOnMainJourney = reachableNodes(mainEdges, beginnings);
 	const nodes = graph.nodes.filter((node) => !reachedWithErrorRoutes.has(node.id) || reachedOnMainJourney.has(node.id));
 	const shown = new Set(nodes.map((node) => node.id));
 
@@ -150,29 +157,20 @@ export function stepCount(graph: ProcessGraphElements): number {
 }
 
 /**
- * Returns the words a state already carries that make a good title: the question an input asks, the
- * message an output says, or the outcome of an end. A state with none of these, such as a call, has
- * no text of its own.
+ * Chooses the title shown for a state: the title written for it, or its code tidied into words when it has none.
  */
-function stateText(state: WorkingState): string | undefined {
-	switch (state.state_type) {
-		case 'input':
-			return state.prompt;
-		case 'output':
-			return state.message;
-		case 'end':
-			return state.outcome ? tidyCode(state.outcome) : undefined;
-		default:
-			return undefined;
-	}
+export function stateTitle(state: WorkingState, code: string): string {
+	return state.name ?? tidyCode(code);
 }
 
 /**
- * Chooses the title shown for a state. A title written by the author comes first, then the state's
- * own text, then its code tidied into words, so every state has something readable to show.
+ * Reads the copy of a module a state was added with, from the group and group id in its metadata. A state that was
+ * not added with a module has none, and nothing is added to its node.
  */
-export function stateTitle(state: WorkingState, code: string): string {
-	return state.name ?? stateText(state) ?? tidyCode(code);
+function moduleGroupOf(state: WorkingState): { moduleGroup?: ModuleGroup } {
+	const key = state.metadata?.group;
+	const id = state.metadata?.group_id;
+	return typeof key === 'string' && typeof id === 'string' ? { moduleGroup: { key, id } } : {};
 }
 
 /**
@@ -214,7 +212,8 @@ export function processToGraph(process: WorkingProcess, developerStateTypes: rea
 					ariaLabel: `Journey end, ${title}`,
 					stateId: code,
 					title,
-					status: state.status
+					status: state.status,
+					...moduleGroupOf(state)
 				}
 			});
 		} else if (state.state_type === 'choice') {
@@ -222,7 +221,7 @@ export function processToGraph(process: WorkingProcess, developerStateTypes: rea
 				id: code,
 				type: 'condition',
 				position: initialPosition,
-				data: { stateId: code, title, ariaLabel: `Decision, ${title}` }
+				data: { stateId: code, title, ariaLabel: `Decision, ${title}`, ...moduleGroupOf(state) }
 			});
 		} else {
 			const developer = developerStateTypes.includes(state.state_type);
@@ -246,6 +245,7 @@ export function processToGraph(process: WorkingProcess, developerStateTypes: rea
 					title,
 					stateType: state.state_type,
 					...(developer ? { developer: true, compact: true } : {}),
+					...moduleGroupOf(state),
 					opensProcess,
 					width,
 					height: estimateStepNodeHeight(label, width, opensProcess ? 1 : 0, size),

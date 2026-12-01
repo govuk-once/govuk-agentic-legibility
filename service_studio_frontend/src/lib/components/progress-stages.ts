@@ -1,31 +1,40 @@
 /*
-	The stages shown in the progress banner, from starting something new to publishing it. Each page shows the same
-	six stages with a different one current, so the labels are written once here and each list only says how far
-	along the page is.
+	The stages shown in the progress banner, from starting something new to signing it off and publishing it. Each page
+	shows the same six stages with a different one current, so the labels are written once here and each list only says
+	how far along the page is. The owner review comes before the technical review, so the owner can add their details
+	while a developer works on the form, and comes back to sign off once it is done.
+
+	A page can give the address of each stage, and a stage that is complete then links back to it. Only complete stages
+	link, so a person can go back to work already done but cannot skip ahead past a check. Each kind of page gives its
+	own addresses, so this file never needs to know where the form or service pages are.
 */
 
-// An unfinished stage is one that comes before the current stage but has not been finished, so the banner can
-// warn that the page was reached early.
-export type StageState = 'complete' | 'unfinished' | 'current' | 'upcoming';
+export type StageState = 'complete' | 'current' | 'upcoming';
 
 export interface Stage {
 	number: number;
 	label: string;
 	state: StageState;
+	// Where the stage links to, set only on a complete stage that was given an address.
+	href?: string;
 }
 
-const stageLabels = ['Start', 'Create', 'Edit', 'Tech review', 'Owner review', 'Publish'];
+const stageLabels = ['Start', 'Create', 'Edit', 'Owner review', 'Tech review', 'Sign off'] as const;
+
+export type StageLabel = (typeof stageLabels)[number];
+
+// The address of each stage that can be gone back to, given by the pages of one kind of thing such as a form.
+export type StageLinks = Partial<Record<StageLabel, string>>;
 
 /**
  * Builds the six stages with the stage of the given label current, the ones before it complete and the rest
- * upcoming. An earlier stage named in unfinished is shown as not finished in place of complete.
+ * upcoming. A complete stage with an address in the links given links back to it.
  */
-export function stagesAt(current: string, unfinished: string[] = []): Stage[] {
+export function stagesAt(current: StageLabel, links: StageLinks = {}): Stage[] {
 	const at = stageLabels.indexOf(current);
 	return stageLabels.map((label, index) => {
-		if (index < at && unfinished.includes(label)) return { number: index + 1, label: `${label} not finished`, state: 'unfinished' };
 		const state: StageState = index < at ? 'complete' : index === at ? 'current' : 'upcoming';
-		return { number: index + 1, label, state };
+		return { number: index + 1, label, state, href: state === 'complete' ? links[label] : undefined };
 	});
 }
 
@@ -35,8 +44,5 @@ export const startStages = stagesAt('Start');
 // The stages while a service or a form is edited.
 export const editStages = stagesAt('Edit');
 
-// The stages while the technical parts of a service or a form are reviewed.
-export const techReviewStages = stagesAt('Tech review');
-
-// The stages once a service or a form is published, with every stage complete.
-export const publishedStages = stagesAt('Publish').map((stage) => ({ ...stage, state: 'complete' as const }));
+// The stages once a service or a form is signed off and published, with every stage complete.
+export const publishedStages = stagesAt('Sign off').map((stage) => ({ ...stage, state: 'complete' as const }));

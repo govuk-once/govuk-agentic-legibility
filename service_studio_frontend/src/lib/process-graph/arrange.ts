@@ -6,7 +6,7 @@ import {
 	type LayoutEdge,
 	type LayoutOptions
 } from '$lib/graph-kit/layout';
-import type { ProcessNode } from './process-graph-types';
+import type { ProcessNode } from '$lib/process-graph/process-graph-types';
 
 /*
 	How the full editor arranges the graph of one process. The plain layout in graph-kit places every box
@@ -17,7 +17,7 @@ import type { ProcessNode } from './process-graph-types';
 // The settings used for the process graph. The tight tree ranker keeps each box close to the box it
 // follows, which measured about 17 percent less sideways drift on the real example processes than
 // dagre's default and made no graph wider.
-export const processLayoutOptions: LayoutOptions = { ranker: 'tight-tree' };
+const processLayoutOptions: LayoutOptions = { ranker: 'tight-tree' };
 
 /**
  * Places every box of a process graph. Dagre decides the rows and the order of the boxes in each row so

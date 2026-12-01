@@ -1,11 +1,11 @@
-import type { DraftLoad } from '$lib/draft-store';
+import type { DraftLoad } from '$lib/drafts/draft-load';
 import type { State } from '$lib/schema/workflow/process';
 import type { WorkflowIssue } from '$lib/schema/workflow/validate';
-import type { WorkingState } from '$lib/schema/workflow/working-process';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 
 /*
-	What the form editor does with each kind of state. A form is mostly questions and messages joined by decisions,
+	What the form editor does with each kind of state. A form is mostly inputs and messages joined by decisions,
 	so those are edited here, and so is the end. The other kinds may appear in a form, for example an assign that
 	saves a repeated answer or an API call that submits the form, and they are shown but not edited. They are set by a
 	developer at the technical review.
@@ -18,7 +18,7 @@ export type FormStateAccess = 'editable' | 'read only';
 
 // The record is keyed by every kind of state, so adding a kind to the schema without saying how a form treats it
 // fails to compile.
-export const formStateAccess: Record<State['state_type'], FormStateAccess> = {
+const formStateAccess: Record<State['state_type'], FormStateAccess> = {
 	input: 'editable',
 	output: 'editable',
 	choice: 'editable',
@@ -29,10 +29,14 @@ export const formStateAccess: Record<State['state_type'], FormStateAccess> = {
 	api_call: 'read only'
 };
 
-// The kinds of state that are developer steps in a form. They are drawn smaller and greyed, are hidden until the
-// person asks to see developer steps, and are set up at the technical review. An assign saves a repeated answer, an
-// API call sends the form or checks on it, and a wait pauses before checking again.
+// The kinds of state that are developer steps in a form, which are set up at the technical review. An assign saves a
+// repeated answer, an API call sends the form or checks on it, and a wait pauses before checking again.
 export const formDeveloperStateTypes: readonly State['state_type'][] = ['assign', 'api_call', 'wait'];
+
+// The developer steps that are drawn smaller and greyed on the graph, and hidden until the person asks to see
+// developer states. An API call and a wait are shown as ordinary steps, because they change what the person goes
+// through, while an assign only moves an answer from one place to another behind the scenes.
+export const formHiddenStateTypes: readonly State['state_type'][] = ['assign'];
 
 /**
  * Tells whether a person can change a state in the form editor. A read only state is shown with its values as text.

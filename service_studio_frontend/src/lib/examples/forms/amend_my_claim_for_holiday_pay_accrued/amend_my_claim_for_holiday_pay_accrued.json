@@ -10,7 +10,7 @@
   },
   "states": {
     "step_1": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your full name",
       "metadata": {
         "forms_step_id": "uyQrCFqM",
@@ -38,7 +38,7 @@
       "next": "step_2"
     },
     "step_2": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your claim reference number ?",
       "metadata": {
         "forms_step_id": "nK3iWXxs",
@@ -66,7 +66,7 @@
       "next": "step_3"
     },
     "step_3": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your National Insurance number",
       "metadata": {
         "forms_step_id": "opyfSJWo",
@@ -88,7 +88,7 @@
       "next": "step_4"
     },
     "step_4": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your email address",
       "metadata": {
         "forms_step_id": "ywWSZiYg",
@@ -110,7 +110,7 @@
       "next": "step_5"
     },
     "step_5": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your date of birth",
       "metadata": {
         "forms_step_id": "8FTw3t4z",
@@ -138,7 +138,7 @@
       "next": "step_6"
     },
     "step_6": {
-      "type": "input",
+      "state_type": "input",
       "name": "What is your address",
       "metadata": {
         "forms_step_id": "v2rxCDt3",
@@ -169,7 +169,7 @@
       "next": "step_7"
     },
     "step_7": {
-      "type": "input",
+      "state_type": "input",
       "name": "What company were you made redundant from",
       "metadata": {
         "forms_step_id": "wWPXauTh",
@@ -197,7 +197,7 @@
       "next": "step_8"
     },
     "step_8": {
-      "type": "input",
+      "state_type": "input",
       "name": "When did your holiday (leave) year start",
       "metadata": {
         "forms_step_id": "B9LuEbyQ",
@@ -226,7 +226,7 @@
       "next": "step_9"
     },
     "step_9": {
-      "type": "input",
+      "state_type": "input",
       "name": "How many days were you entitled to take during your whole leave year",
       "metadata": {
         "forms_step_id": "VRYgtG3z",
@@ -255,7 +255,7 @@
       "next": "step_10"
     },
     "step_10": {
-      "type": "input",
+      "state_type": "input",
       "name": "How many days did you take between the start of your leave year and the date you were made redundant?",
       "metadata": {
         "forms_step_id": "gV9s3nJy",
@@ -284,7 +284,7 @@
       "next": "step_11"
     },
     "step_11": {
-      "type": "input",
+      "state_type": "input",
       "name": "How many days did you carry over from your last leave year allowance",
       "metadata": {
         "forms_step_id": "hY9HnrAz",
@@ -313,7 +313,7 @@
       "next": "what_happens_next"
     },
     "what_happens_next": {
-      "type": "output",
+      "state_type": "output",
       "name": "What Happens Next",
       "metadata": {},
       "channel": "transcript",
@@ -322,7 +322,7 @@
       "next": "end_process"
     },
     "end_process": {
-      "type": "end",
+      "state_type": "end",
       "name": "Process Complete",
       "metadata": {},
       "status": "success",
