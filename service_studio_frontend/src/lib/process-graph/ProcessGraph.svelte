@@ -22,9 +22,6 @@
 		// Off by default, which hides the routes taken when something goes wrong or runs late, and the
 		// states that only those routes lead to. The graph is arranged again when this changes.
 		showErrorRoutes?: boolean;
-		// On by default, so every developer step the graph was built with is drawn. Off hides them, and the line before
-		// each one carries on to the state after it. The graph is arranged again when this changes.
-		showDeveloperSteps?: boolean;
 		// The colour of the outline of a box, for each kind of state the editor wants to tell apart. A kind that is
 		// not listed keeps the usual grey outline.
 		stepOutlineColours?: StepOutlineColours;
@@ -62,7 +59,6 @@
 		graph,
 		selectedStateId = $bindable(null),
 		showErrorRoutes = false,
-		showDeveloperSteps = true,
 		stepOutlineColours = {},
 		positions = {},
 		layoutRound = 0,
@@ -95,7 +91,7 @@
 	// pull a box sideways. Ticking Show error routes lays the graph out again with those routes in it.
 	// An end state that several steps lead to is drawn as one end dot under each step, so no line has to run
 	// a long way across the graph to reach it.
-	const shown = $derived(separateEndDots(visibleGraph(graph, { showErrorRoutes, showDeveloperSteps })));
+	const shown = $derived(separateEndDots(visibleGraph(graph, { showErrorRoutes })));
 
 	// Where each box sits, and the round of arranging that placed them. The whole graph is arranged when it is first
 	// drawn and again when layoutRound changes. Between those a box keeps its place, so adding or removing one box

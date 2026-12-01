@@ -8,7 +8,7 @@ import type { ProcessNode } from '$lib/process-graph/process-graph-types';
 	right of shapes in the right half of the graph and to the left of shapes in the left half, so the note sits in
 	the space beside the journey and not over it. It is worked out from where each shape is now, so it follows a box
 	the person has dragged once the drag ends. A hint about states that are not shown, such as ones hidden with the
-	developer states, is not drawn.
+	error states, is not drawn.
 */
 
 // A best practice hint to show beside a group of states on the canvas: the states it is about, a short title, and a

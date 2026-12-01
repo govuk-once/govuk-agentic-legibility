@@ -8,11 +8,9 @@
 	import { noReviewProgress, saveDraft, setOpenDraft, type DraftStage, type SavedDraft } from '$lib/drafts/draft-store';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
-	import { processToGraph, stepCount, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
+	import { formCounts } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
-	import { formStepCount } from '$lib/form-editor/form-step-count';
-	import { formHiddenStateTypes } from '$lib/form-editor/schema/form-states';
 	import FormWorkspace, { type EditorView } from '$lib/form-editor/components/FormWorkspace.svelte';
 
 	interface Props {
@@ -52,7 +50,7 @@
 			id: draftId,
 			name: workflow.manifest.description,
 			stage,
-			steps: formStepCount(process),
+			steps: counts.steps,
 			workflow: workingWorkflow,
 			positions,
 			reviewProgress: draft?.reviewProgress ?? noReviewProgress
@@ -92,7 +90,7 @@
 	}
 
 	// The shapes placed from the palette that are not in the process yet. They are held here and not beside the
-	// graph, because the graph is built again when the developer states are shown or hidden. They are not part of the
+	// graph, because the graph is built again when the error states are shown or hidden. They are not part of the
 	// form and are not saved with a draft.
 	let drafts = $state.raw<DraftSet>(noDrafts);
 
@@ -100,8 +98,8 @@
 	// is not part of the form and is not saved.
 	let stepContext = $state.raw<Record<string, ContextItem[]>>({});
 
-	// Developer states and the error routes are hidden at first so the questions are easy to follow. One tick shows both.
-	let showDeveloperStates = $state(false);
+	// The error routes, and the states only they lead to, are hidden at first so the questions are easy to follow.
+	let showErrorStates = $state(false);
 
 	// Whether the best practice hints are drawn on the graph. They are hidden at first.
 	let showHints = $state(false);
@@ -113,17 +111,9 @@
 	// Whether the graph or the list of steps is shown. The graph is shown at first.
 	let view = $state<EditorView>('graph');
 
-	// The number of steps is the number of numbered boxes shown, so it matches the numbers on the graph and the list.
-	const shown = $derived(
-		visibleGraph(processToGraph(process, formHiddenStateTypes), {
-			showErrorRoutes: showDeveloperStates,
-			showDeveloperSteps: showDeveloperStates
-		})
-	);
-	const steps = $derived(stepCount(shown));
-
-	// A branch is a decision, so the count matches the diamonds on the graph.
-	const branches = $derived(shown.nodes.filter((node) => node.type === 'condition').length);
+	// The steps and branches in the toolbar. They are also saved with a draft, so the list of drafts shows the same
+	// number of steps.
+	const counts = $derived(formCounts(process));
 </script>
 
 <svelte:head>
@@ -140,12 +130,12 @@
 			<h2 class="govuk-heading-s govuk-!-margin-bottom-0 form-editor-page__toolbar-title">{workflow.manifest.description}</h2>
 			<div class="form-editor-page__toolbar-stats">
 				<span class="govuk-body-s govuk-!-margin-bottom-0 form-editor-page__stat">
-					<strong>{steps}</strong>
-					{steps === 1 ? 'step' : 'steps'}
+					<strong>{counts.steps}</strong>
+					{counts.steps === 1 ? 'step' : 'steps'}
 				</span>
 				<span class="govuk-body-s govuk-!-margin-bottom-0 form-editor-page__stat">
-					<strong>{branches}</strong>
-					{branches === 1 ? 'branch' : 'branches'}
+					<strong>{counts.branches}</strong>
+					{counts.branches === 1 ? 'branch' : 'branches'}
 				</span>
 			</div>
 			<!-- Modules are added on the graph, so the button is only shown with the graph. -->
@@ -176,12 +166,12 @@
 			</div>
 			<div class="govuk-checkboxes govuk-checkboxes--small">
 				<div class="govuk-checkboxes__item">
-					<!-- Showing or hiding the developer states arranges the graph again, so boxes dragged before are put back. -->
+					<!-- Showing or hiding the error states arranges the graph again, so boxes dragged before are put back. -->
 					<input
 						class="govuk-checkboxes__input"
 						id="show-error-states"
 						type="checkbox"
-						bind:checked={showDeveloperStates}
+						bind:checked={showErrorStates}
 						onchange={() => (positions = {})}
 					/>
 					<label class="govuk-label govuk-checkboxes__label" for="show-error-states">Show error states</label>
@@ -190,12 +180,12 @@
 		</div>
 	</div>
 
-	<!-- Shown afresh when the developer states are shown or hidden, because the graph is arranged again then. Each time
+	<!-- Shown afresh when the error states are shown or hidden, because the graph is arranged again then. Each time
 		the view fits to the new graph and no state stays selected from the one before. -->
-	{#key showDeveloperStates}
+	{#key showErrorStates}
 		<FormWorkspace
 			{process}
-			{showDeveloperStates}
+			{showErrorStates}
 			{showHints}
 			{showModules}
 			bind:view

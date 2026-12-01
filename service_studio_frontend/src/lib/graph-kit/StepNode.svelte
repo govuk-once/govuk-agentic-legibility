@@ -23,7 +23,6 @@
 	class="journey-step-node"
 	class:journey-step-node--selected={selected}
 	class:journey-step-node--outlined={data.outlineColour}
-	class:journey-step-node--compact={data.compact}
 	class:journey-step-node--opens-process={data.opensProcess}
 	style:--step-outline-colour={data.outlineColour}
 	role="button"
@@ -84,17 +83,6 @@
 	/* A box that was given an outline colour is drawn with it, so one kind of step can be told from another. */
 	.journey-step-node--outlined {
 		border-color: var(--step-outline-colour);
-	}
-
-	/* A compact box has less space above and below its words and is grey, so it stands back from the other
-		steps. The padding matches the compact size in node-sizing.ts. */
-	.journey-step-node--compact {
-		padding: 5px 15px;
-		background-color: #f3f2f1;
-	}
-
-	.journey-step-node--compact .journey-step-node__title {
-		color: #505a5f;
 	}
 
 	.journey-step-node--selected {

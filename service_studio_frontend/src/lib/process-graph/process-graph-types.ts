@@ -14,10 +14,10 @@ export type ModuleGroup = { key: string; id: string };
 // A box for any state that is neither a decision nor an end. The state type is the schema's own name
 // for it, such as input or api_call, so a label for the person can be chosen later without changing this.
 export type ProcessStepNodeData = StepNodeData & {
+	// Every box built from a process is numbered, in journey order. The shared box shape allows one without a number.
+	stepNumber: number;
 	stateId: string;
 	stateType: State['state_type'];
-	// Set on a box for a developer state. It takes no step number, and an editor can hide it from the graph.
-	developer?: boolean;
 	moduleGroup?: ModuleGroup;
 };
 

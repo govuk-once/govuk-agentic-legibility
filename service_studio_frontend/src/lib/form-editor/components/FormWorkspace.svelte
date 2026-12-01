@@ -30,7 +30,7 @@
 	import { formStepBlock } from '$lib/form-editor/step-blocks';
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 	import { routesOf } from '$lib/schema/frontend/routes';
-	import { formDeveloperStateTypes, formHiddenStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
+	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
 	import { stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
 	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
 	import DeveloperStateCard from '$lib/form-editor/components/DeveloperStateCard.svelte';
@@ -40,8 +40,8 @@
 
 	interface Props {
 		process: WorkingProcess;
-		// Shows the developer states and the error routes. Off, the graph and the list hold only the form's own steps.
-		showDeveloperStates: boolean;
+		// Shows the error routes and the states that only they lead to.
+		showErrorStates: boolean;
 		// Draws the sample best practice hints on the graph.
 		showHints: boolean;
 		// Shows the module menu across the top. The page holds it, so the menu stays open or closed when this
@@ -51,7 +51,7 @@
 		// the Add module button while the list is shown.
 		view: EditorView;
 		// Where the person has dragged boxes to, and the call that records a drag. The page holds them, so they last
-		// when the developer states are shown or hidden and this component is shown afresh.
+		// when the error states are shown or hidden and this component is shown afresh.
 		positions: NodePositions;
 		onMoveNodes: (moved: NodePositions) => void;
 		// How many times the graph has been arranged again, and the call that arranges it again.
@@ -77,7 +77,7 @@
 
 	let {
 		process,
-		showDeveloperStates,
+		showErrorStates,
 		showHints,
 		showModules,
 		view = $bindable(),
@@ -95,19 +95,17 @@
 	}: Props = $props();
 
 	// The graph is built once here and shared, so the canvas and the list always show the same titles and numbers.
-	const graph = $derived(processToGraph(process, formHiddenStateTypes));
+	const graph = $derived(processToGraph(process));
 
-	// What is shown with the developer states on or off. The list uses it, so it never offers a step that is not
-	// on the graph.
-	const shown = $derived(
-		visibleGraph(graph, { showErrorRoutes: showDeveloperStates, showDeveloperSteps: showDeveloperStates })
-	);
+	// What is shown with the error states on or off. The list uses it, so it never offers a step that is not on the
+	// graph.
+	const shown = $derived(visibleGraph(graph, { showErrorRoutes: showErrorStates }));
 	const rows = $derived(stateRows(shown.nodes));
 	// The number of numbered steps shown. The rows also hold the decisions, which are not counted.
 	const steps = $derived(stepCount(shown));
 
 	// Every state a step could continue to, named for the list of choices on the edit card. It uses the whole graph
-	// and not only what is shown, because a step can continue to a state that is hidden with the developer states.
+	// and not only what is shown, because a step can continue to a state that is hidden with the error states.
 	const targets = $derived(targetOptions(graph.nodes));
 
 	// The problems with the form, worked out again with every change, so the bar along the bottom always shows what
@@ -236,8 +234,8 @@
 
 	/**
 	 * Lists a state to take out together with the assign that goes with it. A form saves an answer with an assign
-	 * placed straight before the next input or message. That assign is hidden with the developer states, so it is
-	 * taken out with its step and is not left behind where the person cannot see it.
+	 * placed straight before the next input or message. The step and that assign are taken out together, in the same
+	 * way as they move together.
 	 */
 	function withAttachedAssign(code: string): string[] {
 		const state = process.states[code];
@@ -323,8 +321,7 @@
 				{graph}
 				paletteTools={formPaletteTools}
 				connectedStepKind="input"
-				showErrorRoutes={showDeveloperStates}
-				showDeveloperSteps={showDeveloperStates}
+				showErrorRoutes={showErrorStates}
 				stepOutlineColours={stateOutlineColours}
 				{positions}
 				{layoutRound}

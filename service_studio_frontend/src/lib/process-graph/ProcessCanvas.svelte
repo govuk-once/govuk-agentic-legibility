@@ -39,8 +39,6 @@
 		// The kind of step added when a line is let go on empty canvas, where no shape was chosen from the palette.
 		connectedStepKind: NewStepKind;
 		showErrorRoutes: boolean;
-		// Whether developer steps are drawn. It is on unless the editor turns it off.
-		showDeveloperSteps?: boolean;
 		// The colour of the outline of a box, for each kind of state the editor wants to tell apart. An editor that
 		// gives none has the usual grey outline on every box.
 		stepOutlineColours?: StepOutlineColours;
@@ -77,7 +75,6 @@
 		paletteTools,
 		connectedStepKind,
 		showErrorRoutes,
-		showDeveloperSteps = true,
 		stepOutlineColours,
 		positions,
 		layoutRound = 0,
@@ -224,7 +221,6 @@
 		<ProcessGraph
 			{graph}
 			{showErrorRoutes}
-			{showDeveloperSteps}
 			{stepOutlineColours}
 			{positions}
 			{layoutRound}

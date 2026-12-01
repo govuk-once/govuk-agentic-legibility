@@ -33,11 +33,6 @@ const formStateAccess: Record<State['state_type'], FormStateAccess> = {
 // repeated answer, an API call sends the form or checks on it, and a wait pauses before checking again.
 export const formDeveloperStateTypes: readonly State['state_type'][] = ['assign', 'api_call', 'wait'];
 
-// The developer steps that are drawn smaller and greyed on the graph, and hidden until the person asks to see
-// developer states. None are hidden, so every step in a form, an assign included, is a numbered box with the
-// outline colour of its kind.
-export const formHiddenStateTypes: readonly State['state_type'][] = [];
-
 /**
  * Tells whether a person can change a state in the form editor. A read only state is shown with its values as text.
  */

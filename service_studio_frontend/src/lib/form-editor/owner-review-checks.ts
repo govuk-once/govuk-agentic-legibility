@@ -1,7 +1,6 @@
 import { processToGraph, visibleGraph } from '$lib/process-graph/process-to-graph';
 import { stateRows, type StateRow } from '$lib/process-graph/state-rows';
 import type { WorkingProcess } from '$lib/schema/frontend/working-process';
-import { formHiddenStateTypes } from '$lib/form-editor/schema/form-states';
 
 /*
 	What the owner review shows about the form's journey and its checks. The real checks come from the tech review,
@@ -20,15 +19,11 @@ export interface CheckProblem {
 
 /**
  * Lists the steps of the form in the order and with the numbers the form editor gives them, so a step is called the
- * same thing in both. The hidden states, such as an assign, are left out, as they are in the editor until it is asked
- * to show them.
+ * same thing in both. The states only an error route leads to are left out, as they are in the editor until it is
+ * asked to show the error states.
  */
 export function journeySteps(process: WorkingProcess): StateRow[] {
-	const graph = visibleGraph(processToGraph(process, formHiddenStateTypes), {
-		showErrorRoutes: false,
-		showDeveloperSteps: false
-	});
-	return stateRows(graph.nodes);
+	return stateRows(visibleGraph(processToGraph(process), { showErrorRoutes: false }).nodes);
 }
 
 // Where each example problem goes, by its place in the list of steps, and what it says. The places follow the design.

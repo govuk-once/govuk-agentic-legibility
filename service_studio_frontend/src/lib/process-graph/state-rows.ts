@@ -15,13 +15,13 @@ export type StateRow = {
 
 /**
  * Turns the graph's nodes into the rows of the list, in the same order as the graph so the numbers
- * match. The numbered boxes and the decision diamonds are listed. An end dot and an unnumbered developer step
- * are left out, and are chosen on the graph itself. Reading the nodes and not the process keeps the list and
- * the graph from disagreeing about a title or a number.
+ * match. The numbered boxes and the decision diamonds are listed. An end dot is left out, and is chosen on the
+ * graph itself. Reading the nodes and not the process keeps the list and the graph from disagreeing about a title
+ * or a number.
  */
 export function stateRows(nodes: ProcessNode[]): StateRow[] {
 	return nodes.flatMap((node): StateRow[] => {
-		if (node.type === 'step' && node.data.stepNumber !== undefined) {
+		if (node.type === 'step') {
 			return [{ stateId: node.data.stateId, title: node.data.title, number: node.data.stepNumber, stateType: node.data.stateType }];
 		}
 		if (node.type === 'condition') {
@@ -46,8 +46,7 @@ export function targetOptions(nodes: ProcessNode[]): TargetOption[] {
 	return nodes.flatMap((node): TargetOption[] => {
 		switch (node.type) {
 			case 'step':
-				// A developer step has no number, so it is named by its title alone.
-				return [{ stateId: node.data.stateId, label: node.data.stepNumber === undefined ? node.data.title : `${node.data.stepNumber}. ${node.data.title}` }];
+				return [{ stateId: node.data.stateId, label: `${node.data.stepNumber}. ${node.data.title}` }];
 			case 'condition':
 				return [{ stateId: node.data.stateId, label: `Decision: ${node.data.title}` }];
 			case 'terminal':

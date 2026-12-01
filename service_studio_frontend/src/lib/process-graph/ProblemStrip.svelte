@@ -64,7 +64,7 @@
 	}
 
 	// Each mark with the middle of its step, and how far down the strip it sits. A problem with a state that is not
-	// drawn, such as one hidden with the developer states, has no mark.
+	// drawn, such as one hidden with the error states, has no mark.
 	const placedMarks = $derived(
 		marks.flatMap((mark) => {
 			const node = stateNodes.find((each) => each.data.stateId === mark.stateId);
