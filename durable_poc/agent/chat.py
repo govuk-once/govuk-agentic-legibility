@@ -6,43 +6,51 @@ import asyncio
 import json
 import logging
 import os
-import re
+import uuid
 import uvicorn
 from datetime import datetime
 from typing import Any
 
+from opentelemetry import trace, baggage
+from opentelemetry.context import attach, detach
+
+from temporalio.client import Client as TemporalClient
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 
 from agent import tools as tool_functions
 from agent.agent import WorkflowAgent
+from src.telemetry import SessionSpanProcessor, create_agent_provider, session_id_var, workflow_id_var
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="GOV.UK Chat Assistant")
 
-agent_instance: Any = None
+_polling_client: TemporalClient | None = None
 
 
-def clean_text_pipes(text: str) -> str:
-    """Strip leading/trailing standalone vertical pipe characters from text lines."""
-    if not text:
-        return ""
-    lines = [re.sub(r"^\s*\|\s*|\s*\|\s*$", "", line) for line in text.splitlines()]
-    return "\n".join(lines).strip()
+async def _get_polling_client() -> TemporalClient:
+    """Temporal client for background polling — no TracingInterceptor."""
+    global _polling_client
+    if _polling_client is None:
+        temporal_address = os.environ.get("TEMPORAL_ADDRESS", "localhost:7233")
+        _polling_client = await TemporalClient.connect(temporal_address)
+    return _polling_client
 
 
-def get_options_from_state(state: dict[str, Any] | None) -> list[str]:
-    """Extract human-readable options generically from current awaiting schema."""
+def get_options_from_state(state: dict[str, Any] | None) -> dict[str, Any]:
+    """Extract human-readable options and schema kind generically from current awaiting state."""
     if not state:
-        return []
+        return {"kind": None, "options": []}
+
     awaiting = state.get("awaiting")
     if not awaiting:
-        return []
+        return {"kind": None, "options": []}
+
     if hasattr(awaiting, "__dict__"):
         awaiting = awaiting.__dict__
     if not isinstance(awaiting, dict):
-        return []
+        return {"kind": None, "options": []}
 
     schema = awaiting.get("schema") or {}
     if hasattr(schema, "__dict__"):
@@ -50,53 +58,94 @@ def get_options_from_state(state: dict[str, Any] | None) -> list[str]:
     if not isinstance(schema, dict):
         schema = {}
 
-    kind = schema.get("kind")
+    kind = schema.get("kind") or awaiting.get("state_type")
     if kind == "boolean":
-        return ["Yes", "No"]
+        return {"kind": "boolean", "options": ["Yes", "No"]}
 
-    if kind == "enum":
-        labels = schema.get("labels") or {}
-        values = schema.get("values") or []
-        if isinstance(values, list):
-            return [str(labels.get(v, v)) for v in values]
+    raw_options = (
+        awaiting.get("options")
+        or schema.get("options")
+        or (
+            schema.get("schema", {}).get("options")
+            if isinstance(schema.get("schema"), dict)
+            else None
+        )
+        or []
+    )
 
-    if kind in ("select_one", "select_many"):
-        raw_options = awaiting.get("options") or schema.get("options") or []
-        if not isinstance(raw_options, list):
-            return []
+    if not isinstance(raw_options, list) or not raw_options:
+        return {"kind": kind, "options": []}
 
-        label_key = schema.get("label_key")
-        value_key = schema.get("value_key")
+    label_key = schema.get("label_key")
+    value_key = schema.get("value_key")
 
-        choices = []
-        for opt in raw_options:
-            if isinstance(opt, dict):
-                label = None
-                if label_key and opt.get(label_key) is not None:
-                    label = opt.get(label_key)
+    choices = []
+    for opt in raw_options:
+        if isinstance(opt, dict):
+            label = None
+            if label_key and opt.get(label_key) is not None:
+                label = opt.get(label_key)
 
-                if label is None:
-                    label = (
-                        opt.get("label")
-                        or opt.get("single_line")
-                        or opt.get("name")
-                        or opt.get("title")
-                        or (opt.get(value_key) if value_key else None)
-                        or opt.get("id")
-                        or opt.get("uprn")
-                    )
+            if label is None:
+                label = (
+                    opt.get("label")
+                    or opt.get("single_line")
+                    or opt.get("name")
+                    or opt.get("title")
+                    or opt.get("description")
+                    or (opt.get(value_key) if value_key else None)
+                    or opt.get("id")
+                    or opt.get("value")
+                )
 
-                if label is None:
-                    str_vals = [v for v in opt.values() if isinstance(v, str)]
-                    label = str_vals[0] if str_vals else str(opt)
+            if label is None:
+                str_vals = [v for v in opt.values() if isinstance(v, str)]
+                label = str_vals[0] if str_vals else str(opt)
 
-                choices.append(str(label))
-            else:
-                choices.append(str(opt))
-        return choices
+            choices.append(str(label))
+        elif hasattr(opt, "label"):
+            choices.append(str(getattr(opt, "label")))
+        elif hasattr(opt, "value"):
+            choices.append(str(getattr(opt, "value")))
+        else:
+            choices.append(str(opt))
 
-    return []
+    return {"kind": kind, "options": choices}
 
+
+def create_agent() -> WorkflowAgent:
+    """Create a ``WorkflowAgent`` configured from environment variables.
+
+    Reads ``WORKFLOW_SERVER_URL``, ``BEDROCK_MODEL_ID``, ``AWS_REGION``,
+    and ``TEMPORAL_ADDRESS`` from the environment, falling back to local
+    development defaults when unset.
+
+    Returns:
+        A fully-configured ``WorkflowAgent`` ready for tool invocation.
+    """
+    workflow_server_url = os.environ.get(
+        "WORKFLOW_SERVER_URL",
+        "http://localhost:8080",
+    )
+    model_id = os.environ.get(
+        "BEDROCK_MODEL_ID",
+        "anthropic.claude-sonnet-4-6",
+    )
+    region_name = os.environ.get(
+        "AWS_REGION",
+        "eu-west-2",
+    )
+    temporal_address = os.environ.get(
+        "TEMPORAL_ADDRESS",
+        "localhost:7233",
+    )
+
+    return WorkflowAgent(
+        workflow_server_url=workflow_server_url,
+        model_id=model_id,
+        region_name=region_name,
+        temporal_address=temporal_address,
+    )
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -131,19 +180,48 @@ HTML_TEMPLATE = """
         .tag { background-color: #1d70b8; color: #fff; padding: 2px 8px; font-weight: bold; font-size: 14px; text-transform: uppercase; }
         .phase-banner { border-bottom: 1px solid #b1b4b6; padding-bottom: 10px; margin-bottom: 20px; }
         #chat-window { border: 2px solid #0b0c0c; background-color: #f8f8f8; height: 440px; overflow-y: auto; padding: 15px; margin-bottom: 15px; }
-        #trace-window { border: 2px solid #0b0c0c; background-color: #1e1e1e; color: #d4d4d4; font-family: monospace; height: 530px; overflow-y: auto; padding: 12px; font-size: 13px; }
-        .msg { padding: 12px 15px; margin-bottom: 12px; max-width: 85%; line-height: 1.4; font-size: 16px; }
+        #event-window { border: 2px solid #0b0c0c; background-color: #1e1e1e; color: #d4d4d4; font-family: monospace; height: 530px; overflow-y: auto; padding: 12px; font-size: 13px; }
+        
+        /* Preserve line breaks (\n) and whitespace inside message bubbles */
+        .msg { 
+            padding: 12px 15px; 
+            margin-bottom: 12px; 
+            max-width: 85%; 
+            line-height: 1.5; 
+            font-size: 16px; 
+            white-space: pre-wrap; 
+            word-wrap: break-word;
+        }
+        .msg p { margin: 0 0 8px 0; }
+        .msg p:last-child { margin-bottom: 0; }
         .msg.user { background-color: #f0f4f8; border-left: 5px solid #1d70b8; margin-left: auto; }
         .msg.assistant { background-color: #ffffff; border-left: 5px solid #00703c; margin-right: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         .completion-card { background-color: #d4edda; border: 2px solid #28a745; color: #155724; padding: 15px; font-weight: bold; margin-bottom: 15px; text-align: center; }
         .timeout-badge { background-color: #fff3cd; border: 1px solid #ffeba2; color: #856404; padding: 8px 12px; margin-bottom: 10px; font-weight: bold; }
         .options-container { margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 8px; }
-        .opt-btn { background-color: #f3f2f1; border: 1px solid #0b0c0c; padding: 8px 14px; font-size: 15px; cursor: pointer; }
-        .opt-btn:hover { background-color: #dbdad9; }
+        
+        /* Option Button & Toggle Styles */
+        .opt-btn { background-color: #f3f2f1; border: 2px solid #0b0c0c; padding: 8px 14px; font-size: 15px; cursor: pointer; font-weight: bold; transition: background-color 0.15s, color 0.15s; }
+        .opt-btn:hover { background-color: #1d70b8; color: white; }
+        .opt-btn.multi-chip.selected {
+            background-color: #1d70b8;
+            color: #ffffff;
+            border-color: #003078;
+        }
+        .opt-btn.submit-multi-btn {
+            background-color: #00703c;
+            color: #ffffff;
+            border-color: #004d25;
+            margin-left: 6px;
+        }
+        .opt-btn.submit-multi-btn:hover {
+            background-color: #005a2b;
+        }
+
         .input-row { display: flex; gap: 10px; align-items: center; }
         input[type="text"] { flex-grow: 1; height: 44px; border: 2px solid #0b0c0c; padding: 0 10px; font-size: 16px; }
         button.submit-btn { background-color: #00703c; color: white; border: none; font-weight: bold; font-size: 16px; padding: 0 20px; height: 48px; cursor: pointer; }
-        /* Sidebar Styles */
+        button.file-upload-btn { background-color: #f3f2f1; border: 2px solid #0b0c0c; font-weight: bold; font-size: 14px; padding: 0 15px; height: 48px; cursor: pointer; }
         .trace-entry { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #444; }
         .trace-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
         .trace-badge { font-weight: bold; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
@@ -163,7 +241,6 @@ HTML_TEMPLATE = """
                 <span class="tag">Beta</span> Interactive Workflow & Event Trace
             </div>
             
-            <!-- Issue 3.8: Resume Workflow Picker -->
             <div class="picker-bar">
                 <strong>Resume Active Session:</strong>
                 <select id="workflow-picker">
@@ -177,10 +254,7 @@ HTML_TEMPLATE = """
             <div id="chat-window">
                 <div class="msg assistant">Hello, how can I help you today?</div>
             </div>
-            
-            <!-- Issue 3.5 & 3.6: Dynamic Status Containers -->
-            <div id="completion-box"></div>
-            <div id="timeout-box"></div>
+
             <div id="options-box" class="options-container"></div>
             
             <div class="input-row">
@@ -192,22 +266,28 @@ HTML_TEMPLATE = """
         </div>
 
         <div class="sidebar-container">
-            <h2>Execution Event Trace</h2>
-            <div id="trace-window"></div>
+            <h2>Execution Events</h2>
+            <div id="event-window"></div>
         </div>
     </div>
 
     <script>
+        /* Configure marked library to preserve single line breaks (\n) */
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
         const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
         const ws = new WebSocket(`${protocol}//${location.host}/ws`);
         const chatWindow = document.getElementById("chat-window");
-        const traceWindow = document.getElementById("trace-window");
+        const eventWindow = document.getElementById("event-window");
         const optionsBox = document.getElementById("options-box");
-        const timeoutBox = document.getElementById("timeout-box");
-        const completionBox = document.getElementById("completion-box");
         const userInput = document.getElementById("user-input");
         const submitBtn = document.getElementById("submit-btn");
         const workflowPicker = document.getElementById("workflow-picker");
+
+        let selectedMultiOptions = new Set();
 
         ws.onmessage = (event) => {
             const data = JSON.parse(event.data);
@@ -215,15 +295,11 @@ HTML_TEMPLATE = """
             if (data.type === "message") {
                 appendMessage(data.role, data.text);
             } else if (data.type === "options") {
-                renderOptions(data.options);
-            } else if (data.type === "timeout") {
-                renderTimeout(data.seconds);
-            } else if (data.type === "completed") {
-                renderCompletion(data.status);
+                renderOptions(data.options, data.kind);
             } else if (data.type === "active_workflows") {
                 populateWorkflowPicker(data.workflows);
-            } else if (data.type === "trace") {
-                appendTrace(data.category, data.summary, data.detail, data.timestamp);
+            } else if (data.type === "event") {
+                appendEvent(data.category, data.summary, data.detail, data.timestamp);
             }
         };
 
@@ -235,9 +311,9 @@ HTML_TEMPLATE = """
             chatWindow.scrollTop = chatWindow.scrollHeight;
         }
 
-        function appendTrace(category, summary, detail, timestamp) {
+        function appendEvent(category, summary, detail, timestamp) {
             const div = document.createElement("div");
-            div.className = "trace-entry";
+            div.className = "event-entry";
             div.innerHTML = `
                 <div class="trace-header">
                     <span class="trace-badge badge-${category}">${category}</span>
@@ -246,13 +322,46 @@ HTML_TEMPLATE = """
                 <div><strong>${summary}</strong></div>
                 <div class="trace-body">${detail ? (typeof detail === 'object' ? JSON.stringify(detail, null, 2) : detail) : ''}</div>
             `;
-            traceWindow.appendChild(div);
-            traceWindow.scrollTop = traceWindow.scrollHeight;
+            eventWindow.appendChild(div);
+            eventWindow.scrollTop = eventWindow.scrollHeight;
         }
 
-        function renderOptions(options) {
+        function renderOptions(options, kind) {
             optionsBox.innerHTML = "";
-            if (options && options.length > 0) {
+            selectedMultiOptions.clear();
+
+            if (!options || options.length === 0) return;
+
+            if (kind === "select_many") {
+                // Multi-select mode: Toggle chips + Submit button
+                options.forEach(opt => {
+                    const btn = document.createElement("button");
+                    btn.className = "opt-btn multi-chip";
+                    btn.innerText = opt;
+                    btn.onclick = () => {
+                        if (selectedMultiOptions.has(opt)) {
+                            selectedMultiOptions.delete(opt);
+                            btn.classList.remove("selected");
+                        } else {
+                            selectedMultiOptions.add(opt);
+                            btn.classList.add("selected");
+                        }
+                    };
+                    optionsBox.appendChild(btn);
+                });
+
+                const submitSelectionsBtn = document.createElement("button");
+                submitSelectionsBtn.className = "opt-btn submit-multi-btn";
+                submitSelectionsBtn.innerText = "Confirm Selections ✓";
+                submitSelectionsBtn.onclick = () => {
+                    if (selectedMultiOptions.size === 0) return;
+                    const combinedSelection = Array.from(selectedMultiOptions).join(", ");
+                    sendText(combinedSelection);
+                };
+                optionsBox.appendChild(submitSelectionsBtn);
+
+            } else {
+                // Single-select mode: Immediate submission on click
                 options.forEach(opt => {
                     const btn = document.createElement("button");
                     btn.className = "opt-btn";
@@ -263,26 +372,6 @@ HTML_TEMPLATE = """
             }
         }
 
-        /* Issue 3.5: Timeout Display */
-        function renderTimeout(seconds) {
-            if (seconds) {
-                const mins = Math.ceil(seconds / 60);
-                timeoutBox.innerHTML = `<div class="timeout-badge">⏱ Please respond within ${mins} minute(s)</div>`;
-            } else {
-                timeoutBox.innerHTML = "";
-            }
-        }
-
-        /* Issue 3.6: Completion Card */
-        function renderCompletion(status) {
-            completionBox.innerHTML = `<div class="completion-card">🏁 Workflow Completed (Status: ${status || 'SUCCESS'})</div>`;
-            userInput.disabled = true;
-            submitBtn.disabled = true;
-            optionsBox.innerHTML = "";
-            timeoutBox.innerHTML = "";
-        }
-
-        /* Issue 3.8: Resume Workflow Picker */
         function populateWorkflowPicker(workflows) {
             workflowPicker.innerHTML = '<option value="">-- Select Active Workflow --</option>';
             workflows.forEach(wf => {
@@ -303,7 +392,7 @@ HTML_TEMPLATE = """
             const file = event.target.files[0];
             if (!file) return;
             
-            const filePayload = `[Uploaded File: content_type='${file.type || 'image/jpeg'}', bytes=${file.size}]`;
+            const filePayload = `[Uploaded File: ref='${file.name}', content_type='${file.type || 'image/jpeg'}', bytes=${file.size}]`;
             appendMessage("user", `Uploaded: ${file.name}`);
             ws.send(JSON.stringify({ message: filePayload }));
             event.target.value = "";
@@ -315,7 +404,6 @@ HTML_TEMPLATE = """
             ws.send(JSON.stringify({ message: text }));
             userInput.value = "";
             optionsBox.innerHTML = "";
-            timeoutBox.innerHTML = "";
         }
 
         function sendMessage() {
@@ -332,37 +420,70 @@ HTML_TEMPLATE = """
 
 
 @app.get("/")
-async def get_index():
+async def get_index() -> HTMLResponse:
+    """Serve the GOV.UK-styled single-page chat interface."""
     return HTMLResponse(HTML_TEMPLATE)
 
 
 @app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
+async def websocket_endpoint(websocket: WebSocket) -> None:
+    """Handle a WebSocket session for the split-screen chat UI.
+
+    Creates a per-connection ``WorkflowAgent``, sets up OTEL trace context
+    with a unique session ID, and runs two concurrent loops:
+
+    * **Foreground** — reads user messages, forwards them to the agent's
+      ``respond()`` method, and routes the agent's tool-call trace events
+      to the sidebar.
+    * **Background** (``stream_background_events``) — polls Temporal for
+      transcript updates, dynamic option buttons, timeouts, and workflow
+      completion banners, streaming them to the chat panel.
+
+    Handles ``resume:<workflow_id>`` messages to re-attach to a running
+    execution and ``option:<value>`` messages for button-click input.
+
+    Args:
+        websocket: The Starlette/FastAPI ``WebSocket`` connection.
+    """
     await websocket.accept()
+
+    agent = create_agent()
+    session_id = str(uuid.uuid4())
+    logger.info("Created agent=%s session=%s", id(agent), session_id)
+    session_id_var.set(session_id)
+    ctx = baggage.set_baggage("session_id", session_id)
+    token = attach(ctx)
+
+    otel_tracer = trace.get_tracer(__name__)
 
     session_state: dict[str, Any] | None = None
     active_workflow_id: str | None = None
     last_seen_index = 0
-    handled_tokens = set()
+    handled_tokens: set[str] = set()
 
-    async def emit_trace(category: str, summary: str, detail: Any = None):
-        ts = datetime.now().strftime("%H:%M:%S.%f")[:-3]
-        await websocket.send_json(
-            {
-                "type": "trace",
-                "category": category,
-                "summary": summary,
-                "detail": detail,
-                "timestamp": ts,
-            }
-        )
-
-    async def refresh_active_workflows():
-        """Issue 3.8: Send list of active workflows to dropdown picker."""
+    async def emit_event(category: str, summary: str, detail: Any = None) -> None:
         try:
-            temporal_client = await agent_instance._get_temporal_client()
+            ts = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+            await websocket.send_json(
+                {
+                    "type": "event",
+                    "category": category,
+                    "summary": summary,
+                    "detail": detail,
+                    "timestamp": ts,
+                }
+            )
+        except Exception:
+            pass
+
+    async def refresh_active_workflows() -> None:
+        """Send list of active workflows to dropdown picker."""
+        if not agent:
+            return
+        try:
+            polling_client = await _get_polling_client()
             active_list = await tool_functions.list_active_workflows(
-                temporal_client=temporal_client
+                temporal_client=polling_client
             )
             await websocket.send_json(
                 {"type": "active_workflows", "workflows": active_list}
@@ -372,97 +493,117 @@ async def websocket_endpoint(websocket: WebSocket):
 
     await refresh_active_workflows()
 
-    async def stream_background_events():
+    async def stream_background_events() -> None:
         """Direct Workflow Renderer - Sole emitter for all assistant messages."""
-        nonlocal session_state, active_workflow_id, last_seen_index
+        nonlocal session_state, active_workflow_id, last_seen_index, handled_tokens
 
         while True:
-            await asyncio.sleep(0.5)
-
-            if session_state and session_state.get("workflow_id"):
-                active_workflow_id = session_state.get("workflow_id")
-
-            if not active_workflow_id:
-                continue
-
             try:
-                temporal_client = await agent_instance._get_temporal_client()
-                updated_state = await tool_functions.get_workflow_state(
-                    workflow_id=active_workflow_id,
-                    temporal_client=temporal_client,
-                )
-            except Exception:
-                continue
+                await asyncio.sleep(0.5)
 
-            session_state = updated_state
-            transcript = updated_state.get("transcript", [])
-            current_len = len(transcript)
-            awaiting = updated_state.get("awaiting")
-            token = awaiting.get("token") if awaiting else None
+                if not active_workflow_id or not agent:
+                    continue
 
-            execution_status = updated_state.get("status", "RUNNING")
-            if not awaiting and execution_status in (
-                "COMPLETED",
-                "FAILED",
-                "TERMINATED",
-            ):
-                await websocket.send_json(
-                    {"type": "completed", "status": execution_status}
-                )
-                await emit_trace(
-                    "ENGINE",
-                    "Workflow Execution Completed",
-                    {"status": execution_status},
-                )
-
-            if current_len > last_seen_index:
-                for idx in range(last_seen_index, current_len):
-                    entry = transcript[idx]
-                    msg_text = (
-                        entry.get("message")
-                        if isinstance(entry, dict)
-                        else getattr(entry, "message", "")
+                try:
+                    polling_client = await _get_polling_client()
+                    updated_state = await tool_functions.get_workflow_state(
+                        workflow_id=active_workflow_id,
+                        temporal_client=polling_client,
                     )
-                    clean_msg = clean_text_pipes(msg_text)
+                except Exception:
+                    continue
 
-                    if clean_msg.startswith("[ENGINE LOG]"):
-                        await emit_trace(
-                            "ENGINE",
-                            "FSM Execution Event",
-                            clean_msg.replace("[ENGINE LOG]", "").strip(),
-                        )
-                    else:
-                        await websocket.send_json(
-                            {"type": "message", "role": "assistant", "text": clean_msg}
-                        )
-                        await emit_trace(
-                            "ENGINE", "OutputState Transcript Emitted", clean_msg
-                        )
+                session_state = updated_state
+                transcript = updated_state.get("transcript", [])
+                current_len = len(transcript)
+                awaiting = updated_state.get("awaiting")
+                token = awaiting.get("token") if awaiting else None
 
-                last_seen_index = current_len
+                execution_status = updated_state.get("status", "RUNNING")
 
-            if token and token not in handled_tokens:
-                handled_tokens.add(token)
-                prompt_text = awaiting.get("prompt", "")
-                clean_prompt = clean_text_pipes(prompt_text)
-                if clean_prompt:
-                    await websocket.send_json(
-                        {"type": "message", "role": "assistant", "text": clean_prompt}
-                    )
-                    await emit_trace(
+                if current_len > last_seen_index:
+                    for idx in range(last_seen_index, current_len):
+                        entry = transcript[idx]
+                        msg_text = (
+                            entry.get("message")
+                            if isinstance(entry, dict)
+                            else getattr(entry, "message", "")
+                        )
+                        clean_msg = msg_text
+
+                        if clean_msg.startswith("[ENGINE LOG]"):
+                            await emit_event(
+                                "ENGINE",
+                                "FSM Execution Event",
+                                clean_msg.replace("[ENGINE LOG]", "").strip(),
+                            )
+                        else:
+                            await websocket.send_json(
+                                {
+                                    "type": "message",
+                                    "role": "assistant",
+                                    "text": clean_msg,
+                                }
+                            )
+                            await emit_event(
+                                "ENGINE", "OutputState Transcript Emitted", clean_msg
+                            )
+
+                    last_seen_index = current_len
+                
+                if not awaiting and execution_status in (
+                    "COMPLETED",
+                    "FAILED",
+                    "TERMINATED",
+                ):
+                    await emit_event(
                         "ENGINE",
-                        f"Awaiting InputState [{token}]",
+                        "Workflow Execution Completed",
+                        {"status": execution_status},
+                    )
+                    active_workflow_id = None
+                    session_state = None
+                    agent._session_state = None
+                    last_seen_index = 0
+                    handled_tokens.clear()
+
+                    await refresh_active_workflows()
+                    continue
+
+                if token and token not in handled_tokens:
+                    handled_tokens.add(token)
+                    prompt_text = awaiting.get("prompt", "")
+                    clean_prompt = prompt_text
+                    if clean_prompt:
+                        await websocket.send_json(
+                            {
+                                "type": "message",
+                                "role": "assistant",
+                                "text": clean_prompt,
+                            }
+                        )
+                        await emit_event(
+                            "ENGINE",
+                            f"Awaiting InputState [{token}]",
+                            {
+                                "prompt": clean_prompt,
+                                "schema": awaiting.get("schema"),
+                            },
+                        )
+
+                    opts_payload = get_options_from_state(session_state)
+                    await websocket.send_json(
                         {
-                            "prompt": clean_prompt,
-                            "schema": awaiting.get("schema"),
-                        },
+                            "type": "options",
+                            "kind": opts_payload["kind"],
+                            "options": opts_payload["options"],
+                        }
                     )
 
-                options = get_options_from_state(session_state)
-                await websocket.send_json({"type": "options", "options": options})
-
-                timeout_secs = awaiting.get("timeout_seconds")
-                await websocket.send_json({"type": "timeout", "seconds": timeout_secs})
+            except WebSocketDisconnect:
+                break
+            except Exception as e:
+                logger.debug("Error in background polling task: %s", e)
 
     poll_task = asyncio.create_task(stream_background_events())
 
@@ -473,73 +614,117 @@ async def websocket_endpoint(websocket: WebSocket):
 
             if payload.get("action") == "resume":
                 resume_id = payload.get("workflow_id")
-                if resume_id:
+                if resume_id and agent:
                     active_workflow_id = resume_id
-                    await emit_trace("USER", "Resuming Selected Workflow", resume_id)
-                    temporal_client = await agent_instance._get_temporal_client()
+                    workflow_id_var.set(resume_id)
+                    await emit_event("USER", "Resuming Selected Workflow", resume_id)
+                    polling_client = await _get_polling_client()
                     session_state = await tool_functions.get_workflow_state(
-                        workflow_id=resume_id, temporal_client=temporal_client
+                        workflow_id=resume_id, temporal_client=polling_client
                     )
-                    agent_instance._update_session_state(resume_id, session_state)
+                    agent._update_session_state(resume_id, session_state)
                     last_seen_index = 0
                     handled_tokens.clear()
                 continue
 
             user_msg = payload.get("message", "").strip()
-            if not user_msg:
+            if not user_msg or not agent:
                 continue
 
-            await emit_trace("USER", "Submitted Natural Language Input", user_msg)
-
-            prev_token = (
-                session_state.get("awaiting", {}).get("token")
-                if session_state and session_state.get("awaiting")
-                else None
-            )
-
-            await emit_trace("AGENT", "Invoking Bedrock LLM with user context...")
-            agent_response = await agent_instance.respond(
-                user_msg, context=session_state, on_trace=emit_trace
-            )
-            session_state = getattr(agent_instance, "session_state", session_state)
-
-            if session_state and session_state.get("workflow_id"):
-                active_workflow_id = session_state.get("workflow_id")
-
-            new_token = (
-                session_state.get("awaiting", {}).get("token")
-                if session_state and session_state.get("awaiting")
-                else None
-            )
-
-            if (
-                prev_token
-                and new_token
-                and prev_token == new_token
-                and agent_response
-                and agent_response.strip()
+            if active_workflow_id:
+                workflow_id_var.set(active_workflow_id)
+            
+            with otel_tracer.start_as_current_span(
+                "user_turn",
+                attributes={
+                    "session_id": session_id,
+                    "temporalWorkflowID": active_workflow_id or "",
+                    "user_message_preview": user_msg[:100],
+                },
             ):
-                clean_warning = clean_text_pipes(agent_response)
-                if clean_warning:
+                await emit_event("USER", "Submitted Natural Language Input", user_msg)
+
+                prev_token = (
+                    session_state.get("awaiting", {}).get("token")
+                    if session_state and session_state.get("awaiting")
+                    else None
+                )
+
+                await emit_event("AGENT", "Invoking Bedrock LLM with user context...")
+                logger.info("agent=%s workflow=%s", id(agent), active_workflow_id)
+                agent_response = await agent.respond(
+                    user_msg, context=session_state, on_trace=emit_event
+                )
+                logger.info("Agent response text=%r", agent_response)
+
+                session_state = getattr(agent, "session_state", session_state)
+
+                workflow_started = (session_state and session_state.get("workflow_id"))
+
+                if (agent_response and agent_response.strip() and not workflow_started
+                ):
                     await websocket.send_json(
                         {
                             "type": "message",
                             "role": "assistant",
-                            "text": clean_warning,
+                            "text": agent_response,
                         }
                     )
-                    await emit_trace(
-                        "AGENT", "Agent emitted validation warning text", clean_warning
-                    )
 
-            options = get_options_from_state(session_state)
-            await websocket.send_json({"type": "options", "options": options})
+                if session_state and session_state.get("workflow_id"):
+                    new_workflow_id = session_state.get("workflow_id")
+
+                    if new_workflow_id != active_workflow_id:
+                        active_workflow_id = new_workflow_id
+                        workflow_id_var.set(active_workflow_id)
+
+                        last_seen_index = 0
+                        handled_tokens.clear()
+
+                new_token = (
+                    session_state.get("awaiting", {}).get("token")
+                    if session_state and session_state.get("awaiting")
+                    else None
+                )
+
+                if (
+                    prev_token
+                    and new_token
+                    and prev_token == new_token
+                    and agent_response
+                    and agent_response.strip()
+                ):
+                    clean_warning = agent_response
+                    if clean_warning:
+                        await websocket.send_json(
+                            {
+                                "type": "message",
+                                "role": "assistant",
+                                "text": clean_warning,
+                            }
+                        )
+                        await emit_event(
+                            "AGENT", "Agent emitted validation warning text", clean_warning
+                        )
+
+            opts_payload = get_options_from_state(session_state)
+            await websocket.send_json(
+                {
+                    "type": "options",
+                    "kind": opts_payload["kind"],
+                    "options": opts_payload["options"],
+                }
+            )
             await refresh_active_workflows()
 
     except WebSocketDisconnect:
         logger.info("WebSocket connection closed")
     finally:
+        detach(token)
         poll_task.cancel()
+
+
+session_processor = SessionSpanProcessor()
 
 
 def main() -> None:
@@ -549,19 +734,8 @@ def main() -> None:
         datefmt="%H:%M:%S",
     )
 
-    global agent_instance
-
-    workflow_server_url = os.environ.get("WORKFLOW_SERVER_URL", "http://localhost:8080")
-    model_id = os.environ.get("BEDROCK_MODEL_ID", "anthropic.claude-sonnet-4-6")
-    region_name = os.environ.get("AWS_REGION", "eu-west-2")
-    temporal_address = os.environ.get("TEMPORAL_ADDRESS", "localhost:7233")
-
-    agent_instance = WorkflowAgent(
-        workflow_server_url=workflow_server_url,
-        model_id=model_id,
-        region_name=region_name,
-        temporal_address=temporal_address,
-    )
+    provider = create_agent_provider(session_processor=session_processor)
+    trace.set_tracer_provider(provider)
 
     uvicorn.run(app, host="0.0.0.0", port=7860)
 

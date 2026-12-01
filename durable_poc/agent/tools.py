@@ -10,6 +10,7 @@ import uuid
 import httpx
 
 from src.context import InputSubmission
+from src.activities import load_workflow_definition
 
 logger = logging.getLogger(__name__)
 
@@ -35,23 +36,103 @@ def _to_dict(obj: Any) -> Any:
     return obj
 
 
-async def get_workflow_definition(
+async def list_available_workflows(
     *,
-    workflow_id: int,
+    http_client: httpx.AsyncClient,
+    base_url: str,
+) -> list[dict[str, Any]]:
+    """Fetch all registered workflow definitions from the server."""
+    url = f"{base_url}/api/v1/workflows"
+    logger.info("Listing registered workflow definitions: GET %s", url)
+    try:
+        response = await http_client.get(url)
+    except httpx.RequestError as e:
+        logger.error("Failed to fetch registered workflows: %s", e)
+        raise WorkflowServerError(f"Failed to connect to workflow server: {e}") from e
+    if response.status_code >= 400:
+        raise WorkflowServerError(
+            f"Workflow server returned {response.status_code} while listing workflows"
+        )
+    workflows = response.json()["workflows"]
+    logger.info("Retrieved %d workflow definition(s) from server", len(workflows))
+    return workflows
+
+
+async def find_workflow_by_intent(
+    domain_keyword: str,
     http_client: httpx.AsyncClient,
     base_url: str,
 ) -> dict[str, Any]:
-    """Fetch a workflow definition from the workflow server."""
+    """Search available workflow definitions for one matching the keyword."""
+    workflows = await list_available_workflows(
+        http_client=http_client, base_url=base_url
+    )
+    logger.info("Workflows=%r", workflows)
+
+    keyword = domain_keyword.strip().lower()
+
+    for wf in workflows:
+        if not isinstance(wf, dict):
+            continue
+
+        workflow_slug = str(wf.get("id", "")).lower()
+        workflow_version = str(wf.get("version", "")).lower()
+
+        searchable = " ".join(
+            [
+                workflow_slug,
+                workflow_version,
+            ]
+        )
+
+        if keyword in searchable:
+            return await get_workflow_definition(
+                workflow_id=int(wf.get("workflow_id")),
+                http_client=http_client,
+                base_url=base_url,
+            )
+
+        logger.info(
+            "Checking workflow_id=%s slug=%s keyword=%s",
+            wf.get("workflow_id"),
+            workflow_slug,
+            keyword,
+                )
+
+    raise ValueError(f"No workflow found matching keyword: {domain_keyword!r}")
+
+
+async def get_workflow_definition(
+    *,
+    workflow_id: int | str,
+    http_client: httpx.AsyncClient,
+    base_url: str,
+) -> dict[str, Any]:
+    """Fetch a workflow definition from the workflow server by numeric ID or string slug."""
+    if (
+        isinstance(workflow_id, str)
+        and not workflow_id.isdigit()
+        and "." not in workflow_id
+        and "-" not in workflow_id
+    ):
+        found = await find_workflow_by_intent(
+            domain_keyword=workflow_id, http_client=http_client, base_url=base_url
+        )
+        if "error" in found:
+            raise WorkflowServerError(found["error"])
+        return found
+
     url = f"{base_url}/api/v1/workflows/{workflow_id}"
     logger.info("Fetching workflow definition: GET %s", url)
     try:
         response = await http_client.get(url)
     except httpx.RequestError as e:
-        logger.error("HTTP request failed for workflow %d: %s", workflow_id, e)
+        logger.error("HTTP request failed for workflow %s: %s", workflow_id, e)
         raise WorkflowServerError(f"Failed to connect to workflow server: {e}") from e
+
     if response.status_code >= 400:
         logger.error(
-            "Workflow server returned %d for workflow %d: %s",
+            "Workflow server returned %d for workflow %s: %s",
             response.status_code,
             workflow_id,
             response.text[:200],
@@ -59,7 +140,13 @@ async def get_workflow_definition(
         raise WorkflowServerError(
             f"Workflow server returned {response.status_code} for workflow {workflow_id}"
         )
+
     definition = response.json()
+    if isinstance(definition, list):
+        raise WorkflowServerError(
+            f"Expected dictionary definition for workflow {workflow_id}, received list."
+        )
+
     logger.info(
         "Fetched workflow definition: id=%s version=%s",
         definition.get("id", "?"),
@@ -70,15 +157,14 @@ async def get_workflow_definition(
 
 async def start_workflow(
     *,
-    workflow_id: int,
-    http_client: httpx.AsyncClient,
+    workflow_id: int | str,
     base_url: str,
     temporal_client: Any,
     task_queue: str,
 ) -> str:
     """Fetch a workflow definition and start it on Temporal."""
-    definition = await get_workflow_definition(
-        workflow_id=workflow_id, http_client=http_client, base_url=base_url
+    definition = await load_workflow_definition(
+        workflow_id=workflow_id, base_url=base_url
     )
 
     # Append unique execution token to prevent duplicate workflow ID errors

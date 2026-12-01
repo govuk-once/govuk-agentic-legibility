@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-import json
 import asyncio
+import json
 import logging
 from pathlib import Path
-from typing import Any, Callable, Awaitable
+import re
+from typing import Any, Awaitable, Callable
 
 import httpx
 from strands import Agent, tool
 from strands.models import BedrockModel
+from strands.models.model import Model
 from temporalio.client import Client as TemporalClient
+from temporalio.contrib.opentelemetry import TracingInterceptor
+from opentelemetry import trace
 
 from agent import tools as tool_functions
 
@@ -63,12 +67,7 @@ def build_contextual_prompt(
 
 
 def _coerce_value(value: Any, session_state: dict[str, Any] | None) -> Any:
-    """Coerce a tool argument to the type the workflow schema expects.
-
-    LLMs sometimes pass values as the wrong JSON type (e.g. "Yes" instead of
-    true, or "42" instead of 42). This uses the known schema from session state
-    to coerce to the correct Python type before submission to Temporal.
-    """
+    """Coerce a tool argument to the type the workflow schema expects."""
     if isinstance(value, str) and value.strip().lower() in ("true", "false"):
         return value.strip().lower() == "true"
 
@@ -81,7 +80,9 @@ def _coerce_value(value: Any, session_state: dict[str, Any] | None) -> Any:
     schema = awaiting.get("schema", {})
     kind = schema.get("kind")
 
-    if kind == "boolean" and not isinstance(value, bool):
+    if kind == "boolean":
+        if isinstance(value, bool):
+            return value
         return str(value).strip().lower() in _TRUTHY
 
     if kind == "string":
@@ -92,14 +93,68 @@ def _coerce_value(value: Any, session_state: dict[str, Any] | None) -> Any:
             val_str = val_str[1:-1]
         return val_str
 
-    if kind in ("object", "file_ref", "select_one"):
-        if isinstance(value, str):
-            if value.startswith("[Uploaded File:"):
-                return {"type": "file_attachment", "raw": value}
+    if kind == "select_one":
+        if isinstance(value, str) and value.strip().startswith("{"):
             try:
                 return json.loads(value)
-            except json.JSONDecodeError, TypeError:
+            except (json.JSONDecodeError, TypeError):
                 pass
+
+        raw_options = awaiting.get("options") or schema.get("options") or []
+        if isinstance(raw_options, list):
+            for opt in raw_options:
+                if isinstance(opt, dict):
+                    opt_val = opt.get("value") or opt.get("id")
+                    opt_lbl = opt.get("label") or opt.get("title")
+                    if str(value).strip().lower() in (
+                        str(opt_val).strip().lower(),
+                        str(opt_lbl).strip().lower(),
+                    ):
+                        return opt_val if opt_val is not None else opt
+                elif str(value).strip().lower() == str(opt).strip().lower():
+                    return opt
+
+        return str(value).strip() if value is not None else value
+
+    if kind == "select_many":
+        if isinstance(value, str):
+            value = value.strip()
+            if value.startswith("[") and value.endswith("]"):
+                try:
+                    return json.loads(value)
+                except (json.JSONDecodeError, TypeError):
+                    pass
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    if kind == "file_ref" or (isinstance(value, str) and "bytes" in value):
+        wf_id = session_state.get("workflow_id", "file") if session_state else "file"
+
+        if isinstance(value, str) and value.strip().startswith("{"):
+            try:
+                value = json.loads(value)
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+        if isinstance(value, str) and value.startswith("[Uploaded File:"):
+            ref_match = re.search(r"ref='([^']+)'", value)
+            ct_match = re.search(r"content_type='([^']+)'", value)
+            bytes_match = re.search(r"bytes=(\d+)", value)
+
+            return {
+                "ref": ref_match.group(1) if ref_match else f"upload_{wf_id}.dat",
+                "content_type": ct_match.group(1) if ct_match else "image/jpeg",
+                "bytes": int(bytes_match.group(1)) if bytes_match else 1024,
+            }
+
+        if isinstance(value, dict) and int(value.get("bytes", 0)) > 0:
+            return {
+                "ref": str(value.get("ref") or f"upload_{wf_id}.dat"),
+                "content_type": str(value.get("content_type") or "image/jpeg"),
+                "bytes": int(value.get("bytes", 1024)),
+            }
+
+        return {"error": "INVALID_FILE_UPLOAD"}
 
     return value
 
@@ -113,10 +168,24 @@ class WorkflowAgent:
 
     Args:
         workflow_server_url: Base URL of the workflow definition server.
-        model_id: Bedrock model or inference-profile identifier.
-        region_name: AWS region for the Bedrock model.
+        model_id: Bedrock model or inference-profile identifier. Ignored if
+            `model` is provided.
+        region_name: AWS region for the Bedrock model. Ignored if `model` is
+            provided.
         temporal_address: Temporal server address (connected lazily).
         task_queue: Temporal task queue for workflow executions.
+        conversation_history: Optional Strands-format conversation history used to
+            initialise the agent before its first invocation.
+        model: Pre-built Strands model, overriding the default Bedrock model.
+            Local/dev escape hatch (e.g. an OpenAI-compatible provider) for
+            environments without Bedrock access — production deployments should
+            leave this unset so the Bedrock path above is used.
+        enable_escalation: Registers the `escalate_to_human` tool alongside the
+            usual Temporal-contract tools. Used only by the `/agentic`
+            autonomous answerer (`agent/api/routes/agentic.py`) — the sole,
+            explicitly scoped exception to `ARCHITECTURE.md`'s Dual-Path
+            guarantee that the agent never decides a value. Leave `False` for
+            chat/voice, where the agent only ever translates user text.
     """
 
     def __init__(
@@ -127,14 +196,30 @@ class WorkflowAgent:
         region_name: str,
         temporal_address: str = "localhost:7233",
         task_queue: str = "sfsm-queue",
+        conversation_history: list[dict[str, Any]] | None = None,
+        model: Model | None = None,
+        enable_escalation: bool = False,
     ) -> None:
+        """Initialise the agent with connection parameters and build tool closures.
+
+        Args:
+            workflow_server_url: Base URL of the workflow definition server.
+            model_id: AWS Bedrock model identifier for the LLM backend.
+            region_name: AWS region for Bedrock API calls.
+            temporal_address: Host and port of the Temporal frontend service.
+            task_queue: Temporal task queue the interpreter worker polls.
+            conversation_history: Optional prior message list to seed the agent
+                conversation context for resumption.
+        """
         self._workflow_server_url = workflow_server_url
         self._temporal_address = temporal_address
         self._task_queue = task_queue
+        self._enable_escalation = enable_escalation
         self._temporal_client: TemporalClient | None = None
         self._http_client: httpx.AsyncClient | None = None
         self._agent_lock = asyncio.Lock()
         self._active_trace_callback: TraceCallback | None = None
+        self._tracer = trace.get_tracer(__name__)
 
         if PROMPT_PATH.exists():
             self._system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
@@ -143,7 +228,7 @@ class WorkflowAgent:
                 "You are an agent interacting with a state machine workflow engine."
             )
 
-        self._model = BedrockModel(
+        self._model = model or BedrockModel(
             model_id=model_id,
             region_name=region_name,
             temperature=0.0,
@@ -155,6 +240,7 @@ class WorkflowAgent:
             system_prompt=self._system_prompt,
             tools=self._tools,
             callback_handler=None,
+            messages=conversation_history or [],
         )
 
     async def close(self) -> None:
@@ -164,19 +250,35 @@ class WorkflowAgent:
             self._http_client = None
 
     async def _get_temporal_client(self) -> TemporalClient:
+        """Return the shared Temporal client, connecting lazily on first call.
+
+        Returns:
+            A connected ``TemporalClient`` with OTEL tracing interceptor attached.
+        """
         if self._temporal_client is None:
             logger.info("Connecting to Temporal at %s", self._temporal_address)
-            self._temporal_client = await TemporalClient.connect(self._temporal_address)
+            self._temporal_client = await TemporalClient.connect(
+                self._temporal_address,
+                interceptors=[TracingInterceptor()],
+            )
             logger.info("Connected to Temporal")
         return self._temporal_client
 
     async def _get_http_client(self) -> httpx.AsyncClient:
+        """Return the shared HTTP client, creating it lazily on first call."""
         if self._http_client is None:
             logger.info("Creating HTTP client for %s", self._workflow_server_url)
             self._http_client = httpx.AsyncClient()
         return self._http_client
 
     async def _trace(self, category: str, summary: str, detail: Any = None) -> None:
+        """Emit a structured trace event to the active callback, if one is set.
+
+        Args:
+            category: Trace channel label (e.g. ``"AGENT"``, ``"SYSTEM"``).
+            summary: Short human-readable description of the event.
+            detail: Optional payload with additional structured data.
+        """
         if self._active_trace_callback:
             try:
                 await self._active_trace_callback(category, summary, detail)
@@ -226,16 +328,31 @@ class WorkflowAgent:
             len(prompt),
             bool(context),
         )
-        try:
-            async with self._agent_lock:
-                result = await self._agent.invoke_async(prompt)
-            response = str(result)
-            logger.info("Agent responded with length=%d", len(response))
-            return response
-        finally:
-            self._active_trace_callback = None
+        with self._tracer.start_as_current_span(
+            "agent.respond",
+            attributes={
+                "prompt_length": len(prompt),
+                "has_workflow_state": bool(context),
+                "temporalWorkflowID": context.get("workflow_id", "") if context else ""
+            },
+        ):
+            try:
+                async with self._agent_lock:
+                    result = await self._agent.invoke_async(prompt)
+                response = str(result)
+                logger.info("Agent responded with length=%d", len(response))
+                return response
+            finally:
+                self._active_trace_callback = None
 
     def _update_session_state(self, workflow_id: str, state: dict[str, Any]) -> None:
+        """Refresh the HATEOAS continuation snapshot from the latest engine state.
+
+        Args:
+            workflow_id: Temporal workflow execution identifier.
+            state: State dict returned by a ``get_workflow_state`` tool call,
+                containing ``status``, ``awaiting``, and ``transcript`` keys.
+        """
         self._session_state = {
             "workflow_id": workflow_id,
             "status": state.get("status", "RUNNING"),
@@ -244,95 +361,159 @@ class WorkflowAgent:
         }
 
     def _build_tools(self) -> list[Any]:
+        """Construct Strands ``@tool`` closures bound to this agent instance.
+
+        Each closure captures ``self`` (as ``owner``) so it can access the
+        shared Temporal and HTTP clients, emit trace events, and update the
+        HATEOAS session state after every tool execution.
+
+        Returns:
+            A list of async tool functions ready for the Strands ``Agent``.
+        """
         owner = self
 
         @tool
-        async def get_workflow_definition(workflow_id: int) -> dict[str, Any]:
-            """Fetch a workflow definition from the server by its numeric ID.
+        async def list_available_workflows() -> list[dict[str, Any]]:
+            """Fetch all registered workflow definitions from the workflow server."""
+            logger.info("Tool list_available_workflows called")
+            await owner._trace("AGENT", "Selected Tool: list_available_workflows")
+            try:
+                http_client = await owner._get_http_client()
+                result = await tool_functions.list_available_workflows(
+                    http_client=http_client,
+                    base_url=owner._workflow_server_url,
+                )
+                return result
+            except Exception as e:
+                logger.exception("Tool list_available_workflows failed")
+                await owner._trace(
+                    "AGENT", "Tool Error: list_available_workflows", str(e)
+                )
+                raise
+
+        @tool
+        async def find_workflow_by_intent(domain_keyword: str) -> dict[str, Any]:
+            """Search registered workflow definitions on the server by domain keyword (e.g. 'address', 'maternity').
 
             Args:
-                workflow_id: The numeric workflow ID.
+                domain_keyword: The keyword describing the service domain.
             """
             logger.info(
-                "Tool get_workflow_definition called: workflow_id=%d", workflow_id
+                "Tool find_workflow_by_intent called: keyword=%s", domain_keyword
             )
             await owner._trace(
                 "AGENT",
-                "Selected Tool: get_workflow_definition",
-                {"workflow_id": workflow_id},
+                "Selected Tool: find_workflow_by_intent",
+                {"keyword": domain_keyword},
             )
             try:
                 http_client = await owner._get_http_client()
-                await owner._trace(
-                    "SYSTEM",
-                    "Fetching Workflow Definition from Server",
-                    f"GET {owner._workflow_server_url}/api/v1/workflows/{workflow_id}",
-                )
-                result = await tool_functions.get_workflow_definition(
-                    workflow_id=workflow_id,
+                result = await tool_functions.find_workflow_by_intent(
+                    domain_keyword=domain_keyword,
                     http_client=http_client,
                     base_url=owner._workflow_server_url,
                 )
-                await owner._trace(
-                    "SYSTEM",
-                    "Fetched Workflow Definition",
-                    {
-                        "id": result.get("id"),
-                        "version": result.get("version"),
-                        "entry": result.get("entry"),
-                    },
-                )
+                return result
             except Exception as e:
-                logger.exception(
-                    "Tool get_workflow_definition failed for workflow_id=%d",
-                    workflow_id,
-                )
+                logger.exception("Tool find_workflow_by_intent failed")
                 await owner._trace(
-                    "AGENT", "Tool Error: get_workflow_definition", str(e)
+                    "AGENT", "Tool Error: find_workflow_by_intent", str(e)
                 )
                 raise
-            logger.info(
-                "Tool get_workflow_definition succeeded: id=%s", result.get("id", "?")
-            )
-            return result
 
         @tool
-        async def start_workflow(workflow_id: int) -> dict[str, Any]:
-            """Fetch a workflow definition by numeric ID and start it on Temporal.
+        async def get_workflow_definition(workflow_id: int | str) -> dict[str, Any]:
+            """Fetch a workflow definition from the server by its numeric ID or string slug identifier.
 
             Args:
-                workflow_id: The numeric workflow ID from the workflow server.
+                workflow_id: The numeric workflow ID or string slug identifier.
             """
-            logger.info("Tool start_workflow called: workflow_id=%d", workflow_id)
-            try:
-                http_client = await owner._get_http_client()
-                temporal_client = await owner._get_temporal_client()
-                temporal_workflow_id = await tool_functions.start_workflow(
-                    workflow_id=workflow_id,
-                    http_client=http_client,
-                    base_url=owner._workflow_server_url,
-                    temporal_client=temporal_client,
-                    task_queue=owner._task_queue,
+            with owner._tracer.start_as_current_span(
+                "tool.get_workflow_definition",
+                attributes={"temporalWorkflowID": workflow_id},
+            ):
+                logger.info(
+                    "Tool get_workflow_definition called: workflow_id=%s", workflow_id
                 )
                 await owner._trace(
-                    "ENGINE",
-                    "Started Temporal Execution",
-                    {"workflow_id": temporal_workflow_id},
+                    "AGENT",
+                    "Selected Tool: get_workflow_definition",
+                    {"workflow_id": workflow_id},
                 )
-                state = await tool_functions.get_workflow_state(
-                    workflow_id=temporal_workflow_id, temporal_client=temporal_client
+                try:
+                    http_client = await owner._get_http_client()
+                    await owner._trace(
+                        "SYSTEM",
+                        "Fetching Workflow Definition from Server",
+                        f"GET {owner._workflow_server_url}/api/v1/workflows/{workflow_id}",
+                    )
+                    result = await tool_functions.get_workflow_definition(
+                        workflow_id=workflow_id,
+                        http_client=http_client,
+                        base_url=owner._workflow_server_url,
+                    )
+                    await owner._trace(
+                        "SYSTEM",
+                        "Fetched Workflow Definition",
+                        {
+                            "id": result.get("id"),
+                            "version": result.get("version"),
+                            "entry": result.get("entry"),
+                        },
+                    )
+                except Exception as e:
+                    logger.exception(
+                        "Tool get_workflow_definition failed for workflow_id=%s",
+                        workflow_id,
+                    )
+                    await owner._trace(
+                        "AGENT", "Tool Error: get_workflow_definition", str(e)
+                    )
+                    raise
+                logger.info(
+                    "Tool get_workflow_definition succeeded: id=%s", result.get("id", "?")
                 )
-            except Exception as e:
-                logger.exception(
-                    "Tool start_workflow failed for workflow_id=%d", workflow_id
+                return result
+
+        @tool
+        async def start_workflow(workflow_id: int | str) -> dict[str, Any]:
+            """Fetch a workflow definition by numeric ID or string slug and start it on Temporal.
+
+            Args:
+                workflow_id: The numeric workflow ID or string slug from the workflow server.
+            """
+            with owner._tracer.start_as_current_span(
+                "tool.start_workflow",
+                attributes={"temporalWorkflowID": workflow_id},
+            ):
+                logger.info("Tool start_workflow called: workflow_id=%s", workflow_id)
+                try:
+                    temporal_client = await owner._get_temporal_client()
+                    temporal_workflow_id = await tool_functions.start_workflow(
+                        workflow_id=workflow_id,
+                        base_url=owner._workflow_server_url,
+                        temporal_client=temporal_client,
+                        task_queue=owner._task_queue,
+                    )
+                    await owner._trace(
+                        "ENGINE",
+                        "Started Temporal Execution",
+                        {"workflow_id": temporal_workflow_id},
+                    )
+                    state = await tool_functions.get_workflow_state(
+                        workflow_id=temporal_workflow_id, temporal_client=temporal_client
+                    )
+                except Exception as e:
+                    logger.exception(
+                        "Tool start_workflow failed for workflow_id=%s", workflow_id
+                    )
+                    await owner._trace("ENGINE", "Start Workflow Failed", str(e))
+                    raise
+                owner._update_session_state(temporal_workflow_id, state)
+                logger.info(
+                    "Tool start_workflow succeeded: temporal_id=%s", temporal_workflow_id
                 )
-                await owner._trace("ENGINE", "Start Workflow Failed", str(e))
-                raise
-            owner._update_session_state(temporal_workflow_id, state)
-            logger.info(
-                "Tool start_workflow succeeded: temporal_id=%s", temporal_workflow_id
-            )
-            return {"workflow_id": temporal_workflow_id, **state}
+                return {"workflow_id": temporal_workflow_id, **state}
 
         @tool
         async def get_workflow_state(workflow_id: str) -> dict[str, Any]:
@@ -341,39 +522,43 @@ class WorkflowAgent:
             Args:
                 workflow_id: The Temporal workflow ID.
             """
-            logger.info("Tool get_workflow_state called: workflow_id=%s", workflow_id)
-            await owner._trace(
-                "AGENT",
-                "Selected Tool: get_workflow_state",
-                {"workflow_id": workflow_id},
-            )
-            try:
-                temporal_client = await owner._get_temporal_client()
-                state = await tool_functions.get_workflow_state(
-                    workflow_id=workflow_id,
-                    temporal_client=temporal_client,
+            with owner._tracer.start_as_current_span(
+                "tool.get_workflow_state",
+                attributes={"temporalWorkflowID": workflow_id},
+            ):
+                logger.info("Tool get_workflow_state called: workflow_id=%s", workflow_id)
+                await owner._trace(
+                    "AGENT",
+                    "Selected Tool: get_workflow_state",
+                    {"workflow_id": workflow_id},
                 )
-            except Exception as e:
-                logger.exception(
-                    "Tool get_workflow_state failed for workflow_id=%s", workflow_id
+                try:
+                    temporal_client = await owner._get_temporal_client()
+                    state = await tool_functions.get_workflow_state(
+                        workflow_id=workflow_id,
+                        temporal_client=temporal_client,
+                    )
+                except Exception as e:
+                    logger.exception(
+                        "Tool get_workflow_state failed for workflow_id=%s", workflow_id
+                    )
+                    await owner._trace("ENGINE", "Get Workflow State Failed", str(e))
+                    raise
+                owner._update_session_state(workflow_id, state)
+
+                if not state.get("awaiting"):
+                    return {
+                        "workflow_id": workflow_id,
+                        "status": state.get("status", "RUNNING"),
+                        "awaiting": None,
+                        "message": "The workflow is processing background tasks or completed. Do not re-query.",
+                        "transcript": state.get("transcript", []),
+                    }
+
+                logger.info(
+                    "Tool get_workflow_state succeeded: workflow_id=%s", workflow_id
                 )
-                await owner._trace("ENGINE", "Get Workflow State Failed", str(e))
-                raise
-            owner._update_session_state(workflow_id, state)
-
-            if not state.get("awaiting"):
-                return {
-                    "workflow_id": workflow_id,
-                    "status": state.get("status", "RUNNING"),
-                    "awaiting": None,
-                    "message": "The workflow is processing background tasks or completed. Do not re-query.",
-                    "transcript": state.get("transcript", []),
-                }
-
-            logger.info(
-                "Tool get_workflow_state succeeded: workflow_id=%s", workflow_id
-            )
-            return state
+                return state
 
         @tool
         async def submit_input(
@@ -387,63 +572,92 @@ class WorkflowAgent:
                 value: The structured value to submit.
             """
             coerced_value = _coerce_value(value, owner._session_state)
-            logger.info(
-                "submit_input called: workflow_id=%r, token=%r, coerced_value=%r",
-                workflow_id,
-                token,
-                coerced_value,
-            )
-            await owner._trace(
-                "AGENT",
-                "Selected Tool: submit_input",
-                {
-                    "workflow_id": workflow_id,
-                    "token": token,
-                    "raw_value": value,
-                    "coerced_value": coerced_value,
-                },
-            )
-            try:
-                temporal_client = await owner._get_temporal_client()
-                state = await tool_functions.submit_input(
-                    workflow_id=workflow_id,
-                    token=token,
-                    value=coerced_value,
-                    temporal_client=temporal_client,
+            with owner._tracer.start_as_current_span(
+                "tool.submit_input",
+                attributes={"temporalWorkflowID": workflow_id, "token": token, "input_value": coerced_value},
+            ):
+                logger.info(
+                    "submit_input called: workflow_id=%r, token=%r, coerced_value=%r",
+                    workflow_id,
+                    token,
+                    coerced_value,
                 )
                 await owner._trace(
-                    "ENGINE", "Temporal Update Accepted", {"token": token}
+                    "AGENT",
+                    "Selected Tool: submit_input",
+                    {
+                        "workflow_id": workflow_id,
+                        "token": token,
+                        "raw_value": value,
+                        "coerced_value": coerced_value,
+                    },
                 )
-                owner._update_session_state(workflow_id, state)
-                return state
-            except Exception as e:
-                logger.exception("submit_input failed")
-                await owner._trace("ENGINE", "Temporal Update Rejected", str(e))
-                raise
+                try:
+                    temporal_client = await owner._get_temporal_client()
+                    state = await tool_functions.submit_input(
+                        workflow_id=workflow_id,
+                        token=token,
+                        value=coerced_value,
+                        temporal_client=temporal_client,
+                    )
+                    await owner._trace(
+                        "ENGINE", "Temporal Update Accepted", {"token": token}
+                    )
+                    owner._update_session_state(workflow_id, state)
+                    return state
+                except Exception as e:
+                    logger.exception("submit_input failed")
+                    await owner._trace("ENGINE", "Temporal Update Rejected", str(e))
+                    raise
 
         @tool
         async def list_active_workflows() -> list[dict[str, str]]:
             """List running workflows that the user may want to resume."""
-            logger.info("Tool list_active_workflows called")
-            await owner._trace("AGENT", "Selected Tool: list_active_workflows")
-            try:
-                temporal_client = await owner._get_temporal_client()
-                result = await tool_functions.list_active_workflows(
-                    temporal_client=temporal_client,
+            with owner._tracer.start_as_current_span("tool.list_active_workflows"):
+                logger.info("Tool list_active_workflows called")
+                await owner._trace("AGENT", "Selected Tool: list_active_workflows")
+                try:
+                    temporal_client = await owner._get_temporal_client()
+                    result = await tool_functions.list_active_workflows(
+                        temporal_client=temporal_client,
+                    )
+                except Exception as e:
+                    logger.exception("Tool list_active_workflows failed")
+                    await owner._trace("ENGINE", "List Active Workflows Failed", str(e))
+                    raise
+                logger.info(
+                    "Tool list_active_workflows returned %d workflow(s)", len(result)
                 )
-            except Exception as e:
-                logger.exception("Tool list_active_workflows failed")
-                await owner._trace("ENGINE", "List Active Workflows Failed", str(e))
-                raise
-            logger.info(
-                "Tool list_active_workflows returned %d workflow(s)", len(result)
-            )
-            return result
+                return result
 
-        return [
+        @tool
+        async def escalate_to_human(reason: str) -> dict[str, Any]:
+            """Flag the field currently awaiting input for a human to answer,
+            instead of guessing or submitting an unconfident value.
+
+            Call this when the seeded profile has no confident answer for the
+            current question, or when the field is sensitive enough (identity,
+            payment, an irreversible action) that policy requires a human
+            decision. Prefer this over a low-confidence `submit_input` call.
+
+            Args:
+                reason: Brief explanation of why this needs a human.
+            """
+            logger.info("Tool escalate_to_human called: reason=%r", reason)
+            await owner._trace(
+                "AGENT", "Selected Tool: escalate_to_human", {"reason": reason}
+            )
+            return {"escalated": True, "reason": reason}
+
+        tools: list[Any] = [
+            list_available_workflows,
+            find_workflow_by_intent,
             get_workflow_definition,
             start_workflow,
             get_workflow_state,
             submit_input,
             list_active_workflows,
         ]
+        if owner._enable_escalation:
+            tools.append(escalate_to_human)
+        return tools
