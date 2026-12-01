@@ -8,7 +8,6 @@
 	import ProcessCanvas from '$lib/process-graph/ProcessCanvas.svelte';
 	import StateCard from '$lib/process-graph/StateCard.svelte';
 	import StepRail from '$lib/process-graph/StepRail.svelte';
-	import { describeState } from '$lib/process-graph/describe-state';
 	import type { DraftSet } from '$lib/process-graph/drafts';
 	import type { DeletedElements, NodePositions } from '$lib/process-graph/process-graph-types';
 	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
@@ -384,7 +383,6 @@
 					<DeveloperStateCard
 						currentState={openState}
 						title={stateTitle(openState, code)}
-						facts={describeState(openState, code, () => undefined).facts}
 						onClose={() => (selection = { code, open: false })}
 					/>
 				{/if}

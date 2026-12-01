@@ -19,7 +19,6 @@
 		withTitleAndDescription
 	} from '$lib/schema/frontend/edit-state';
 	import type { WorkingState } from '$lib/schema/frontend/working-process';
-	import { answerKindLabels } from '$lib/form-editor/state-labels';
 
 	interface Props {
 		// The input or message as it is now. The card starts from it and only changes a copy.
@@ -180,9 +179,6 @@
 			</fieldset>
 		{/if}
 
-		<!-- Sits before the route, straight after the step's own details. -->
-		<StateContext items={contextItems} onChange={onContextChange} />
-
 		<div class="govuk-form-group state-edit-card__form-group">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-continues-to">Continues to</label>
 			<select class="govuk-select" id="{fieldId}-continues-to" name="continues-to" bind:value={draftNext}>
@@ -194,12 +190,9 @@
 			</select>
 		</div>
 
-		{#if currentState.state_type === 'input'}
-			<!-- The kind of answer is shown for reference. It is not changed here. -->
-			<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
-				Answer type: {answerKindLabels[currentState.schema.kind]}
-			</p>
-		{/if}
+		<!-- The last field, after the step's own details and its route, because it adds to the step rather than
+			changing it. -->
+		<StateContext items={contextItems} onChange={onContextChange} />
 
 		<!-- Sits straight above the buttons, because it warns what Remove will take with it. -->
 		<ModuleNote {currentState} />
