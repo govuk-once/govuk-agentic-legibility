@@ -16,15 +16,13 @@
 	where it is set up. Its values are shown in developer view. -->
 <div class="developer-state-card" role="group" aria-label="{title}, set up by a developer">
 	<div class="developer-state-card__header">
-		<!-- The title is shown under the header here, because this card has no title field that would show it. -->
-		<div class="developer-state-card__summary">
-			<EditCardHeader {currentState} />
-			<p class="govuk-body govuk-!-margin-bottom-0">{title}</p>
-		</div>
+		<EditCardHeader {currentState} />
 		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onClose}>Close</button>
 	</div>
 
 	<div class="developer-state-card__body">
+		<!-- The title is shown in the body here, because this card has no title field that would show it. -->
+		<p class="govuk-body govuk-!-margin-bottom-0">{title}</p>
 		<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">
 			This step is configured in developer view.
 		</div>
@@ -43,24 +41,19 @@
 
 	.developer-state-card__header {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		padding: 20px 15px 15px;
+		padding: 15px;
 		border-bottom: 1px solid #b1b4b6;
-	}
-
-	.developer-state-card__summary {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 5px;
-		min-width: 0;
 	}
 
 	.developer-state-card__body {
 		flex: 1 1 auto;
 		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 15px;
 		padding: 15px;
 	}
 </style>
