@@ -29,11 +29,7 @@ import { waitStateSchema } from '$lib/schema/workflow/wait-state';
 // The keys every state shares, baseStateFields, are in base-state-fields.ts. They cannot live in this file,
 // because this file imports every state file, and a state file importing back from here makes a circular import.
 
-// Any one of the eight states. Open question: should this be z.discriminatedUnion('state_type', ...)?
-// It accepts the same states, but when a state is wrong it reports the real problem, such as a missing
-// prompt, where z.union reports only "Invalid input". Those messages are sent back to the AI when an
-// onboarding draft fails the check, so a clearer message may help it correct the draft.
-export const stateSchema = z.union([
+export const stateSchema = z.discriminatedUnion("state_type", [
 	inputStateSchema,
 	outputStateSchema,
 	assignStateSchema,
