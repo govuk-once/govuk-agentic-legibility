@@ -14,8 +14,8 @@
 	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
-	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/frontend/edit-journey';
-	import { assignBefore, setStart } from '$lib/schema/frontend/edit-process';
+	import { applyStateEdit } from '$lib/schema/frontend/edit-journey';
+	import { assignBefore } from '$lib/schema/frontend/edit-process';
 	import { hasNext } from '$lib/schema/frontend/edit-state';
 	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
@@ -256,23 +256,6 @@
 		removeFromProcess({ stateCodes: [code], lines: [] });
 	}
 
-	// Makes a step the start of the journey and closes its card, because the card was opened before the change.
-	function makeStart(code: string) {
-		applyChange(setStart(process, code));
-		selection = { code, open: false };
-	}
-
-	// Ends the journey at a step and closes its card, because the card still holds where the step went before.
-	function endJourney(code: string) {
-		const result = endJourneyAt(process, code);
-		if (!result.ok) {
-			messages = [result.reason];
-			return;
-		}
-		applyChange(result.process);
-		selection = { code, open: false };
-	}
-
 	// Moves a step up or down the journey, taking with it the assign that saves an answer before it, or every state
 	// of its module. The graph is arranged again, so the boxes follow the new order of the list.
 	function moveStep(code: string, direction: 'up' | 'down') {
@@ -381,8 +364,6 @@
 							onContextChange={(items) => onChangeStepContext(code, items)}
 							onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
 							onCancel={() => (selection = { code, open: false })}
-							onSetStart={process.start === code ? undefined : () => makeStart(code)}
-							onEndJourney={canEndJourneyAt(process, code) ? () => endJourney(code) : undefined}
 							onRemove={() => removeState(code)}
 						/>
 					{/key}

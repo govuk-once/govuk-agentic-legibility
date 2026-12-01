@@ -57,7 +57,6 @@
 <div class="decision-edit-card" role="group" aria-label="Decision: {title}, editing">
 	<div class="decision-edit-card__header">
 		<EditCardHeader {currentState} />
-		<ModuleNote {currentState} />
 	</div>
 
 	<form
@@ -86,23 +85,25 @@
 			</div>
 		{/each}
 
-		{#if confirmingRemoval}
-			<div class="decision-edit-card__confirm">
+		<!-- The module note sits straight above the buttons, because it warns what Remove will take with it. -->
+		<div class="decision-edit-card__footer">
+			<ModuleNote {currentState} />
+			{#if confirmingRemoval}
 				<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
-			</div>
-		{:else}
-			<div class="decision-edit-card__actions">
-				<button class="govuk-button decision-edit-card__apply" type="submit">Apply changes</button>
-				<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onCancel}>Cancel</button>
-				<button
-					type="button"
-					class="govuk-link govuk-body-s govuk-!-margin-bottom-0 decision-edit-card__remove"
-					onclick={() => (confirmingRemoval = true)}
-				>
-					Remove {removeNoun}
-				</button>
-			</div>
-		{/if}
+			{:else}
+				<div class="decision-edit-card__actions">
+					<button class="govuk-button decision-edit-card__apply" type="submit">Apply changes</button>
+					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onCancel}>Cancel</button>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0 decision-edit-card__remove"
+						onclick={() => (confirmingRemoval = true)}
+					>
+						Remove {removeNoun}
+					</button>
+				</div>
+			{/if}
+		</div>
 	</form>
 </div>
 
@@ -157,9 +158,12 @@
 		gap: 20px;
 	}
 
-	/* The buttons, or the question that takes their place, are set apart from the ways out above them. */
-	.decision-edit-card__actions,
-	.decision-edit-card__confirm {
+	/* The buttons, or the question that takes their place, are set apart from the ways out above them, together with
+		the module note that warns what Remove takes with it. */
+	.decision-edit-card__footer {
+		display: flex;
+		flex-direction: column;
+		gap: 15px;
 		padding-top: 15px;
 		border-top: 1px solid #b1b4b6;
 	}

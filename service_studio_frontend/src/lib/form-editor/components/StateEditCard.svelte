@@ -38,10 +38,6 @@
 		// step ends the journey, which needs a new end that only the owner of the process can add.
 		onApply: (updated: WorkingState, endsJourney: boolean) => void;
 		onCancel: () => void;
-		// Makes this step the start of the journey, and ends the journey at this step. Each is only offered when the
-		// page gives a call for it, which it does when the action would change something.
-		onSetStart?: () => void;
-		onEndJourney?: () => void;
 		onRemove: () => void;
 	}
 
@@ -54,8 +50,6 @@
 		onContextChange,
 		onApply,
 		onCancel,
-		onSetStart,
-		onEndJourney,
 		onRemove
 	}: Props = $props();
 
@@ -102,7 +96,6 @@
 <div class="state-edit-card" role="group" aria-label="Step {number}: {title}, editing">
 	<div class="state-edit-card__header">
 		<EditCardHeader {currentState} />
-		<ModuleNote {currentState} />
 	</div>
 
 	<form
@@ -208,22 +201,8 @@
 			</p>
 		{/if}
 
-		<!-- Moving the start of the journey, or ending it at this step, changes the shape of the whole journey rather
-			than this one step, so these sit apart from the fields above them. -->
-		{#if onSetStart || onEndJourney}
-			<div class="state-edit-card__journey-actions">
-				{#if onSetStart}
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onSetStart}>
-						Set as start step
-					</button>
-				{/if}
-				{#if onEndJourney}
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onEndJourney}>
-						End the journey here
-					</button>
-				{/if}
-			</div>
-		{/if}
+		<!-- Sits straight above the buttons, because it warns what Remove will take with it. -->
+		<ModuleNote {currentState} />
 
 		{#if confirmingRemoval}
 			<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
@@ -294,14 +273,6 @@
 		align-items: center;
 		gap: 15px;
 		margin-bottom: 0;
-	}
-
-	.state-edit-card__journey-actions {
-		display: flex;
-		align-items: center;
-		gap: 20px;
-		padding-top: 15px;
-		border-top: 1px solid #b1b4b6;
 	}
 
 	.state-edit-card__actions {
