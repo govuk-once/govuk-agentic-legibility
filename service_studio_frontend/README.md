@@ -10,7 +10,8 @@ The user testing of the MVP will inform design decisions in the more complex uni
 
 * A current version of Node
 * pnpm
-* An Amazon Bedrock Anthropic API key, only needed to generate a draft with the assistant. Bedrock keys made in the AWS console often expire after a few hours, so a new key may be needed for each session.
+* Access to Claude on Amazon Bedrock, only needed to generate a draft with the assistant: either AWS credentials (a profile or `aws sso login`) or a Bedrock API key. Bedrock keys made in the AWS console often expire after a few hours, so a new key may be needed for each session.
+* Docker, only to build the container, see telemetry locally or deploy.
 
 The main libraries, which `pnpm install` adds:
 
@@ -31,10 +32,12 @@ Copy `.env.example` to `.env` before running the app:
 cp .env.example .env
 ```
 
-Both variables are read when the app is built, so both must be in `.env` for the app to start, even when no draft is generated.
+Both variables are read when the server starts.
 
-* `AWS_BEARER_TOKEN_BEDROCK` is required to be present, but its value is optional. Leave it empty to use the examples and saved drafts only. Fill in the Bedrock key to generate drafts with the assistant.
+* `AWS_BEARER_TOKEN_BEDROCK` is optional. When it is set, drafts are generated with that Bedrock key. When it is empty, the server signs in to Bedrock with your usual AWS credentials instead, such as an AWS profile or `aws sso login`. Without either, the examples and saved drafts still work, but drafts can't be generated.
 * `AWS_REGION` is required. It is the Bedrock region, and `.env.example` sets it to `eu-west-2`.
+
+When hosted on Fargate there is no key: the task's IAM role is allowed to call the model.
 
 ## Run
 
@@ -54,7 +57,7 @@ pnpm test
 
 * `pnpm lint` runs ESLint with the TypeScript and Svelte rules in `eslint.config.js`. It also stops relative imports: files in `src/lib` are imported through `$lib`, such as `$lib/schema/workflow/validate`. The only relative import allowed is `./$types` in a route file.
 * `pnpm run check` runs the type and Svelte checks.
-* `pnpm test` runs Vitest. The only test is `src/lib/tests/folder-boundaries.test.ts`, described under Shared parts below.
+* `pnpm test` runs Vitest: `src/lib/tests/folder-boundaries.test.ts`, described under Shared parts below, the telemetry tests in `src/lib/server/telemetry/`, and the tests for drafting and link reading in `src/lib/server/shared/`.
 
 ## Routes
 
@@ -186,10 +189,17 @@ src/
     hints/             the hints drawn beside steps on the canvas
     service-editor/    the service editor
     server/            onboarding on the server: shared, form and service
+    server/telemetry/  OpenTelemetry setup, helpers, metrics and test helpers
     examples/          the example forms and services, as JSON files
     tests/             the folder boundaries test
   routes/              the pages, as listed above
+  hooks.server.ts      request duration and unexpected error logging
+  instrumentation.server.ts  starts OpenTelemetry before other server code
 static/                gov.css and govuk-extras.css
+otel/                  collector configs (local and AWS), a local Jaeger stack, and an end-to-end collector test
+infrastructure/cdk/    the AWS CDK app that deploys the site to ECS Fargate, a separate pnpm project
+docs/                  the OpenTelemetry plan
+Dockerfile             the production image
 agent-resources/       briefs, notes and chat exports used while building, not needed to run the app
 ```
 
@@ -199,11 +209,46 @@ agent-resources/       briefs, notes and chat exports used while building, not n
 * Check that every saved answer a step reads, such as a body value, is saved by some step in the form.
 * Make Publish save the form as its two files, the manifest and the process. This will later be replaced by sending it to the workflow server. It will only be allowed when the validation check passes.
 * Move saved drafts to a server, with Amazon S3 behind it. Only the inside of the four actions in `src/lib/drafts/draft-store.ts` should need to change.
+* Move link reading to an AWS Agent Core tool, as described under Fetching links on the server.
+* Give the public site a domain and certificate so it is served over HTTPS (see `infrastructure/cdk/README.md`).
+* Telemetry follow-ups, such as Athena tables over the S3 bucket, are listed in `docs/open-telemetry-plan.md`.
 
+
+## Telemetry
+
+The server sends traces, metrics and logs with OpenTelemetry. In AWS a collector running beside the site stores them all in S3, and sends the metrics the alarms need and the error logs to CloudWatch. The full plan, and what is built so far, is in `docs/open-telemetry-plan.md`.
+
+Nothing is sent unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. The SDK reads the process environment and not `.env`, so set it in the shell. To see telemetry locally:
+
+```sh
+docker compose -f otel/docker-compose.yml up
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 pnpm run dev
+```
+
+Traces show in Jaeger at http://localhost:16686. The collector prints metrics and logs.
+
+* `src/instrumentation.server.ts` starts the SDK. SvelteKit loads it before any other server code.
+* `src/lib/server/telemetry/` holds the SDK setup, the span and log helpers (`telemetry.ts`), every metric (`instruments.ts`), the redaction of query strings from outgoing requests, and `useTestTelemetry` for tests.
+* Each draft asked for at onboarding is one `draft.generate` span, holding a `link.fetch` span for each link, a `chat` span for each call to the model with the tokens it used, and a `generation.check` span for each reply. A failed call to Bedrock is logged with its cause and AWS request id.
+* `src/hooks.server.ts` records the duration of every request and logs unexpected errors.
+* Optional variables: `OTEL_SERVICE_NAME` (default `service-studio-frontend`), `SERVICE_VERSION` (default `dev`), `DEPLOYMENT_ENVIRONMENT` (default `local`), and any standard `OTEL_*` variable, such as `OTEL_TRACES_SAMPLER`.
+
+Never put what a person typed, the prompt or the model's reply in a span, metric or log.
+
+## Run in a container
+
+The `Dockerfile` builds the site for ECS Fargate. Nothing secret is built into the image, so give the settings when the container starts. On Fargate the task role gives access to Bedrock. Locally, pass a key:
+
+```sh
+docker build -t service-studio-frontend .
+docker run -p 3000:3000 -e ORIGIN=http://localhost:3000 -e AWS_REGION=eu-west-2 -e AWS_BEARER_TOKEN_BEDROCK=... service-studio-frontend
+```
+
+`ORIGIN` must be the address people use to reach the site, or SvelteKit refuses form posts. In AWS the collector runs beside the site in the same task, with the config in `otel/collector.aws.yaml`. `infrastructure/cdk` deploys both. See its README.
 
 ## Fetching links on the server
 
-At onboarding, when a draft is generated, the server reads the page behind each link before it asks the model. It only does this from an approved list of URLs. However, code that fetches web pages on a server can be misused to reach places it should not, even with the list of allowed sites, the check on every redirect and the time limit in place. For now run Service Studio locally only. It will move to use an AWS Agent Core tool call or similar AWS feature, which are more secure and reduce these vulnerabilities, before it is hosted anywhere.
+At onboarding, when a draft is generated, the server reads the page behind each link before it asks the model. It only does this from an approved list of URLs. However, code that fetches web pages on a server can be misused to reach places it should not, even with the list of allowed sites, the check on every redirect and the time limit in place. `infrastructure/cdk` now deploys the site publicly, so this is an open risk: the server's task role can call Bedrock, and anything that tricked the server into reading the ECS credentials address would get those rights. The link reading will move to an AWS Agent Core tool call or a similar AWS feature, which are more secure and reduce these vulnerabilities. Until then, keep the public deployment to testing.
 
 The link reading is in these files:
 
