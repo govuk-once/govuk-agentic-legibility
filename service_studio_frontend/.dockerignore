@@ -1,0 +1,14 @@
+node_modules
+build
+.svelte-kit
+.env
+.env.*
+!.env.example
+.git
+.claude
+docs
+otel
+*.md
+Dockerfile
+.dockerignore
+infrastructure

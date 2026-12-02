@@ -1,0 +1,19 @@
+# A local stand-in for the AWS collector, so telemetry can be seen while developing. Run it with
+#   docker compose -f otel/docker-compose.yml up
+# then start the site with OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318. Traces are shown in Jaeger at
+# http://localhost:16686, and metrics and logs are printed by the collector. See docs/open-telemetry-plan.md.
+services:
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.130.0
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ./collector.local.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - '4318:4318'
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/jaeger:2.1.0
+    ports:
+      - '16686:16686'
