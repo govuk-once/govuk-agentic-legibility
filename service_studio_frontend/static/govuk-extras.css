@@ -12,6 +12,7 @@
  *  8. Blue button.
  *  9. View toggle.
  * 10. Edit card section.
+ 11. Icon tile.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -187,8 +188,8 @@ button.govuk-link:active {
 }
 
 /* 9. View toggle ----------------------------------------------------------------
-   Two buttons joined side by side that switch between two views of the same
-   thing, such as the graph and the list of a form. The Design System has no
+   Buttons joined side by side that switch between views of the same thing,
+   such as the graph, the list and the developer view of a form. The Design System has no
    component for this. The view in use is filled black, and each button says
    whether it is pressed so a screen reader knows which view is shown. */
 .view-toggle {
@@ -206,6 +207,10 @@ button.govuk-link:active {
 	font-size: 1rem;
 	line-height: 1.25;
 	cursor: pointer;
+}
+/* A line between two buttons, so two that are not pressed do not run together as one. */
+.view-toggle__button + .view-toggle__button {
+	border-left: 1px solid #0b0c0c;
 }
 .view-toggle__button:hover {
 	background-color: #f3f2f1;
@@ -226,4 +231,20 @@ button.govuk-link:active {
 .edit-card-section {
 	padding-top: 15px;
 	border-top: 1px solid #b1b4b6;
+}
+
+/* 11. Icon tile -----------------------------------------------------------------
+   A grey square that holds an icon, the same as a tile in the module menu, so a
+   module or shape is recognised from the menu wherever its icon is shown, such as
+   the top of an edit card or the workflow settings in the developer view. It
+   keeps its size when the words beside it wrap. */
+.icon-tile {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 44px;
+	height: 44px;
+	color: #3f484c;
+	background-color: #f3f2f1;
 }

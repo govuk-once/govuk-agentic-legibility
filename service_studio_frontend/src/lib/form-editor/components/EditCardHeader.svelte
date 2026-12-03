@@ -25,7 +25,7 @@
 <div class="edit-card-header">
 	<!-- A kind of state with no basic shape, such as an API call, has no icon, so only its label is shown. -->
 	{#if icon}
-		<span class="edit-card-header__icon"><ModuleIcon name={icon} /></span>
+		<span class="icon-tile"><ModuleIcon name={icon} /></span>
 	{/if}
 	<!-- A medium heading is 24px on a large screen, so the label stands above the 19px field labels below it. -->
 	<h2 class="govuk-heading-m govuk-!-margin-bottom-0">{stateLabels[currentState.state_type]}</h2>
@@ -36,18 +36,5 @@
 		display: flex;
 		align-items: center;
 		gap: 15px;
-	}
-
-	/* The same grey square as a tile in the module menu, so the module or shape is recognised from the menu. It keeps
-		its size when the label beside it wraps. */
-	.edit-card-header__icon {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		width: 44px;
-		height: 44px;
-		color: #3f484c;
-		background-color: #f3f2f1;
 	}
 </style>

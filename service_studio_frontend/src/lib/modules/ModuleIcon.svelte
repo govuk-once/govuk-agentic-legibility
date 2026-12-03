@@ -121,6 +121,20 @@
 			['rect', { x: 3, y: 6, width: 18, height: 13, rx: 2 }],
 			['path', { d: 'M3 8l9 6 9-6' }]
 		],
+		// Not a module: the sliders of the workflow settings in the developer view. It is the settings adjust icon,
+		// which is a filled shape drawn on a 32 by 32 grid, so it is scaled down to this grid and filled rather
+		// than outlined.
+		workflow_settings: [
+			[
+				'path',
+				{
+					d: 'M30 8h-4.1c-.5-2.3-2.5-4-4.9-4s-4.4 1.7-4.9 4H2v2h14.1c.5 2.3 2.5 4 4.9 4s4.4-1.7 4.9-4H30V8zM21 12c-1.7 0-3-1.3-3-3s1.3-3 3-3 3 1.3 3 3-1.3 3-3 3zM2 24h4.1c.5 2.3 2.5 4 4.9 4s4.4-1.7 4.9-4H30v-2H15.9c-.5-2.3-2.5-4-4.9-4s-4.4 1.7-4.9 4H2v2zM11 20c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3z',
+					fill: 'currentColor',
+					stroke: 'none',
+					transform: 'scale(0.75)'
+				}
+			]
+		],
 		// The basic shapes look like what they add to the canvas, in the canvas colours.
 		start: [['circle', { cx: 12, cy: 12, r: 8, fill: '#0b0c0c', stroke: 'none' }]],
 		input: [['rect', { x: 1.75, y: 6.75, width: 20.5, height: 10.5, rx: 2, fill: '#ffffff', stroke: '#1d70b8', 'stroke-width': 1.5 }]],

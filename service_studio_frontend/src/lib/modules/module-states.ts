@@ -27,11 +27,11 @@ import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
 	5. The basic shapes in the menu add a single state of their own and are not listed here.
 */
 
-// The keys of the basic shapes, which are not modules.
-type BasicKey = 'start' | 'input' | 'output' | 'decision' | 'end';
+// The icons that are not modules: the basic shapes, and the workflow settings of the developer view.
+type NotModuleKey = 'start' | 'input' | 'output' | 'decision' | 'end' | 'workflow_settings';
 
 // The key of every module in the menu that adds states.
-export type ModuleKey = Exclude<ModuleIconName, BasicKey>;
+export type ModuleKey = Exclude<ModuleIconName, NotModuleKey>;
 
 // Turns the name of a part of a module into the code of its state in the journey.
 export type PartCode = (part: string) => string;

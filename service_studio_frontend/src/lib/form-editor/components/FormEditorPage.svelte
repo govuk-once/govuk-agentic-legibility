@@ -185,6 +185,7 @@
 	{#key showErrorStates}
 		<FormWorkspace
 			{process}
+			manifest={workingWorkflow.manifest}
 			{showErrorStates}
 			{showHints}
 			{showModules}

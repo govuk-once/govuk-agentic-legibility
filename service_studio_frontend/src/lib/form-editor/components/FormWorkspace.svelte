@@ -1,6 +1,7 @@
 <script module lang="ts">
-	// The two ways the form can be shown: as a graph, or as a list of its steps.
-	export type EditorView = 'graph' | 'list';
+	// The ways the form can be shown: as a graph, as a list of its steps, or as the list a developer uses to set up the
+	// technical steps and the settings of the whole workflow.
+	export type EditorView = 'graph' | 'list' | 'developer';
 </script>
 
 <script lang="ts">
@@ -21,6 +22,7 @@
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import type { WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
+	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
 	import { statesOfSameModule } from '$lib/modules/module-group';
@@ -30,7 +32,12 @@
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 	import { routesOf } from '$lib/schema/frontend/routes';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
-	import { stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
+	import { answerKindLabels, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
+	import { isTechReviewChecked, stepValuesSummary } from '$lib/form-editor/step-values/step-values';
+	import { describeDuration } from '$lib/process-graph/describe-value';
+	import { durationFrom } from '$lib/schema/workflow/durations';
+	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
+	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
 	import DeveloperStateCard from '$lib/form-editor/components/DeveloperStateCard.svelte';
 	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
@@ -39,6 +46,8 @@
 
 	interface Props {
 		process: WorkingProcess;
+		// The manifest of the form, for the settings of the whole workflow that the developer view shows.
+		manifest: Manifest;
 		// Shows the error routes and the states that only they lead to.
 		showErrorStates: boolean;
 		// Draws the sample best practice hints on the graph.
@@ -76,6 +85,7 @@
 
 	let {
 		process,
+		manifest,
 		showErrorStates,
 		showHints,
 		showModules,
@@ -194,6 +204,25 @@
 		return wayOuts.map((target, index) => `${labels[index]}: ${nameOf(target)}`);
 	}
 
+	/**
+	 * Says in a few words what a state does technically, for the developer view. A developer step shows its main
+	 * values as the schema holds them, an input the kind of answer it takes, and a decision how many routes leave it.
+	 */
+	function technicalDetail(state: WorkingState): string {
+		if (state.state_type === 'input') return answerKindLabels[state.schema.kind];
+		if (state.state_type === 'choice') return `${state.rules.length + 1} routes`;
+		return stepValuesSummary(state);
+	}
+
+	// The settings of the whole workflow in a line, for the row at the top of the developer view. A call is tried as
+	// many times as max_attempts says, the first try included.
+	const settingsSummary = $derived.by(() => {
+		const settings = workflowSettingsOf(manifest);
+		const callTimeout = describeDuration(durationFrom(Number(settings.callTimeout), 'seconds'));
+		const tries = settings.attempts === '1' ? 'once' : `${settings.attempts} times`;
+		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API calls time out after ${callTimeout} and are tried ${tries}.`;
+	});
+
 	// Highlights a state without opening its card, which is what choosing a card in the list does.
 	function highlight(code: string | null) {
 		if (code !== selection.code) selection = { code, open: false };
@@ -262,6 +291,16 @@
 		onRearrange();
 	}
 
+	// Whether a step can move up or down, and the calls that move it, for its row in the list and in the developer view.
+	function reorderFor(code: string) {
+		return {
+			canMoveUp: canMoveEarlier(process, code, formStepBlock),
+			canMoveDown: canMoveLater(process, code, formStepBlock),
+			onMoveUp: (stateId: string) => moveStep(stateId, 'up'),
+			onMoveDown: (stateId: string) => moveStep(stateId, 'down')
+		};
+	}
+
 	// Applies the edit card of a step or a decision and closes it, leaving it highlighted. The end is made in the
 	// same change when the person chose that a step ends the journey. An option added to the input of a module such
 	// as the Choice decision also adds a way out to that module's decision.
@@ -275,6 +314,9 @@
 	<div class="view-toggle" role="group" aria-label="View">
 		<button class="view-toggle__button" type="button" aria-pressed={view === 'graph'} onclick={() => (view = 'graph')}>Graph</button>
 		<button class="view-toggle__button" type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
+		<button class="view-toggle__button" type="button" aria-pressed={view === 'developer'} onclick={() => (view = 'developer')}>
+			Developer
+		</button>
 	</div>
 {/snippet}
 
@@ -311,7 +353,7 @@
 				{problemMarks}
 				{hints}
 			/>
-		{:else}
+		{:else if view === 'list'}
 			<div class="form-workspace__list">
 				<div class="form-workspace__list-toggle">{@render viewToggle()}</div>
 
@@ -334,15 +376,72 @@
 						title={row.title}
 						tagLabel={stateLabels[row.stateType]}
 						tagColour={stateTagColours[row.stateType]}
-						goesTo={goesTo(row.stateId)}
 						selected={row.stateId === selectedStateId}
-						canMoveUp={canMoveEarlier(process, row.stateId, formStepBlock)}
-						canMoveDown={canMoveLater(process, row.stateId, formStepBlock)}
+						reorder={reorderFor(row.stateId)}
 						onSelect={highlight}
 						onEdit={openCard}
-						onMoveUp={(stateId) => moveStep(stateId, 'up')}
-						onMoveDown={(stateId) => moveStep(stateId, 'down')}
-					/>
+					>
+						<div class="form-workspace__cell">
+							{#each goesTo(row.stateId) as line, index (index)}
+								<p class="govuk-body govuk-!-margin-bottom-0">{line}</p>
+							{/each}
+						</div>
+					</StateCard>
+				{/each}
+			</div>
+		{:else}
+			<!-- The developer view lists the same steps, which move up and down in the same way as in the list. Each row
+				says what the step does technically, and a developer step says whether it has been checked. The steps a
+				developer sets up are tinted, and the others can still be opened. -->
+			<div class="form-workspace__list form-workspace__list--developer">
+				<div class="form-workspace__list-toggle">{@render viewToggle()}</div>
+
+				<div class="form-workspace__settings-row">
+					<span class="icon-tile"><ModuleIcon name="workflow_settings" /></span>
+					<div class="form-workspace__settings-text">
+						<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Workflow settings</p>
+						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{settingsSummary}</p>
+					</div>
+				</div>
+
+				<div class="form-workspace__list-headings" aria-hidden="true">
+					<span></span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">No.</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Step</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Type</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Technical detail</span>
+					<span class="govuk-body-s govuk-!-margin-bottom-0">Status</span>
+					<span></span>
+				</div>
+
+				{#each rows as row (row.stateId)}
+					{@const state = process.states[row.stateId]}
+					{@const isDeveloperStep = formDeveloperStateTypes.includes(state.state_type)}
+					<StateCard
+						stateId={row.stateId}
+						number={row.number}
+						title={row.title}
+						tagLabel={stateLabels[row.stateType]}
+						tagColour={stateTagColours[row.stateType]}
+						selected={row.stateId === selectedStateId}
+						highlighted={isDeveloperStep}
+						reorder={reorderFor(row.stateId)}
+						onSelect={highlight}
+						onEdit={openCard}
+					>
+						<p class={['govuk-body govuk-!-margin-bottom-0 form-workspace__cell', isDeveloperStep ? 'schema-value' : 'secondary-text']}>
+							{technicalDetail(state)}
+						</p>
+						<p class="govuk-body govuk-!-margin-bottom-0">
+							{#if isDeveloperStep}
+								{#if isTechReviewChecked(state)}
+									<span class="status-text-done">Checked</span>
+								{:else}
+									<span class="status-text-to-do">To check</span>
+								{/if}
+							{/if}
+						</p>
+					</StateCard>
 				{/each}
 			</div>
 		{/if}
@@ -485,6 +584,12 @@
 		background-color: #ffffff;
 	}
 
+	/* The developer view has the status of each step before Edit. The status column takes a share of the space, so the
+		status sits beside the technical detail and the space is left before Edit. */
+	.form-workspace__list--developer {
+		grid-template-columns: auto auto minmax(0, 2fr) 150px minmax(0, 2fr) minmax(100px, 1fr) auto;
+	}
+
 	.form-workspace__list-headings {
 		display: grid;
 		grid-column: 1 / -1;
@@ -492,6 +597,31 @@
 		padding: 10px 20px 10px 40px;
 		background-color: #f3f2f1;
 		border-bottom: 1px solid #b1b4b6;
+	}
+
+	/* A cell of a row that holds text of any length, which wraps inside its column rather than widening it. */
+	.form-workspace__cell {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		min-width: 0;
+	}
+
+	/* The settings of the whole workflow sit above the steps, because they apply to every step. */
+	.form-workspace__settings-row {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		gap: 15px;
+		padding: 15px 20px 15px 40px;
+		border-top: 1px solid #b1b4b6;
+		border-bottom: 1px solid #b1b4b6;
+	}
+
+	.form-workspace__settings-text {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
 	}
 
 	@media (max-width: 900px) {

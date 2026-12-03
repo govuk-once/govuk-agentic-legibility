@@ -90,9 +90,16 @@ export function withTechReviewChecked(workflow: Workflow, sentAt: string): Workf
 }
 
 /**
+ * Tells whether a developer step has been checked, which is when its notes hold the time it was checked.
+ */
+export function isTechReviewChecked(state: WorkingState): boolean {
+	return noteOf(state, techReviewCheckedKey) !== '';
+}
+
+/**
  * Counts the developer steps and how many of them a sent technical review has checked, for the owner review.
  */
 export function techReviewChecked(workflow: Workflow): { checked: number; total: number } {
 	const steps = developerSteps(workflow);
-	return { checked: steps.filter((step) => noteOf(step.state, techReviewCheckedKey) !== '').length, total: steps.length };
+	return { checked: steps.filter((step) => isTechReviewChecked(step.state)).length, total: steps.length };
 }

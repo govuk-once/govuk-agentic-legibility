@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
 
 	interface Props {
@@ -9,34 +10,24 @@
 		tagLabel: string;
 		// The colour name the GOV.UK tag modifier expects, so the tag gets the right treatment for its kind of state.
 		tagColour: string;
-		// Where the state leads, one line for each way out.
-		goesTo: string[];
 		selected: boolean;
-		canMoveUp: boolean;
-		canMoveDown: boolean;
+		// Tints the row, for a state the list is mainly about, such as an API call in the developer view.
+		highlighted?: boolean;
+		// Whether the state can move up or down, and the calls that move it.
+		reorder: {
+			canMoveUp: boolean;
+			canMoveDown: boolean;
+			onMoveUp: (stateId: string) => void;
+			onMoveDown: (stateId: string) => void;
+		};
 		onSelect: (stateId: string) => void;
-		// The edit and move actions are drawn on every row. A page that cannot do one gives no call for it, and
-		// choosing it does nothing.
-		onEdit?: (stateId: string) => void;
-		onMoveUp?: (stateId: string) => void;
-		onMoveDown?: (stateId: string) => void;
+		onEdit: (stateId: string) => void;
+		// The cells between the type and Edit, such as where the state leads or its technical detail. The list gives
+		// them, so the same row serves each view of the steps and the list says which columns it has.
+		children: Snippet;
 	}
 
-	let {
-		stateId,
-		number,
-		title,
-		tagLabel,
-		tagColour,
-		goesTo,
-		selected,
-		canMoveUp,
-		canMoveDown,
-		onSelect,
-		onEdit,
-		onMoveUp,
-		onMoveDown
-	}: Props = $props();
+	let { stateId, number, title, tagLabel, tagColour, selected, highlighted = false, reorder, onSelect, onEdit, children }: Props = $props();
 
 	// How the row is named to a screen reader, such as "step 3: Your name" or "decision: Repeat question".
 	const label = $derived(number === undefined ? `decision: ${title}` : `step ${number}: ${title}`);
@@ -44,7 +35,7 @@
 
 <!-- One row of the list of steps. Each part of the row is a column of the grid of the list it sits in, so the
 	columns line up from row to row. -->
-<div class:state-card--selected={selected} class="state-card" role="group" aria-label={label}>
+<div class={['state-card', selected && 'state-card--selected', highlighted && 'state-card--highlighted']} role="group" aria-label={label}>
 	<!-- The click target that highlights the state, here and on the graph. It lies over the whole row and is empty,
 		so the title stays a real heading, which HTML does not allow inside a button. It never opens the card, which is
 		what Edit does. The arrows and Edit sit above it. -->
@@ -53,10 +44,10 @@
 	<div class="state-card__control">
 		<StateReorderButtons
 			{label}
-			{canMoveUp}
-			{canMoveDown}
-			onMoveUp={() => onMoveUp?.(stateId)}
-			onMoveDown={() => onMoveDown?.(stateId)}
+			canMoveUp={reorder.canMoveUp}
+			canMoveDown={reorder.canMoveDown}
+			onMoveUp={() => reorder.onMoveUp(stateId)}
+			onMoveDown={() => reorder.onMoveDown(stateId)}
 		/>
 	</div>
 	<span class="govuk-body-s govuk-!-margin-bottom-0 state-card__number secondary-text" aria-hidden="true">
@@ -75,13 +66,9 @@
 	<div>
 		<strong class="govuk-tag govuk-tag--{tagColour}">{tagLabel}</strong>
 	</div>
-	<div class="state-card__goes-to">
-		{#each goesTo as line, index (index)}
-			<p class="govuk-body govuk-!-margin-bottom-0">{line}</p>
-		{/each}
-	</div>
+	{@render children()}
 	<div class="state-card__control">
-		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={() => onEdit?.(stateId)}>Edit</button>
+		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={() => onEdit(stateId)}>Edit</button>
 	</div>
 </div>
 
@@ -101,6 +88,12 @@
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
+	/* A pale yellow, so the rows stand out from the white rows and from the grey of the headings. */
+	.state-card--highlighted {
+		background-color: #fffdf2;
+	}
+
+	/* Comes after the tinted row, so a tinted row that is selected still shows it is selected. */
 	.state-card--selected {
 		background-color: #e8f1f8;
 	}
@@ -138,8 +131,7 @@
 		color: #ffffff;
 	}
 
-	.state-card__step,
-	.state-card__goes-to {
+	.state-card__step {
 		display: flex;
 		flex-direction: column;
 		gap: 5px;
