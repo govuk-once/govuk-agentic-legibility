@@ -4,6 +4,7 @@
 	import StateContext from '$lib/components/StateContext.svelte';
 	import type { ContextItem } from '$lib/components/context';
 	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
+	import { stateHeading } from '$lib/form-editor/state-labels';
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
 	import { answerFormatOf, answerFormats, formatsFor, isAnswerFormatKey, withAnswerFormat } from '$lib/modules/answer-formats';
@@ -96,7 +97,7 @@
 
 <div class="state-edit-card" role="group" aria-label="Step {number}: {title}, editing">
 	<div class="state-edit-card__header">
-		<EditCardHeader {currentState} />
+		<EditCardHeader {...stateHeading(currentState)} />
 	</div>
 
 	<form

@@ -28,6 +28,30 @@ export interface WorkflowSettingsProblem {
 	message: string;
 }
 
+// The id of each field, which is also its name in the form, so a problem can link to the field it is about.
+export const workflowSettingsFieldIds: Record<WorkflowSettingsField, string> = {
+	runTimeout: 'run-timeout',
+	runTimeoutUnit: 'run-timeout-unit',
+	callTimeout: 'call-timeout',
+	attempts: 'call-attempts',
+	pauseBetween: 'call-pause'
+};
+
+/**
+ * Reads what is typed in each field of a settings form. The unit comes from a list of the units, so it is always
+ * one of them.
+ */
+export function workflowSettingsFrom(fields: FormData): WorkflowSettings {
+	const read = (field: WorkflowSettingsField) => String(fields.get(workflowSettingsFieldIds[field]) ?? '');
+	return {
+		runTimeout: read('runTimeout'),
+		runTimeoutUnit: read('runTimeoutUnit') as TimeUnit,
+		callTimeout: read('callTimeout'),
+		attempts: read('attempts'),
+		pauseBetween: read('pauseBetween')
+	};
+}
+
 // Reads a duration as a whole number of seconds for a field, or gives an empty field when it cannot be read.
 function secondsField(duration: string | undefined): string {
 	const seconds = duration === undefined ? undefined : durationInSeconds(duration);

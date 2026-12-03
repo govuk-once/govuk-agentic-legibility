@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
+	import { stateHeading } from '$lib/form-editor/state-labels';
 	import type { WorkingState } from '$lib/schema/frontend/working-process';
 
 	interface Props {
@@ -16,7 +17,7 @@
 	where it is set up. Its values are shown in developer view. -->
 <div class="developer-state-card" role="group" aria-label="{title}, set up by a developer">
 	<div class="developer-state-card__header">
-		<EditCardHeader {currentState} />
+		<EditCardHeader {...stateHeading(currentState)} />
 		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onClose}>Close</button>
 	</div>
 

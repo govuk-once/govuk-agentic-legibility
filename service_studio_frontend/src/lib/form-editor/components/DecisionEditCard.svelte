@@ -7,6 +7,7 @@
 	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/frontend/edit-state';
 	import type { WorkingChoice, WorkingState } from '$lib/schema/frontend/working-process';
 	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
+	import { stateHeading } from '$lib/form-editor/state-labels';
 
 	interface Props {
 		// The decision as it is now. The card starts from it and only changes a copy.
@@ -56,7 +57,7 @@
 
 <div class="decision-edit-card" role="group" aria-label="Decision: {title}, editing">
 	<div class="decision-edit-card__header">
-		<EditCardHeader {currentState} />
+		<EditCardHeader {...stateHeading(currentState)} />
 	</div>
 
 	<form

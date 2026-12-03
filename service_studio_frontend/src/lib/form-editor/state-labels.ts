@@ -1,4 +1,6 @@
 import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
+import { moduleTileFor } from '$lib/modules/module-catalogue';
+import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { StepOutlineColours } from '$lib/process-graph/process-graph-types';
 import type { AnswerDefinition } from '$lib/schema/workflow/input-state';
 import type { State } from '$lib/schema/workflow/process';
@@ -53,6 +55,18 @@ export const stateIcons: Partial<Record<State['state_type'], ModuleIconName>> = 
 	output: 'output',
 	choice: 'decision'
 };
+
+/**
+ * Gives the icon and the label at the top of a state's edit card. A state added with a module shows the module's
+ * icon, so the module is recognised from the menu, and any other state shows the icon of its basic shape. The label
+ * is always the kind of state and never the module's name, because every state of a module would otherwise share
+ * one label.
+ */
+export function stateHeading(state: WorkingState): { icon?: ModuleIconName; label: string } {
+	const group = state.metadata?.group;
+	const tile = typeof group === 'string' ? moduleTileFor(group) : undefined;
+	return { icon: tile?.key ?? stateIcons[state.state_type], label: stateLabels[state.state_type] };
+}
 
 // The words a person sees for each kind of answer an input can take. The record is keyed by every kind of answer,
 // so adding a kind to the schema without a label here fails to compile.

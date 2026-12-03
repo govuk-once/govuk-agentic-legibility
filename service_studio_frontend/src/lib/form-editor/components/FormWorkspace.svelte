@@ -43,11 +43,14 @@
 	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
 	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
 	import StateEditCard from '$lib/form-editor/components/StateEditCard.svelte';
+	import WorkflowSettingsPanel from '$lib/form-editor/components/WorkflowSettingsPanel.svelte';
 
 	interface Props {
 		process: WorkingProcess;
-		// The manifest of the form, for the settings of the whole workflow that the developer view shows.
+		// The manifest of the form, for the settings of the whole workflow that the developer view shows, and the call
+		// that hands back a changed copy of it.
 		manifest: Manifest;
+		onChangeManifest: (manifest: Manifest) => void;
 		// Shows the error routes and the states that only they lead to.
 		showErrorStates: boolean;
 		// Draws the sample best practice hints on the graph.
@@ -86,6 +89,7 @@
 	let {
 		process,
 		manifest,
+		onChangeManifest,
 		showErrorStates,
 		showHints,
 		showModules,
@@ -223,15 +227,27 @@
 		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API calls time out after ${callTimeout} and are tried ${tries}.`;
 	});
 
+	// Whether the panel of the workflow settings is open on the right. It takes the place of a state's card, so
+	// choosing a state closes it and opening it closes the card.
+	let settingsOpen = $state(false);
+
 	// Highlights a state without opening its card, which is what choosing a card in the list does.
 	function highlight(code: string | null) {
+		settingsOpen = false;
 		if (code !== selection.code) selection = { code, open: false };
 	}
 
 	// Highlights a state and opens its card when it has one, which is what choosing a box on the graph, the Edit
 	// link of a card in the list, and adding a new step all do.
 	function openCard(code: string | null) {
+		settingsOpen = false;
 		selection = { code, open: code !== null && hasCard(process.states[code]) };
+	}
+
+	// Opens the panel of the workflow settings, which is what the Edit link of its row in the developer view does.
+	function openSettings() {
+		selection = { code: null, open: false };
+		settingsOpen = true;
 	}
 
 	// The state whose card is open.
@@ -396,12 +412,15 @@
 			<div class="form-workspace__list form-workspace__list--developer">
 				<div class="form-workspace__list-toggle">{@render viewToggle()}</div>
 
-				<div class="form-workspace__settings-row">
+				<div class={['form-workspace__settings-row', settingsOpen && 'form-workspace__settings-row--open']}>
 					<span class="icon-tile"><ModuleIcon name="workflow_settings" /></span>
 					<div class="form-workspace__settings-text">
 						<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Workflow settings</p>
 						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{settingsSummary}</p>
 					</div>
+					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0 form-workspace__settings-edit" onclick={openSettings}>
+						Edit<span class="govuk-visually-hidden"> workflow settings</span>
+					</button>
 				</div>
 
 				<div class="form-workspace__list-headings" aria-hidden="true">
@@ -446,8 +465,21 @@
 			</div>
 		{/if}
 
-		<!-- The card of the chosen state opens on the right, beside the graph or the list. -->
-		{#if openState && selection.code}
+		<!-- The card of the chosen state opens on the right, beside the graph or the list. The workflow settings open
+			there too, only from the developer view. -->
+		{#if settingsOpen && view === 'developer'}
+			<aside class="form-workspace__panel form-workspace__panel--wide" aria-label="Workflow settings">
+				<WorkflowSettingsPanel
+					{manifest}
+					{process}
+					onApply={(updated) => {
+						onChangeManifest(updated);
+						settingsOpen = false;
+					}}
+					onCancel={() => (settingsOpen = false)}
+				/>
+			</aside>
+		{:else if openState && selection.code}
 			{@const code = selection.code}
 			<aside class="form-workspace__panel" aria-label="Edit card">
 				{#if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
@@ -559,6 +591,13 @@
 		border-left: 1px solid #b1b4b6;
 	}
 
+	/* The developer view's panels hold rows of technical fields side by side, so they are wider than an edit card.
+		The design gives the panel 620px of a 1440px screen, so it keeps that share on a wider screen and never goes
+		narrower than 620px. */
+	.form-workspace__panel--wide {
+		flex-basis: max(620px, 43%);
+	}
+
 	/* The list takes the width the graph had, and scrolls on its own. It is a grid whose columns are the arrows, the
 		number, the step, the type, where it goes and Edit. Each row takes these columns from it, so the columns line
 		up. The type column is wider than its longest tag, which leaves a gap before where it goes, and the step column
@@ -585,9 +624,12 @@
 	}
 
 	/* The developer view has the status of each step before Edit. The status column takes a share of the space, so the
-		status sits beside the technical detail and the space is left before Edit. */
+		status sits beside the technical detail and the space is left before Edit. Its panel is wide, so on a smaller
+		screen the step and its technical detail keep a readable width and the list scrolls sideways instead of
+		squeezing them over each other. */
 	.form-workspace__list--developer {
-		grid-template-columns: auto auto minmax(0, 2fr) 150px minmax(0, 2fr) minmax(100px, 1fr) auto;
+		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 2fr) minmax(100px, 1fr) auto;
+		overflow-x: auto;
 	}
 
 	.form-workspace__list-headings {
@@ -618,10 +660,21 @@
 		border-bottom: 1px solid #b1b4b6;
 	}
 
+	/* The same blue as a selected row, while the settings are open in the panel. */
+	.form-workspace__settings-row--open {
+		background-color: #e8f1f8;
+	}
+
 	.form-workspace__settings-text {
 		display: flex;
 		flex-direction: column;
 		gap: 5px;
+	}
+
+	/* Pushed to the far right of the row, where the steps below have their Edit links. */
+	.form-workspace__settings-edit {
+		margin-left: auto;
+		align-self: flex-start;
 	}
 
 	@media (max-width: 900px) {

@@ -1,34 +1,26 @@
 <script lang="ts">
-	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
-	import { moduleTileFor } from '$lib/modules/module-catalogue';
-	import type { WorkingState } from '$lib/schema/frontend/working-process';
-	import { stateIcons, stateLabels } from '$lib/form-editor/state-labels';
+	import ModuleIcon, { type ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
 
 	/*
-		The top of an edit card: an icon in a grey square and the name of the kind of state beside it, such as Input or
-		Decision. A state added with a module shows the module's icon, so the module is recognised from the menu, and
-		any other state shows the icon of its basic shape. The label is always the kind of state and never the module's
-		name, because every state of a module would otherwise share one label. The title is not shown, because the
-		title field on the card already shows it.
+		The top of an edit card or a side panel: an icon in a grey square and a label beside it, such as Input for a
+		state or Workflow settings for the settings of the whole workflow. A state's card works out both with
+		stateHeading, so a state added with a module shows the module's icon and is always labelled with its kind.
 	*/
 	interface Props {
-		currentState: WorkingState;
+		// A kind of state with no basic shape, such as an API call, has no icon, so only its label is shown.
+		icon?: ModuleIconName;
+		label: string;
 	}
 
-	let { currentState }: Props = $props();
-
-	const group = $derived(currentState.metadata?.group);
-	const tile = $derived(typeof group === 'string' ? moduleTileFor(group) : undefined);
-	const icon = $derived(tile?.key ?? stateIcons[currentState.state_type]);
+	let { icon, label }: Props = $props();
 </script>
 
 <div class="edit-card-header">
-	<!-- A kind of state with no basic shape, such as an API call, has no icon, so only its label is shown. -->
 	{#if icon}
 		<span class="icon-tile"><ModuleIcon name={icon} /></span>
 	{/if}
 	<!-- A medium heading is 24px on a large screen, so the label stands above the 19px field labels below it. -->
-	<h2 class="govuk-heading-m govuk-!-margin-bottom-0">{stateLabels[currentState.state_type]}</h2>
+	<h2 class="govuk-heading-m govuk-!-margin-bottom-0">{label}</h2>
 </div>
 
 <style>

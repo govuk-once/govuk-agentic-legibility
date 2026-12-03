@@ -9,6 +9,7 @@
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
+	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import { formCounts } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
 	import FormWorkspace, { type EditorView } from '$lib/form-editor/components/FormWorkspace.svelte';
@@ -37,6 +38,12 @@
 	// Takes in the changed process and keeps it as the one on the graph.
 	function changeProcess(updated: WorkingProcess) {
 		workingWorkflow = { ...workingWorkflow, processes: { ...workingWorkflow.processes, [processId]: updated } };
+	}
+
+	// Takes in the changed manifest, such as new workflow settings from the developer view, so it is saved with the
+	// rest of the form.
+	function changeManifest(updated: Manifest) {
+		workingWorkflow = { ...workingWorkflow, manifest: updated };
 	}
 
 	/**
@@ -157,27 +164,30 @@
 			{/if}
 		</div>
 
-		<div class="form-editor-page__toolbar-controls">
-			<div class="govuk-checkboxes govuk-checkboxes--small">
-				<div class="govuk-checkboxes__item">
-					<input class="govuk-checkboxes__input" id="show-hints" type="checkbox" bind:checked={showHints} />
-					<label class="govuk-label govuk-checkboxes__label" for="show-hints">Show hints</label>
+		<!-- The hints and the error states are only drawn on the graph, so their checkboxes are only shown with it. -->
+		{#if view === 'graph'}
+			<div class="form-editor-page__toolbar-controls">
+				<div class="govuk-checkboxes govuk-checkboxes--small">
+					<div class="govuk-checkboxes__item">
+						<input class="govuk-checkboxes__input" id="show-hints" type="checkbox" bind:checked={showHints} />
+						<label class="govuk-label govuk-checkboxes__label" for="show-hints">Show hints</label>
+					</div>
+				</div>
+				<div class="govuk-checkboxes govuk-checkboxes--small">
+					<div class="govuk-checkboxes__item">
+						<!-- Showing or hiding the error states arranges the graph again, so boxes dragged before are put back. -->
+						<input
+							class="govuk-checkboxes__input"
+							id="show-error-states"
+							type="checkbox"
+							bind:checked={showErrorStates}
+							onchange={() => (positions = {})}
+						/>
+						<label class="govuk-label govuk-checkboxes__label" for="show-error-states">Show error states</label>
+					</div>
 				</div>
 			</div>
-			<div class="govuk-checkboxes govuk-checkboxes--small">
-				<div class="govuk-checkboxes__item">
-					<!-- Showing or hiding the error states arranges the graph again, so boxes dragged before are put back. -->
-					<input
-						class="govuk-checkboxes__input"
-						id="show-error-states"
-						type="checkbox"
-						bind:checked={showErrorStates}
-						onchange={() => (positions = {})}
-					/>
-					<label class="govuk-label govuk-checkboxes__label" for="show-error-states">Show error states</label>
-				</div>
-			</div>
-		</div>
+		{/if}
 	</div>
 
 	<!-- Shown afresh when the error states are shown or hidden, because the graph is arranged again then. Each time
@@ -186,6 +196,7 @@
 		<FormWorkspace
 			{process}
 			manifest={workingWorkflow.manifest}
+			onChangeManifest={changeManifest}
 			{showErrorStates}
 			{showHints}
 			{showModules}
