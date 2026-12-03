@@ -1,18 +1,21 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { DurableApiError, listProfiles, listWorkflows, setAutonomy, startRun } from '$lib/api/client';
+  import { DurableApiError, listProfiles, setAutonomy, startRun } from '$lib/api/client';
   import type { PreseedExample } from '$lib/agentic/preseed-examples';
   import AgentCard from '$lib/components/agentic/AgentCard.svelte';
   import AgentFactsField from '$lib/components/agentic/AgentFactsField.svelte';
+  import AgentWorkflowChooser from '$lib/components/agentic/AgentWorkflowChooser.svelte';
   import AgentRunSummaryCard from '$lib/components/agentic/AgentRunSummaryCard.svelte';
   import AgentWidePage from '$lib/components/agentic/AgentWidePage.svelte';
-  import type { AutonomyPolicy, ProfileSummary, WorkflowSummary } from '$lib/types';
+  import type { AutonomyPolicy, ProfileSummary, WorkflowSearchResult } from '$lib/types';
 
-  let workflows: WorkflowSummary[] = $state([]);
   let profiles: ProfileSummary[] = $state([]);
   let loadError: string | null = $state(null);
 
-  let selectedWorkflowId = $state('');
+  // The agent picks the workflow from the user's goal (AgentWorkflowChooser).
+  let goal = $state('');
+  let selectedWorkflow = $state<WorkflowSearchResult | null>(null);
+  let chooser: AgentWorkflowChooser | undefined = $state();
   let selectedProfileFixture = $state('');
   let autonomyLevel: AutonomyPolicy['autonomy_level'] = $state('balanced');
   let notifyCategories: string[] = $state(['identity', 'payment', 'irreversible']);
@@ -30,7 +33,7 @@
   };
   const factLines = $derived(preseed.split('\n').filter((line) => line.trim() !== '').length);
   const summaryDetails = $derived([
-    { label: 'Workflow', value: workflows.find((workflow) => workflow.id === selectedWorkflowId)?.name ?? '' },
+    { label: 'Workflow', value: selectedWorkflow ? (selectedWorkflow.name ?? selectedWorkflow.id) : 'Chosen by the agent' },
     {
       label: 'Profile bundle',
       value: profiles.find((profile) => profile.fixture === selectedProfileFixture)?.title ?? 'None'
@@ -43,18 +46,16 @@
     }
   ]);
 
-  let canStart = $derived(!!selectedWorkflowId && (!!selectedProfileFixture || !!preseed.trim()));
+  let canStart = $derived((!!selectedWorkflow || !!goal.trim()) && (!!selectedProfileFixture || !!preseed.trim()));
 
   $effect(() => {
-    Promise.all([listWorkflows(), listProfiles()])
-      .then(([workflowResult, profileResult]) => {
-        workflows = workflowResult;
+    listProfiles()
+      .then((profileResult) => {
         profiles = profileResult;
-        selectedWorkflowId ||= workflowResult[0]?.id ?? '';
         selectedProfileFixture ||= profileResult[0]?.fixture ?? '';
       })
       .catch((error: unknown) => {
-        loadError = error instanceof DurableApiError ? error.message : 'Failed to load workflows/profiles';
+        loadError = error instanceof DurableApiError ? error.message : 'Failed to load profiles';
       });
   });
 
@@ -71,7 +72,13 @@
     startError = null;
     starting = true;
     try {
-      const { workflow_id } = await startRun(selectedWorkflowId);
+      // Nobody pressed "Find workflow": let the agent choose now.
+      const workflow = selectedWorkflow ?? (await chooser?.choose()) ?? null;
+      if (!workflow) {
+        startError = 'The agent could not find a clear match for that goal. Rephrase it or pick one of the possible matches.';
+        return;
+      }
+      const { workflow_id } = await startRun(workflow.workflow_id || workflow.id);
       await setAutonomy(workflow_id, {
         policy: {
           autonomy_level: autonomyLevel,
@@ -106,14 +113,7 @@
 
   <div class="agent-page__columns">
     <AgentCard title="Facts for this run">
-      {#snippet aside()}
-        <label class="govuk-visually-hidden" for="workflow">Journey</label>
-        <select class="govuk-select agent-page__journey" id="workflow" bind:value={selectedWorkflowId}>
-          {#each workflows as workflow (workflow.id)}
-            <option value={workflow.id}>{workflow.name ?? workflow.id}</option>
-          {/each}
-        </select>
-      {/snippet}
+      <AgentWorkflowChooser bind:this={chooser} bind:goal bind:selected={selectedWorkflow} facts={preseed} />
 
       <div class="govuk-form-group">
         <label class="govuk-label govuk-label--s" for="profile">Profile bundle</label>
@@ -128,7 +128,7 @@
         </select>
       </div>
 
-      <AgentFactsField workflowId={selectedWorkflowId} bind:value={preseed} onexample={applyExample} />
+      <AgentFactsField workflowId={selectedWorkflow?.id ?? ''} bind:value={preseed} onexample={applyExample} />
     </AgentCard>
 
     <div class="agent-page__side">
@@ -174,11 +174,6 @@
 
 <style>
   /* The journey drop-down in the card header is smaller than a normal one. */
-  .agent-page__journey {
-    min-width: 0;
-    max-width: 260px;
-    height: 36px;
-  }
 
   .agent-page__full-width {
     width: 100%;

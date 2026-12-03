@@ -1,9 +1,9 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  // Shared (src/lib/api/client.ts): lists the journeys, starts a run, and saves the agent's settings and facts
-  import { DurableApiError, getWorkflowDefinition, listWorkflows, saveWebContext, setAutonomy, startRun } from '$lib/api/client';
-  // Shared (src/lib/types.ts): the journey summary and agent policy types
-  import type { AutonomyPolicy, WorkflowSummary } from '$lib/types';
+  // Shared (src/lib/api/client.ts): searches the journeys, starts a run, and saves the agent's settings and facts
+  import { DurableApiError, getWorkflowDefinition, saveWebContext, searchWorkflows, setAutonomy, startRun } from '$lib/api/client';
+  // Shared (src/lib/types.ts): the search result and agent policy types
+  import type { AutonomyPolicy, WorkflowSearchResult } from '$lib/types';
   import { checkNeeds, needsFromDefinition, type Need, type NeedCheck } from '$lib/mvi02/needs';
   import FactsPanel from '$lib/mvi02/FactsPanel.svelte';
   import Icon from '$lib/mvi02/Icon.svelte';
@@ -18,8 +18,11 @@
   type View = 'journey' | 'settings' | 'overview';
 
   let view: View = $state('journey');
-  let workflows: WorkflowSummary[] = $state([]);
+  let workflows: WorkflowSearchResult[] = $state([]);
+  let query = $state('');
+  // The workflow_id the executor starts (falls back to the slug).
   let selectedId = $state('');
+  const keyOf = (workflow: WorkflowSearchResult) => workflow.workflow_id || workflow.id;
   let loadError: string | null = $state(null);
   let startError: string | null = $state(null);
   let starting = $state(false);
@@ -40,7 +43,7 @@
   // made up from the journey's id until they do.
   const tiles = ['#E4F7FD', '#EBD9FF', '#DEE2F7', '#DCEFE5'];
 
-  function cardFor(workflow: WorkflowSummary): {
+  function cardFor(workflow: WorkflowSearchResult): {
     icon: 'home' | 'home-plus' | 'heart' | 'passport';
     minutes: number;
     label: string;
@@ -50,7 +53,14 @@
     if (id.includes('advanced')) {
       return { icon: 'home-plus', minutes: 10, label: 'Change your driving licence address advanced' };
     }
-    return { icon: 'home', minutes: 5, label: 'Change your driving licence address' };
+    if (id.includes('change_of_address')) return { icon: 'home', minutes: 5, label: 'Change your driving licence address' };
+    // Everything else (the GOV.UK Forms journeys) is labelled by the search server's description.
+    return { icon: 'home', minutes: 5, label: shorten(workflow.description || workflow.name || workflow.id) };
+  }
+
+  function shorten(text: string, max = 80): string {
+    const firstSentence = text.split(/(?<=\.)\s/)[0];
+    return firstSentence.length <= max ? firstSentence.replace(/\.$/, '') : `${firstSentence.slice(0, max - 1).trimEnd()}…`;
   }
 
   // What the chosen journey needs and how the facts stand on each, worked out on the overview.
@@ -101,18 +111,28 @@
     ['assertive', 'Assertive', 'Infers readily']
   ];
 
-  const selected = $derived(workflows.find((workflow) => workflow.id === selectedId));
+  const selected = $derived(workflows.find((workflow) => keyOf(workflow) === selectedId));
   const factCount = $derived(notes.split('\n').filter((line) => line.trim() !== '').length);
 
+  // Journeys come from the workflow search server, re-queried (debounced) as the search box changes.
+  let latest = 0;
   $effect(() => {
-    listWorkflows()
-      .then((result) => {
-        workflows = result;
-        if (!selectedId && result.length > 0) selectedId = result[0].id;
-      })
-      .catch((error: unknown) => {
-        loadError = error instanceof DurableApiError ? error.message : 'Failed to load workflows';
-      });
+    const q = query.trim();
+    const ticket = ++latest;
+    const timer = setTimeout(() => {
+      searchWorkflows(q, 6)
+        .then((result) => {
+          if (ticket !== latest) return;
+          workflows = result;
+          loadError = null;
+          if (!result.some((w) => keyOf(w) === selectedId)) selectedId = result[0] ? keyOf(result[0]) : '';
+        })
+        .catch((error: unknown) => {
+          if (ticket !== latest) return;
+          loadError = error instanceof DurableApiError ? error.message : 'Failed to search services';
+        });
+    }, q ? 250 : 0);
+    return () => clearTimeout(timer);
   });
 
   function addContext(event: SubmitEvent) {
@@ -167,16 +187,25 @@
     <div class="mvi2-screen">
       <h1 class="mvi2-title mvi2-title--home">Select your service</h1>
 
+      <input
+        class="govuk-input mvi2-search"
+        type="search"
+        autocomplete="off"
+        aria-label="Search for a service"
+        placeholder="Search for a service"
+        bind:value={query}
+      />
+
       {#if loadError}
         <p class="mvi2-error">{loadError}</p>
       {/if}
 
       <div class="mvi2-services" role="radiogroup" aria-label="Service">
-        {#each workflows as workflow, index (workflow.id)}
+        {#each workflows as workflow, index (keyOf(workflow))}
           {@const card = cardFor(workflow)}
           <ServiceCard
             name="mvi2-journey"
-            value={workflow.id}
+            value={keyOf(workflow)}
             bind:group={selectedId}
             label={card.label}
             department={describeWorkflow(workflow.id).department}
@@ -295,7 +324,7 @@
     <div class="mvi2-screen">
       <button type="button" class="mvi2-chip" onclick={() => (view = 'settings')}>Back</button>
       <div class="mvi2-stack">
-        <h1 class="mvi2-title mvi2-title--lg">{selected?.name ?? 'Your journey'}</h1>
+        <h1 class="mvi2-title mvi2-title--lg">{selected ? cardFor(selected).label : 'Your journey'}</h1>
         <p class="mvi2-sub mvi2-sub--tight">A quick look before we start.</p>
       </div>
 

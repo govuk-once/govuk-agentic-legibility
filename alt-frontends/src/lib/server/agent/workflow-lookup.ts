@@ -1,15 +1,26 @@
-import { getWorkflowDefinition, listWorkflows } from '$lib/api/client';
+import { getExecutor } from '$lib/server/executor';
+import { getWorkflowSearch } from '$lib/server/workflow-search';
 import type { WorkflowDefinition } from '$lib/graph/fsm';
 
-// Port of durable_poc/agent/tools.py:find_workflow_by_intent.
+// Best search hit for the keyword, as a full definition. Uses the workflow
+// search server (or its local stand-in) — slugs like `govuk.forms.554` carry
+// no meaning, so durable_poc's substring match over ids no longer works.
 export async function findWorkflowByIntent(domainKeyword: string): Promise<WorkflowDefinition> {
-  const workflows = await listWorkflows();
+  const [best] = await getWorkflowSearch().search(domainKeyword, 1);
+  if (best) return getExecutor().getWorkflowDefinition(best.workflow_id || best.id);
+  return findWorkflowBySubstring(domainKeyword);
+}
+
+// Port of durable_poc/agent/tools.py:find_workflow_by_intent — substring match
+// over ids/slugs/names, kept as the fallback when search finds nothing.
+async function findWorkflowBySubstring(domainKeyword: string): Promise<WorkflowDefinition> {
+  const workflows = await getExecutor().listWorkflows();
   const keyword = domainKeyword.trim().toLowerCase();
 
   for (const wf of workflows as unknown[]) {
     if (typeof wf === 'string') {
       if (wf.toLowerCase().includes(keyword)) {
-        return getWorkflowDefinition(wf);
+        return getExecutor().getWorkflowDefinition(wf);
       }
       continue;
     }
@@ -22,7 +33,7 @@ export async function findWorkflowByIntent(domainKeyword: string): Promise<Workf
 
       if (wfId.includes(keyword) || wfSlug.includes(keyword) || wfName.includes(keyword)) {
         const targetId = (w.id ?? w.slug ?? wfId) as string;
-        return getWorkflowDefinition(String(targetId));
+        return getExecutor().getWorkflowDefinition(String(targetId));
       }
     }
   }
@@ -39,5 +50,5 @@ export async function resolveWorkflowDefinition(workflowId: string): Promise<Wor
   if (!looksLikeIdentifier(workflowId)) {
     return findWorkflowByIntent(workflowId);
   }
-  return getWorkflowDefinition(workflowId);
+  return getExecutor().getWorkflowDefinition(workflowId);
 }

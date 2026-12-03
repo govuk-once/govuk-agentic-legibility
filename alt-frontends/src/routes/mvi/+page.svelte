@@ -1,13 +1,14 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  // Shared (src/lib/api/client.ts): lists the journeys, starts a run and saves the facts against it
-  import { DurableApiError, listWorkflows, saveWebContext, startRun } from '$lib/api/client';
-  // Shared (src/lib/types.ts): the journey summary type
-  import type { WorkflowSummary } from '$lib/types';
+  // Shared (src/lib/api/client.ts): searches the journeys, starts a run and saves the facts against it
+  import { DurableApiError, saveWebContext, searchWorkflows, startRun } from '$lib/api/client';
+  // Shared (src/lib/types.ts): the search result type
+  import type { WorkflowSearchResult } from '$lib/types';
   import ContextSheet from '$lib/mvi/ContextSheet.svelte';
   import PhoneShell from '$lib/mvi/PhoneShell.svelte';
 
-  let workflows: WorkflowSummary[] = $state([]);
+  let workflows: WorkflowSearchResult[] = $state([]);
+  let query = $state('');
   let selectedId = $state('');
   let loadError: string | null = $state(null);
   let startError: string | null = $state(null);
@@ -17,15 +18,28 @@
   let notes = $state('');
   let sheetOpen = $state(false);
 
+  // Journeys come from the workflow search server, re-queried (debounced) as
+  // the search box changes. `selectedId` is the workflow_id the executor starts.
+  let latest = 0;
   $effect(() => {
-    listWorkflows()
-      .then((result) => {
-        workflows = result;
-        if (!selectedId && result.length > 0) selectedId = result[0].id;
-      })
-      .catch((error: unknown) => {
-        loadError = error instanceof DurableApiError ? error.message : 'Failed to load workflows';
-      });
+    const q = query.trim();
+    const ticket = ++latest;
+    const timer = setTimeout(() => {
+      searchWorkflows(q, 8)
+        .then((result) => {
+          if (ticket !== latest) return;
+          workflows = result;
+          loadError = null;
+          if (!result.some((w) => (w.workflow_id || w.id) === selectedId)) {
+            selectedId = result[0] ? result[0].workflow_id || result[0].id : '';
+          }
+        })
+        .catch((error: unknown) => {
+          if (ticket !== latest) return;
+          loadError = error instanceof DurableApiError ? error.message : 'Failed to search workflows';
+        });
+    }, q ? 250 : 0);
+    return () => clearTimeout(timer);
   });
 
   async function start() {
@@ -54,6 +68,11 @@
   <fieldset class="govuk-fieldset">
     <legend class="govuk-fieldset__legend govuk-visually-hidden">Choose a journey</legend>
 
+    <div class="govuk-form-group govuk-!-margin-bottom-4">
+      <label class="govuk-label govuk-label--s" for="mvi-search">What do you need to do?</label>
+      <input class="govuk-input" id="mvi-search" type="search" autocomplete="off" bind:value={query} />
+    </div>
+
     {#if loadError}
       <p class="govuk-error-message">{loadError}</p>
     {/if}
@@ -62,7 +81,7 @@
     {/if}
 
     <div class="govuk-radios" data-module="govuk-radios">
-      {#each workflows as workflow, index (workflow.id)}
+      {#each workflows as workflow, index (workflow.workflow_id || workflow.id)}
         <div class="ss-panel govuk-!-margin-bottom-3">
           <div class="govuk-radios__item govuk-!-margin-bottom-0">
             <input
@@ -70,17 +89,20 @@
               id={`mvi-journey-${index}`}
               name="journey"
               type="radio"
-              value={workflow.id}
+              value={workflow.workflow_id || workflow.id}
               bind:group={selectedId}
             />
             <label class="govuk-label govuk-radios__label govuk-!-font-weight-bold" for={`mvi-journey-${index}`}>
               {workflow.name ?? workflow.id}
             </label>
+            {#if workflow.description}
+              <div class="govuk-hint govuk-radios__hint govuk-!-margin-bottom-0">{workflow.description}</div>
+            {/if}
           </div>
         </div>
       {:else}
         {#if !loadError}
-          <p class="govuk-body ss-muted">No workflows registered on the workflow server.</p>
+          <p class="govuk-body ss-muted">{query.trim() ? 'No matching journeys.' : 'No workflows registered on the workflow server.'}</p>
         {/if}
       {/each}
     </div>

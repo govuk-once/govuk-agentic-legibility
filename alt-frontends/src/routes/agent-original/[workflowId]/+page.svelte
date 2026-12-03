@@ -20,6 +20,7 @@
   import PreseedField from '$lib/components/PreseedField.svelte';
   import type { PreseedExample } from '$lib/agentic/preseed-examples';
   import type { WorkflowDefinition } from '$lib/graph/fsm';
+  import { isTerminalStatus } from '$lib/runs/status';
   import type { AutonomyPolicy, AwaitingInput, ProfileSummary, RunEvent } from '$lib/types';
 
   const workflowId = page.params.workflowId!;
@@ -227,7 +228,7 @@
       await submitRunInput(workflowId, escalation.token, value);
       escalation = null;
       await refreshCurrentState();
-      if (continueAfterAnswer && status !== 'COMPLETED') void resume();
+      if (continueAfterAnswer && !isTerminalStatus(status)) void resume();
     } catch (error) {
       resumeError = error instanceof DurableApiError ? error.message : 'Failed to submit input';
     }

@@ -35,17 +35,34 @@ export interface TranscriptEntry {
   message: string;
 }
 
+// The app's view of a run. `workflow_id` is the executor's run id — the
+// engine's `execution_id` — kept under its durable_poc name so callers didn't
+// have to change. `status` is always normalised (see $lib/runs/status).
 export interface RunStateDTO {
   workflow_id: string;
   status: string;
   awaiting: AwaitingInput | null;
   transcript: TranscriptEntry[];
+  /** Engine only: the interpreter's current process/state, if reported. */
+  current_state?: Record<string, unknown> | null;
+  /** Engine only: the workflow's return value once it has completed. */
+  result?: unknown;
 }
 
 export interface WorkflowSummary {
   id: string;
   name?: string;
   [key: string]: unknown;
+}
+
+// A hit from the workflow search server's MCP tool — see
+// src/lib/server/workflow-search. `id` is the slug, `workflow_id` the
+// Workflow Server's numeric id (as a string).
+export interface WorkflowSearchResult extends WorkflowSummary {
+  slug: string;
+  workflow_id: string;
+  version: string;
+  description: string;
 }
 
 // `GET /runs/{id}/events` (SSE) payload shapes — see agent/api/events.py:RunEvent.
@@ -96,6 +113,9 @@ export interface ProfileSummary {
 export interface ActiveWorkflowSummary {
   id: string;
   status: string;
+  /** Engine only (`GET /api/executions`). */
+  workflow_type?: string;
+  start_time?: string;
 }
 
 // `/api/web/[workflowId]/prefill` response, when a suggestion is available.

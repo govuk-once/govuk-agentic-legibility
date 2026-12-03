@@ -1,11 +1,5 @@
-import {
-  getApiBaseUrl,
-  getRunState,
-  listActiveRuns,
-  listWorkflows,
-  startRun,
-  submitRunInput
-} from '$lib/api/client';
+import { getExecutor } from '$lib/server/executor';
+import { DEFAULT_SEARCH_LIMIT, getWorkflowSearch } from '$lib/server/workflow-search';
 import type { RunStateDTO } from '$lib/types';
 import { coerceValue } from './coerce-value';
 import { findWorkflowByIntent, resolveWorkflowDefinition } from './workflow-lookup';
@@ -37,11 +31,45 @@ function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+// Workflow discovery over the workflow search server's MCP tool (or its local
+// stand-in). Shared by the base tool roster and the pre-run workflow chooser
+// (select-workflow.ts).
+export function buildSearchWorkflowsToolDef(ctx: Pick<ToolContext, 'trace'>): ToolDef {
+  return {
+    name: 'search_workflows',
+    description:
+      'Search government service workflows by what the user wants to do (e.g. "replace a lost MOT certificate", ' +
+      '"change the address on my driving licence"). Returns the best matches with their workflow_id, id, version ' +
+      'and a description; pick the one whose description fits the user\'s intent and pass its workflow_id to start_workflow.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: "A short description of the user's goal, in plain words." },
+        limit: { type: 'integer', description: `Maximum number of results (default ${DEFAULT_SEARCH_LIMIT}).` }
+      },
+      required: ['query']
+    },
+    execute: async (input: { query: string; limit?: number }) => {
+      const search = getWorkflowSearch();
+      ctx.trace('AGENT', 'Selected Tool: search_workflows', { query: input.query, limit: input.limit, via: search.kind });
+      try {
+        const results = await search.search(input.query, input.limit);
+        ctx.trace('SYSTEM', 'Workflow Search Results', results.map((r) => ({ workflow_id: r.workflow_id, id: r.id })));
+        return results;
+      } catch (e) {
+        ctx.trace('AGENT', 'Tool Error: search_workflows', errMsg(e));
+        throw e;
+      }
+    }
+  };
+}
+
 // Port of durable_poc/agent/agent.py:_build_tools's 7 shared tool closures.
 // Trace category/summary/detail text is kept verbatim from the Python source
 // so TraceSidebar.svelte renders identically regardless of which backend ran.
 export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
   return [
+    buildSearchWorkflowsToolDef(ctx),
     {
       name: 'list_available_workflows',
       description: 'Fetch all registered workflow definitions from the workflow server.',
@@ -49,7 +77,7 @@ export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
       execute: async () => {
         ctx.trace('AGENT', 'Selected Tool: list_available_workflows');
         try {
-          return await listWorkflows();
+          return await getExecutor().listWorkflows();
         } catch (e) {
           ctx.trace('AGENT', 'Tool Error: list_available_workflows', errMsg(e));
           throw e;
@@ -104,7 +132,7 @@ export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
           ctx.trace(
             'SYSTEM',
             'Fetching Workflow Definition from Server',
-            `GET ${getApiBaseUrl()}/api/v1/workflows/${workflowId}`
+            `${getExecutor().kind === 'mock' ? 'mock executor' : 'Workflow Server'}: GET /api/v1/workflows/${workflowId}`
           );
           const result = await resolveWorkflowDefinition(workflowId);
           const r = result as unknown as Record<string, unknown>;
@@ -136,9 +164,9 @@ export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
       },
       execute: async (input: { workflow_id: string | number }) => {
         try {
-          const { workflow_id: temporalWorkflowId } = await startRun(String(input.workflow_id));
+          const { workflow_id: temporalWorkflowId } = await getExecutor().startRun(String(input.workflow_id));
           ctx.trace('ENGINE', 'Started Temporal Execution', { workflow_id: temporalWorkflowId });
-          const state = await getRunState(temporalWorkflowId);
+          const state = await getExecutor().getRunState(temporalWorkflowId);
           ctx.updateSessionState(temporalWorkflowId, state);
           return { ...state, workflow_id: temporalWorkflowId };
         } catch (e) {
@@ -162,7 +190,7 @@ export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
         ctx.trace('AGENT', 'Selected Tool: get_workflow_state', { workflow_id });
         let state: RunStateDTO;
         try {
-          state = await getRunState(workflow_id);
+          state = await getExecutor().getRunState(workflow_id);
         } catch (e) {
           ctx.trace('ENGINE', 'Get Workflow State Failed', errMsg(e));
           throw e;
@@ -203,7 +231,7 @@ export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
           coerced_value: coercedValue
         });
         try {
-          const state = await submitRunInput(workflow_id, token, coercedValue);
+          const state = await getExecutor().submitRunInput(workflow_id, token, coercedValue);
           ctx.trace('ENGINE', 'Temporal Update Accepted', { token });
           ctx.updateSessionState(workflow_id, state);
           return state;
@@ -220,7 +248,7 @@ export function buildBaseToolDefs(ctx: ToolContext): ToolDef[] {
       execute: async () => {
         ctx.trace('AGENT', 'Selected Tool: list_active_workflows');
         try {
-          return await listActiveRuns();
+          return await getExecutor().listActiveRuns();
         } catch (e) {
           ctx.trace('ENGINE', 'List Active Workflows Failed', errMsg(e));
           throw e;

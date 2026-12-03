@@ -24,6 +24,7 @@
   import AgentWidePage from '$lib/components/agentic/AgentWidePage.svelte';
   // Shared (src/lib/mvi/format.ts): turns a journey id such as "dvla.change_of_address" into a readable name
   import { describeWorkflow } from '$lib/mvi/format';
+  import { isTerminalStatus, normaliseStatus, statusLabel } from '$lib/runs/status';
   // Shared (src/lib/mvi02/answers.ts): turns a submitted answer into readable text, for example an option number into its label
   import { displayValue } from '$lib/mvi02/answers';
   import type { AutonomyPolicy, AwaitingInput, RunEvent, SchemaDefinition } from '$lib/types';
@@ -248,7 +249,11 @@
   // What the run is doing, in words and as a tag colour.
   const runStatus = $derived.by((): { label: string; colour: 'blue' | 'green' | 'grey' | 'yellow' } => {
     if (escalation) return { label: 'Waiting for you', colour: 'yellow' };
-    if (status && status !== 'RUNNING') return { label: 'Complete', colour: 'green' };
+    if (status && status !== 'RUNNING') {
+      return normaliseStatus(status) === 'COMPLETED'
+        ? { label: 'Complete', colour: 'green' }
+        : { label: statusLabel(status), colour: 'grey' };
+    }
     if (resuming) return { label: 'Agent working', colour: 'blue' };
     return { label: 'Paused', colour: 'grey' };
   });
@@ -425,7 +430,7 @@
       stepStartedAt = endedAt;
       escalation = null;
       await refreshCurrentState();
-      if (continueAfterAnswer && status !== 'COMPLETED') void resume();
+      if (continueAfterAnswer && !isTerminalStatus(status)) void resume();
     } catch (error) {
       resumeError = error instanceof DurableApiError ? error.message : 'Failed to submit input';
     }
