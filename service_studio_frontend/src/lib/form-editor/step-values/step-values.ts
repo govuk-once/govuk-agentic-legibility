@@ -74,19 +74,23 @@ export interface StepValueProblem {
 // What reading a panel's fields gives: the step with its new values, or the problems that stop it being saved.
 export type StepValuesResult<State> = { ok: true; state: State } | { ok: false; problems: StepValueProblem[] };
 
-// The key in a developer step's notes that holds when the technical review that checked it was sent, so the owner
-// review can tell the step has been checked.
+// The key in a developer step's notes that holds when it was checked, so the developer view and the owner review can
+// tell the step has been checked.
 const techReviewCheckedKey = 'tech_review_checked_at';
 
 /**
- * Writes the time the technical review was sent into the notes of every developer step, as an ISO 8601 date and time.
- * A time from an earlier review is replaced, because the step has been checked again.
+ * Writes the time a developer step was checked into its notes, as an ISO 8601 date and time. A time from an earlier
+ * check is replaced, because the step has been checked again.
+ */
+export function withCheckedAt(state: WorkingState, checkedAt: string): WorkingState {
+	return withNote(state, techReviewCheckedKey, checkedAt);
+}
+
+/**
+ * Writes the time the technical review was sent into the notes of every developer step.
  */
 export function withTechReviewChecked(workflow: Workflow, sentAt: string): Workflow {
-	return developerSteps(workflow).reduce(
-		(changed, step) => withEntryState(changed, step.code, withNote(step.state, techReviewCheckedKey, sentAt)),
-		workflow
-	);
+	return developerSteps(workflow).reduce((changed, step) => withEntryState(changed, step.code, withCheckedAt(step.state, sentAt)), workflow);
 }
 
 /**

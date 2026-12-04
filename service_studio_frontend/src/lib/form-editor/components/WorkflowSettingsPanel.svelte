@@ -1,5 +1,5 @@
 <script lang="ts">
-	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
+	import DeveloperPanel from '$lib/form-editor/components/DeveloperPanel.svelte';
 	import StepValuesForm from '$lib/form-editor/components/StepValuesForm.svelte';
 	import WorkflowSettingsFields from '$lib/form-editor/components/WorkflowSettingsFields.svelte';
 	import {
@@ -41,48 +41,10 @@
 	}
 </script>
 
-<div class="workflow-settings-panel" role="group" aria-label="Workflow settings, editing">
-	<div class="workflow-settings-panel__header">
-		<EditCardHeader icon="workflow_settings" label="Workflow settings" />
-	</div>
-
-	<div class="workflow-settings-panel__body">
-		<StepValuesForm title="Workflow settings" submitLabel="Apply changes" onmark={apply} oncancel={onCancel}>
-			{#snippet children(problemFor)}
-				<div class="workflow-settings-panel__fields">
-					<WorkflowSettingsFields {saved} {process} problemFor={(field) => problemFor(workflowSettingsFieldIds[field])} />
-				</div>
-			{/snippet}
-		</StepValuesForm>
-	</div>
-</div>
-
-<style>
-	.workflow-settings-panel {
-		display: flex;
-		flex-direction: column;
-		flex: 1 1 auto;
-		min-height: 0;
-		background-color: #ffffff;
-		font-family: 'GDS Transport', arial, sans-serif;
-	}
-
-	/* The heading has no line under it, as on an edit card. There is no padding below it, because the body under it
-		starts with its own. */
-	.workflow-settings-panel__header {
-		padding: 20px 20px 0;
-	}
-
-	.workflow-settings-panel__body {
-		flex: 1 1 auto;
-		overflow-y: auto;
-		padding: 20px;
-	}
-
-	/* The buttons sit below the fields with a line above them, as on an edit card. */
-	.workflow-settings-panel__fields {
-		margin-bottom: 20px;
-		padding-bottom: 20px;
-		border-bottom: 1px solid #b1b4b6;
-	}
-</style>
+<DeveloperPanel icon="workflow_settings" label="Workflow settings" name="Workflow settings">
+	<StepValuesForm title="Workflow settings" submitLabel="Apply changes" onmark={apply} oncancel={onCancel}>
+		{#snippet children(problemFor)}
+			<WorkflowSettingsFields {saved} {process} problemFor={(field) => problemFor(workflowSettingsFieldIds[field])} />
+		{/snippet}
+	</StepValuesForm>
+</DeveloperPanel>

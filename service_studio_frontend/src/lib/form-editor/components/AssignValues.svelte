@@ -13,19 +13,21 @@
 	import TechReviewButtons from '$lib/form-editor/components/TechReviewButtons.svelte';
 
 	/*
-		The panel of an assign step on the step values page. Each variable the step sets has its own block: the kind of
+		The panel of an assign step. Each variable the step sets has its own block: the kind of
 		value, which is shown but cannot be changed, the variable's name, and the parts of its value.
 	*/
 	interface Props {
 		title: string;
 		state: WorkingAssign;
+		// The words on the button, which the developer view changes to say it applies the changes.
+		submitLabel?: string;
 		// Saves the step with its checked values and marks it as checked.
 		onchecked: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;
 	}
 
-	let { title, state, onchecked, oncancel }: Props = $props();
+	let { title, state, submitLabel, onchecked, oncancel }: Props = $props();
 
 	const lines = $derived(assignLinesOf(state));
 
@@ -48,7 +50,7 @@
 	}
 </script>
 
-<StepValuesForm {title} onmark={mark} {oncancel}>
+<StepValuesForm {title} {submitLabel} onmark={mark} {oncancel}>
 	{#snippet children(problemFor)}
 		{#each lines as line, index (index)}
 			<div class="govuk-form-group">
@@ -61,7 +63,7 @@
 				/>
 			</div>
 
-			<div class="assign-values__fields govuk-!-margin-bottom-6">
+			<div class="assign-values__fields">
 				{@render textField(assignVariableField(index), 'Variable to set', line.variable, problemFor)}
 				{#each line.parts as part, partIndex (part.name)}
 					{@render textField(assignPartField(index, partIndex), part.label, part.text, problemFor)}
@@ -96,5 +98,11 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 		gap: 20px;
+	}
+
+	/* Each variable is spaced from the next. The last has no space below, because the line above the buttons
+		follows it. */
+	.assign-values__fields:not(:last-child) {
+		margin-bottom: 30px;
 	}
 </style>

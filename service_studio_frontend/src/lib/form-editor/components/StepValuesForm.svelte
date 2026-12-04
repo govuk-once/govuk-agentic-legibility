@@ -46,7 +46,9 @@
 
 <!-- The fields of each panel use the field's name as their id. -->
 <form novalidate onsubmit={mark}>
-	{@render children(problemFor)}
+	<div class="step-values-form__fields">
+		{@render children(problemFor)}
+	</div>
 	<div class="govuk-button-group govuk-!-margin-bottom-0">
 		<button class="govuk-button" type="submit">
 			{submitLabel}<span class="govuk-visually-hidden">: {title}</span>
@@ -56,3 +58,12 @@
 		</button>
 	</div>
 </form>
+
+<style>
+	/* The buttons sit below the fields with a line above them, as on an edit card. */
+	.step-values-form__fields {
+		margin-bottom: 20px;
+		padding-bottom: 20px;
+		border-bottom: 1px solid #b1b4b6;
+	}
+</style>

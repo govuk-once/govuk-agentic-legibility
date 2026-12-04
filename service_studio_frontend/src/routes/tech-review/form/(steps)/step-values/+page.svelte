@@ -10,6 +10,7 @@
 	import { saveDraftAsItIs, saveReviewedForm } from '$lib/form-editor/review-draft';
 	import { stateLabels, stateTagColours } from '$lib/form-editor/state-labels';
 	import { developerSteps, stepValuesSummary, withEntryState } from '$lib/form-editor/step-values/step-values';
+	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import type { WorkingState } from '$lib/schema/frontend/working-process';
 	import type { PageProps } from './$types';
 
@@ -22,6 +23,9 @@
 	const isChecked = (code: string) => checkedSteps.includes(code);
 	const checked = $derived(steps.filter((step) => isChecked(step.code)).length);
 	const allChecked = $derived(checked === steps.length);
+
+	// The names the journey saves values under, so a wait set from a saved value is checked against them.
+	const saved = $derived(savedNames(data.workflow.processes[data.workflow.manifest.entry]));
 
 	// The step whose panel is open. Only one is open at a time, so the page does not grow too long.
 	let openStep = $state<string>();
@@ -111,7 +115,7 @@
 								{:else if step.state.state_type === 'assign'}
 									<AssignValues title={step.title} state={step.state} onchecked={(state) => saveChecked(step.code, state)} oncancel={() => (openStep = undefined)} />
 								{:else if step.state.state_type === 'wait'}
-									<WaitValues title={step.title} state={step.state} onchecked={(state) => saveChecked(step.code, state)} oncancel={() => (openStep = undefined)} />
+									<WaitValues title={step.title} state={step.state} {saved} onchecked={(state) => saveChecked(step.code, state)} oncancel={() => (openStep = undefined)} />
 								{/if}
 							</td>
 						</tr>

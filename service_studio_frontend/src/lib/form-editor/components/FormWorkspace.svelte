@@ -32,14 +32,18 @@
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 	import { routesOf } from '$lib/schema/frontend/routes';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
-	import { answerKindLabels, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
-	import { isTechReviewChecked, stepValuesSummary } from '$lib/form-editor/step-values/step-values';
+	import { answerKindLabels, stateHeading, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
+	import { isTechReviewChecked, stepValuesSummary, withCheckedAt } from '$lib/form-editor/step-values/step-values';
+	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import { describeDuration } from '$lib/process-graph/describe-value';
 	import { durationFrom } from '$lib/schema/workflow/durations';
 	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
+	import AssignValues from '$lib/form-editor/components/AssignValues.svelte';
+	import DeveloperPanel from '$lib/form-editor/components/DeveloperPanel.svelte';
 	import DeveloperStateCard from '$lib/form-editor/components/DeveloperStateCard.svelte';
+	import WaitValues from '$lib/form-editor/components/WaitValues.svelte';
 	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
 	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
 	import StateEditCard from '$lib/form-editor/components/StateEditCard.svelte';
@@ -324,6 +328,14 @@
 		applyChange(applyStateEdit(withRoutesForNewOptions(process, code, updated), code, updated, endsJourney));
 		selection = { code, open: false };
 	}
+
+	// The names the journey saves values under, so a wait set from a saved value is checked against them.
+	const journeyNames = $derived(savedNames(process));
+
+	// Applies the panel of a developer step and marks the step as checked, with the time the changes were applied.
+	function applyDeveloperStep(code: string, updated: WorkingState) {
+		applyEdit(code, withCheckedAt(updated, new Date().toISOString()));
+	}
 </script>
 
 {#snippet viewToggle()}
@@ -481,7 +493,10 @@
 			</aside>
 		{:else if openState && selection.code}
 			{@const code = selection.code}
-			<aside class="form-workspace__panel" aria-label="Edit card">
+			<!-- In the developer view a wait or an assign opens a wide panel where its values are changed. Anywhere else
+				it opens a card that only names it. -->
+			{@const developerPanel = view === 'developer' && (openState.state_type === 'wait' || openState.state_type === 'assign')}
+			<aside class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']} aria-label="Edit card">
 				{#if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
 					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
 					{#key code}
@@ -509,6 +524,32 @@
 							onCancel={() => (selection = { code, open: false })}
 							onRemove={() => removeState(code)}
 						/>
+					{/key}
+				{:else if developerPanel}
+					{@const title = stateTitle(openState, code)}
+					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
+					{#key code}
+						<DeveloperPanel {...stateHeading(openState)} name={title}>
+							<p class="govuk-body govuk-!-font-weight-bold">{title}</p>
+							{#if openState.state_type === 'wait'}
+								<WaitValues
+									{title}
+									state={openState}
+									saved={journeyNames}
+									submitLabel="Apply changes"
+									onchecked={(updated) => applyDeveloperStep(code, updated)}
+									oncancel={() => (selection = { code, open: false })}
+								/>
+							{:else if openState.state_type === 'assign'}
+								<AssignValues
+									{title}
+									state={openState}
+									submitLabel="Apply changes"
+									onchecked={(updated) => applyDeveloperStep(code, updated)}
+									oncancel={() => (selection = { code, open: false })}
+								/>
+							{/if}
+						</DeveloperPanel>
 					{/key}
 				{:else if !isEditableInForm(openState)}
 					<DeveloperStateCard
