@@ -5,15 +5,15 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 import { checkLoadedForm } from '$lib/form-editor/schema/form-states';
 
 /*
-	Opens and saves the draft that the owner review and the technical review work on. It is the draft open in this
-	browser tab, which the editor saved when the form was sent on. Unlike the editor, the reviews need a finished form,
-	so the form is checked against the schema when it is opened.
+	Opens and saves the draft that the owner review works on. It is the draft open in this browser tab, which the
+	editor saved when the form was sent on. Unlike the editor, the review needs a finished form, so the form is checked
+	against the schema when it is opened.
 */
 
 /**
  * Opens the draft open in this browser tab, for a review's layout to load, with its form checked against the schema.
  * A draft that cannot be opened stops the review with an error, and the review's error page says why: there was no
- * draft in the tab, or its form did not match the schema.
+ * draft ready for owner review in the tab, or its form did not match the schema.
  */
 export async function openDraftForReview(): Promise<{ draft: SavedDraft; workflow: Workflow }> {
 	const id = readOpenDraft();
@@ -22,6 +22,10 @@ export async function openDraftForReview(): Promise<{ draft: SavedDraft; workflo
 		if (opened?.reason === 'unreadable') error(422, { message: 'The saved draft could not be read' });
 		error(404, { message: 'There is no form in this browser tab' });
 	}
+	// Only Send to review leaves a draft at the owner review stage, and Send refuses a form with any problem. A draft
+	// still being edited, reached by typing the address, is treated as nothing to review, so the owner review only
+	// ever sees a form that passed every check.
+	if (opened.draft.stage !== 'Owner review') error(404, { message: 'There is no form ready for owner review in this browser tab' });
 
 	const parsed = parseWorkflow(opened.draft.workflow);
 	const form = checkLoadedForm(parsed.ok ? { ok: true, workflow: parsed.workflow } : { ok: false, reason: 'invalid', issues: parsed.issues });

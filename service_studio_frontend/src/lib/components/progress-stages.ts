@@ -1,8 +1,8 @@
 /*
 	The stages shown in the progress banner, from starting something new to signing it off and publishing it. Each page
-	shows the same six stages with a different one current, so the labels are written once here and each list only says
-	how far along the page is. The owner review comes before the technical review, so the owner can add their details
-	while a developer works on the form, and comes back to sign off once it is done.
+	shows the same five stages with a different one current, so the labels are written once here and each list only
+	says how far along the page is. The technical side of a form is set up in the developer view of the editor, so it
+	has no stage of its own.
 
 	A page can give the address of each stage, and a stage that is complete then links back to it. Only complete stages
 	link, so a person can go back to work already done but cannot skip ahead past a check. Each kind of page gives its
@@ -19,7 +19,7 @@ export interface Stage {
 	href?: string;
 }
 
-const stageLabels = ['Start', 'Create', 'Edit', 'Owner review', 'Tech review', 'Sign off'] as const;
+const stageLabels = ['Start', 'Create', 'Edit', 'Owner review', 'Sign off'] as const;
 
 export type StageLabel = (typeof stageLabels)[number];
 
@@ -27,7 +27,7 @@ export type StageLabel = (typeof stageLabels)[number];
 export type StageLinks = Partial<Record<StageLabel, string>>;
 
 /**
- * Builds the six stages with the stage of the given label current, the ones before it complete and the rest
+ * Builds the stages with the stage of the given label current, the ones before it complete and the rest
  * upcoming. A complete stage with an address in the links given links back to it.
  */
 export function stagesAt(current: StageLabel, links: StageLinks = {}): Stage[] {

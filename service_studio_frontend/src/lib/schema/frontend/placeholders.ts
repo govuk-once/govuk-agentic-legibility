@@ -42,7 +42,7 @@ export function isUnconnectedApiCall(call: Pick<ApiCallState, 'service'>): boole
 
 /**
  * The value given to a body field that a connected endpoint expects but the call did not have yet. It reads a variable
- * that nothing sets, so the call stays valid, and it can be recognised, so the step values stage can say which fields
+ * that nothing sets, so the call stays valid, and it can be recognised, so the developer view can say which fields
  * still need a value.
  */
 export const placeholderBodyValue = { $: 'value_to_be_confirmed' } as const;

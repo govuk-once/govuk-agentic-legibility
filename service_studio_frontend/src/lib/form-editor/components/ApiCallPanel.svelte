@@ -2,7 +2,8 @@
 	import type { WorkingApiCall, WorkingState } from '$lib/schema/frontend/working-process';
 	import { isUnconnectedApiCall } from '$lib/schema/frontend/placeholders';
 	import { usesEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';
-	import { placeholderEndpoints } from '$lib/form-editor/placeholder-endpoints';	import ApiCallValues from '$lib/form-editor/components/ApiCallValues.svelte';
+	import { placeholderEndpoints } from '$lib/form-editor/placeholder-endpoints';
+	import ApiCallValues from '$lib/form-editor/components/ApiCallValues.svelte';
 	import EndpointList from '$lib/form-editor/components/EndpointList.svelte';
 
 	/*
@@ -11,7 +12,6 @@
 		department filter can be used but do not change the list yet. They work once the real Flex list is connected.
 	*/
 	interface Props {
-		code: string;
 		title: string;
 		call: WorkingApiCall;
 		// The names the journey saves values under, which the names read by the body are checked against.
@@ -19,12 +19,12 @@
 		// Connects the call to the endpoint selected in the list straight away, before its values are applied.
 		onSelectEndpoint: (endpoint: FlexEndpoint) => void;
 		// Saves the step with its new values.
-		onchecked: (state: WorkingState) => void;
+		onapply: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;
 	}
 
-	let { code, title, call, saved, onSelectEndpoint, onchecked, oncancel }: Props = $props();
+	let { title, call, saved, onSelectEndpoint, onapply, oncancel }: Props = $props();
 
 	// Whether a connected call is showing the list because "Find a different endpoint" was chosen. The panel is made
 	// afresh for each step, so this never carries over to another call.
@@ -71,14 +71,5 @@
 		</button>
 	</p>
 {:else}
-	<ApiCallValues
-		{code}
-		{title}
-		state={call}
-		{saved}
-		submitLabel="Apply changes"
-		onChooseEndpoint={() => (findingEndpoint = true)}
-		{onchecked}
-		{oncancel}
-	/>
+	<ApiCallValues {title} state={call} {saved} onChooseEndpoint={() => (findingEndpoint = true)} {onapply} {oncancel} />
 {/if}

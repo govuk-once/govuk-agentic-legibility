@@ -13,7 +13,7 @@
 	/*
 		The fields of the settings of the whole workflow: the time limit and tries every API call uses unless it sets
 		its own, and how long one run may last. The form around them reads them with workflowSettingsFrom and checks
-		them with workflowSettingsProblems, so the developer view and the technical review read them the same way.
+		them with workflowSettingsProblems.
 	*/
 	interface Props {
 		// The settings the form already holds, which fill the fields.

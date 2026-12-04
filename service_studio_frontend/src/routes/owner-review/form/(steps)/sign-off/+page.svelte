@@ -7,7 +7,6 @@
 	import { deleteDraft } from '$lib/drafts/draft-store';
 	import { saveDraftAsItIs } from '$lib/form-editor/review-draft';
 	import { ownerReviewSteps } from '$lib/form-editor/review-steps';
-	import { isTechReviewFinished } from '$lib/form-editor/tech-review-summary';
 	import { ownerDetailsOf, ownerDetailsProblems } from '$lib/schema/frontend/owner-details';
 	import type { PageProps } from './$types';
 
@@ -21,7 +20,6 @@
 	// problems are shown.
 	const checklist = $derived([
 		{ label: 'Owner details added', done: hasOwner },
-		{ label: 'Technical review complete', done: isTechReviewFinished(data.workflow) },
 		{ label: 'Validation checks cleared', done: !ownerReviewProgress.showExampleProblems },
 		{ label: 'I have read the citizen journey', done: data.draft.reviewProgress.journeyRead }
 	]);

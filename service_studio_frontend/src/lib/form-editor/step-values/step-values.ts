@@ -1,36 +1,9 @@
-import { processToGraph, stateTitle } from '$lib/process-graph/process-to-graph';
-import { replaceState } from '$lib/schema/frontend/edit-state';
 import type { WorkingState } from '$lib/schema/frontend/working-process';
-import type { Workflow } from '$lib/schema/workflow/workflow';
-import { formDeveloperStateTypes } from '$lib/form-editor/schema/form-states';
 
 /*
-	The developer steps of a form, as the step values stage of the technical review lists them. Each one is opened in
-	turn, its values are checked and changed if needed, and it is marked as checked.
+	What the developer view shows and reads for each developer step: a one line summary of its values for the list,
+	and the shape of the problems its panel can find when the changes are applied.
 */
-
-/**
- * One developer step as the list shows it, with the state itself so its panel can fill in its fields.
- */
-export interface DeveloperStep {
-	code: string;
-	title: string;
-	state: WorkingState;
-}
-
-/**
- * Lists the developer steps of the form's main process in journey order, the same order the graph draws them in, so
- * the list reads from the start of the journey to the end.
- */
-export function developerSteps(workflow: Workflow): DeveloperStep[] {
-	const process = workflow.processes[workflow.manifest.entry];
-	return processToGraph(process).nodes.flatMap((node): DeveloperStep[] => {
-		if (node.type !== 'step') return [];
-		const state = process.states[node.data.stateId];
-		if (!state || !formDeveloperStateTypes.includes(state.state_type)) return [];
-		return [{ code: node.data.stateId, title: stateTitle(state, node.data.stateId), state }];
-	});
-}
 
 /**
  * Writes the main values of a developer step on one line, so the list shows what each step does without opening
@@ -52,18 +25,7 @@ export function stepValuesSummary(state: WorkingState): string {
 }
 
 /**
- * Puts one changed state back into the form's main process. Every other state, and every other process, is kept as
- * it was.
- */
-export function withEntryState(workflow: Workflow, code: string, state: WorkingState): Workflow {
-	const processId = workflow.manifest.entry;
-	// A step changed at the technical review keeps its next, so the process still matches the saved shape.
-	const process = replaceState(workflow.processes[processId], code, state) as Workflow['processes'][string];
-	return { ...workflow, processes: { ...workflow.processes, [processId]: process } };
-}
-
-/**
- * Something that must be put right before a step can be marked as checked. The field is the id of the input it is
+ * Something that must be put right before a step's changes can be applied. The field is the id of the input it is
  * about, so the error summary can link to it.
  */
 export interface StepValueProblem {

@@ -6,7 +6,7 @@ import type { WorkingApiCall } from '$lib/schema/frontend/working-process';
 import type { StepValueProblem, StepValuesResult } from '$lib/form-editor/step-values/step-values';
 
 /*
-	The values of an API call step that are checked at the technical review: where it sends the request, what it
+	The values of an API call step that are checked in the developer view: where it sends the request, what it
 	sends, and where it saves the reply. The body is typed as JSON, as it is written in the schema.
 */
 

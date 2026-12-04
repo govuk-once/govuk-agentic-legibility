@@ -566,27 +566,24 @@
 									{title}
 									state={openState}
 									saved={journeyNames}
-									submitLabel="Apply changes"
-									onchecked={(updated) => applyEdit(code, updated)}
+									onapply={(updated) => applyEdit(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>
 							{:else if openState.state_type === 'assign'}
 								<AssignValues
 									{title}
 									state={openState}
-									submitLabel="Apply changes"
-									onchecked={(updated) => applyEdit(code, updated)}
+									onapply={(updated) => applyEdit(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>
 							{:else if openState.state_type === 'api_call'}
 								{@const call = openState}
 								<ApiCallPanel
-									{code}
 									{title}
 									{call}
 									saved={journeyNames}
 									onSelectEndpoint={(endpoint) => selectEndpoint(code, call, endpoint)}
-									onchecked={(updated) => applyEdit(code, updated)}
+									onapply={(updated) => applyEdit(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>
 							{/if}

@@ -14,8 +14,7 @@
 	// The first page of each stage, so a draft opens where it was left.
 	const stagePages = {
 		Edit: '/edit-form/draft',
-		'Owner review': '/owner-review/form',
-		'Tech review': '/tech-review/form'
+		'Owner review': '/owner-review/form'
 	} as const satisfies Record<DraftStage, string>;
 
 	/**

@@ -7,6 +7,5 @@ import type { StageLinks } from '$lib/components/progress-stages';
 export const formStageLinks: StageLinks = {
 	Start: resolve('/onboard'),
 	Edit: resolve('/edit-form/draft'),
-	'Owner review': resolve('/owner-review/form'),
-	'Tech review': resolve('/tech-review/form')
+	'Owner review': resolve('/owner-review/form')
 };

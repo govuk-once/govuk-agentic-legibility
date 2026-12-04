@@ -9,7 +9,7 @@
 	import { saveDraftAsItIs, saveReviewedForm } from '$lib/form-editor/review-draft';
 	import { ownerReviewSteps } from '$lib/form-editor/review-steps';
 	import { stateLabels } from '$lib/form-editor/state-labels';
-	import { describeWorkflowSettings, isTechReviewFinished } from '$lib/form-editor/tech-review-summary';
+	import { describeRunTimeout } from '$lib/form-editor/workflow-settings-summary';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -17,9 +17,7 @@
 	const process = $derived(data.workflow.processes[data.workflow.manifest.entry]);
 	const steps = $derived(journeySteps(process));
 	const connections = $derived(flexConnections(process));
-	const settings = $derived(describeWorkflowSettings(data.workflow.manifest));
-	// Whether the technical side of the form is finished, so the owner can sign off.
-	const techReviewFinished = $derived(isTechReviewFinished(data.workflow));
+	const runTimeout = $derived(describeRunTimeout(data.workflow.manifest));
 
 	// The problems found by the checks. Until the tech review is built there are no real checks, so this is empty
 	// unless the example problems are switched on.
@@ -27,9 +25,10 @@
 	const problemsByState = $derived(new Map(problems.map((problem) => [problem.stateId, problem.result])));
 	const summary = $derived(problemCount(problems));
 
-	// Sign off waits for the tech review to finish and for every error to be fixed. The example problems stop sign off
-	// too, so the design with problems can still be seen.
-	const canSignOff = $derived(techReviewFinished && problems.length === 0);
+	// Sign off waits for every problem to be fixed. The example problems stop sign off too, so the design with problems
+	// can still be seen. The technical side is always finished here, because the owner review only opens a form that
+	// Send to review let through.
+	const canSignOff = $derived(problems.length === 0);
 
 	// When the checks last ran. They are not real yet, so this is when the page was opened.
 	const checkedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -60,18 +59,9 @@
 	hint="Check the technical review, clear any validation problems and look through the journey."
 >
 	{#snippet status()}
-		<!-- A problem shows in red. A technical review still to come is expected at this point, so it is not shown as one. -->
-		<p
-			class={[
-				'govuk-body govuk-!-font-weight-bold review__status',
-				{
-					'status-text-done': canSignOff,
-					'status-text-problem': !canSignOff && problems.length > 0,
-					'status-text-to-do': !canSignOff && problems.length === 0
-				}
-			]}
-		>
-			{canSignOff ? 'All checks clear' : summary || 'Technical review not finished'}
+		<!-- A problem shows in red. -->
+		<p class={['govuk-body govuk-!-font-weight-bold review__status', canSignOff ? 'status-text-done' : 'status-text-problem']}>
+			{canSignOff ? 'All checks clear' : summary}
 		</p>
 
 		<!-- A switch for seeing the design with problems, until the tech review gives the real checks. -->
@@ -93,39 +83,23 @@
 	{/snippet}
 
 	<section aria-labelledby="technical-review">
-		<div class="review__section-heading" class:review__fact-columns={techReviewFinished}>
+		<div class="review__section-heading review__fact-columns">
 			<h2 class="govuk-heading-m govuk-!-margin-bottom-0" id="technical-review">Technical review</h2>
-			<span class="review__status {techReviewFinished ? 'status-text-done' : 'status-text-to-do'}">
-				{techReviewFinished ? 'Complete' : 'Not finished'}
-			</span>
-			{#if techReviewFinished}
-				<a class="govuk-link review__heading-link" href={resolve('/tech-review/form')}>View technical review</a>
-			{/if}
+			<span class="review__status status-text-done">Complete</span>
 		</div>
 
-		{#if techReviewFinished}
-			<dl class="review__facts review__fact-columns">
-				<div>
-					<dt class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Workflow settings</dt>
-					<dd class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Set, run timeout {settings.runTimeout}</dd>
-				</div>
-				<div>
-					<dt class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Flex connections</dt>
-					<dd class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
-						{connections.connected} of {connections.total} connected
-					</dd>
-				</div>
-			</dl>
-		{:else}
-			<div class="review__panel review__panel--unfinished">
-				<div>
-					<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">The technical review is next</p>
-					<p class="govuk-body govuk-!-margin-bottom-0">
-						A developer sets up the technical side of the form. Come back here to sign off once they have finished.
-					</p>
-				</div>
+		<dl class="review__facts review__fact-columns">
+			<div>
+				<dt class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Workflow settings</dt>
+				<dd class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Set, run timeout {runTimeout}</dd>
 			</div>
-		{/if}
+			<div>
+				<dt class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Flex connections</dt>
+				<dd class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
+					{connections.connected} of {connections.total} connected
+				</dd>
+			</div>
+		</dl>
 	</section>
 
 	<hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
@@ -224,15 +198,10 @@
 	{#snippet actions()}
 		<a class="govuk-link" href={resolve('/owner-review/form')}>Back</a>
 		<SaveDraftButton onSave={() => saveDraftAsItIs(data.draft, 'Owner review')} />
-		<!-- Before the technical review the owner goes on to it, and after it they go on to sign off. -->
-		{#if !techReviewFinished}
-			<a class="govuk-button govuk-!-margin-bottom-0" href={resolve('/tech-review/form')}>Continue to technical review</a>
-		{:else}
-			<button class="govuk-button govuk-!-margin-bottom-0" type="button" disabled={!canSignOff} onclick={continueToSignOff}>
-				Continue to sign off
-			</button>
-		{/if}
-		{#if techReviewFinished && !canSignOff}
+		<button class="govuk-button govuk-!-margin-bottom-0" type="button" disabled={!canSignOff} onclick={continueToSignOff}>
+			Continue to sign off
+		</button>
+		{#if !canSignOff}
 			<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">Fix the problems to continue</p>
 		{/if}
 	{/snippet}
@@ -290,11 +259,6 @@
 		gap: 20px;
 		padding: 20px 25px;
 		border-left: 5px solid;
-	}
-
-	.review__panel--unfinished {
-		background-color: #fff7bf;
-		border-left-color: #ffdd00;
 	}
 
 	.review__panel--clear {

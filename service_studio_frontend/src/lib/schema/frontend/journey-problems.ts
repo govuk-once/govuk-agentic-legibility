@@ -1,5 +1,4 @@
 import { placeholderMessage, placeholderQuestion } from	'$lib/schema/frontend/placeholders';
-import type { DeveloperProblemKind } from '$lib/form-editor/developer-checks';
 
 /*
 	The words for each sort of problem a journey that is being edited can have. They are kept together here so they
@@ -14,8 +13,11 @@ import type { DeveloperProblemKind } from '$lib/form-editor/developer-checks';
 	   count. Words that count nothing leave it unused.
 */
 
-// The developer steps of a form have problems of their own, whose words are kept with their checks in
-// developer-checks.ts.
+// The developer steps of a form have problems of their own. They are named here so every sort of problem is listed in
+// one place, but their words are kept with their checks in the form editor's developer-checks.ts, because this shared
+// folder must not import from an editor.
+export type DeveloperProblemKind = 'not_connected' | 'body_name_not_saved' | 'wait_name_not_saved';
+
 export type JourneyProblemKind =
 	| 'no_start'
 	| 'no_next'

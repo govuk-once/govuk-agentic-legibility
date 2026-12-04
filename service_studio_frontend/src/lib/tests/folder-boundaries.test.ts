@@ -21,7 +21,6 @@ const areaPrefixes: [string, Area][] = [
 	['src/routes/edit-form/', 'form'],
 	['src/lib/server/onboard-form/', 'form'],
 	['src/routes/onboard/form/', 'form'],
-	['src/routes/tech-review/form/', 'form'],
 	['src/routes/owner-review/form/', 'form']
 ];
 

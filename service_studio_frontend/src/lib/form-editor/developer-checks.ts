@@ -1,4 +1,5 @@
-import { isPlaceholderBodyValue, isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
+import { isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
+import { isConnectedToFlex } from '$lib/form-editor/flex-connections';
 import { isSavedName, savedNames } from '$lib/schema/frontend/saved-names';
 import type { WorkingApiCall, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 import type { JourneyProblem } from '$lib/schema/workflow/validate';
@@ -17,15 +18,13 @@ import { bodyNamesNotSaved } from '$lib/form-editor/step-values/api-call-values'
 	   an error for the same reason.
 */
 
-export type DeveloperProblemKind = 'not_connected' | 'body_name_not_saved' | 'wait_name_not_saved';
-
 /**
  * Finds the warning for an API call that is not connected to Flex yet, or nothing when it is. The fix names what is
  * left to do, because a call can have an endpoint and still have body fields waiting for a value.
  */
 function notConnectedWarning(code: string, call: WorkingApiCall): JourneyProblem | undefined {
+	if (isConnectedToFlex(call)) return undefined;
 	const unconnected = isUnconnectedApiCall(call);
-	if (!unconnected && !Object.values(call.body ?? {}).some(isPlaceholderBodyValue)) return undefined;
 	return {
 		path: unconnected ? `states.${code}.service` : `states.${code}.body`,
 		state: code,

@@ -14,7 +14,7 @@ import type { WorkingWorkflow } from '$lib/schema/frontend/working-process';
 */
 
 // The stages a draft can be left at, named as they are in the progress banner, so a draft opens where it was left.
-const draftStages = ['Edit', 'Owner review', 'Tech review'] as const;
+const draftStages = ['Edit', 'Owner review'] as const;
 
 export type DraftStage = (typeof draftStages)[number];
 
@@ -32,14 +32,12 @@ export interface DraftSummary {
 // How far the reviews have got. It is kept beside the form and not inside it, because it is about the reviews and
 // not about the form, so a person can stop part way through a review and carry on later.
 export interface ReviewProgress {
-	// The developer steps marked as checked on the technical review's step values page.
-	checkedSteps: string[];
 	// Whether the owner has read the citizen journey, which they confirm by going on from the owner review to sign off.
 	journeyRead: boolean;
 }
 
 // The progress of a draft that has not been reviewed yet.
-export const noReviewProgress: ReviewProgress = { checkedSteps: [], journeyRead: false };
+export const noReviewProgress: ReviewProgress = { journeyRead: false };
 
 // A whole saved draft: the form as the editor holds it, where its boxes were dragged to on the graph, and how far its
 // reviews have got.
@@ -73,7 +71,7 @@ const storedDraftSchema = z.object({
 		.refine((workflow) => workflow.manifest.entry in workflow.processes, 'The entry process is not in the draft'),
 	positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() })),
 	// A draft saved before review progress was kept has none, and is read as not reviewed yet.
-	reviewProgress: z.object({ checkedSteps: z.array(z.string()), journeyRead: z.boolean() }).default(() => ({ checkedSteps: [], journeyRead: false }))
+	reviewProgress: z.object({ journeyRead: z.boolean() }).default(() => ({ journeyRead: false }))
 });
 
 /**

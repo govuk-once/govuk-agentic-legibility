@@ -10,19 +10,16 @@
 	interface Props {
 		// What the panel is about, read out with the buttons so a screen reader hears what they act on.
 		title: string;
-		// The words on the button. The step values page marks a step as checked, and the developer view applies the
-		// changes, so each says what it does.
-		submitLabel?: string;
 		// Reads the fields when the button is pressed. It saves the step and gives no problems, or gives the problems
 		// that stop it being saved.
-		onmark: (fields: FormData) => StepValueProblem[];
+		onapply: (fields: FormData) => StepValueProblem[];
 		// Closes the panel without saving anything typed in it.
 		oncancel: () => void;
 		// The step's fields, given a way to find the problem with each field so it can be shown beside it.
 		children: Snippet<[(field: string) => string | undefined]>;
 	}
 
-	let { title, submitLabel = 'Mark as checked', onmark, oncancel, children }: Props = $props();
+	let { title, onapply, oncancel, children }: Props = $props();
 
 	// The problems found when the button was last pressed, shown only after that.
 	let problems = $state<StepValueProblem[]>([]);
@@ -34,9 +31,9 @@
 	 * at its top as well, which would repeat the same words just above them, so focus moves to the first field with a
 	 * problem instead, where a screen reader reads out its error.
 	 */
-	async function mark(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+	async function apply(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
-		problems = onmark(new FormData(event.currentTarget));
+		problems = onapply(new FormData(event.currentTarget));
 		if (problems.length === 0) return;
 		// The error messages are only drawn once the problems are shown, so focus waits for that.
 		await tick();
@@ -45,13 +42,13 @@
 </script>
 
 <!-- The fields of each panel use the field's name as their id. -->
-<form novalidate onsubmit={mark}>
+<form novalidate onsubmit={apply}>
 	<div class="step-values-form__fields">
 		{@render children(problemFor)}
 	</div>
 	<div class="govuk-button-group govuk-!-margin-bottom-0">
 		<button class="govuk-button" type="submit">
-			{submitLabel}<span class="govuk-visually-hidden">: {title}</span>
+			Apply changes<span class="govuk-visually-hidden">: {title}</span>
 		</button>
 		<button class="govuk-link" type="button" onclick={oncancel}>
 			Cancel<span class="govuk-visually-hidden">: {title}</span>

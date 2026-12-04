@@ -13,7 +13,7 @@
 		<h1 class="govuk-heading-xl">Nothing to review yet</h1>
 		<p class="govuk-body">
 			There is no form in this browser tab. <a class="govuk-link" href={resolve('/edit-form')}>Open a form</a>, edit it and
-			send it to tech review to review it here.
+			send it to review to review it here.
 		</p>
 	{/snippet}
 </DraftProblemPage>

@@ -18,15 +18,13 @@
 		state: WorkingWait;
 		// The names the journey saves values under, so a wait set from a saved value is checked against them.
 		saved: Set<string>;
-		// The words on the button, which the developer view changes to say it applies the changes.
-		submitLabel?: string;
 		// Saves the step with its new duration.
-		onchecked: (state: WorkingState) => void;
+		onapply: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;
 	}
 
-	let { title, state, saved, submitLabel, onchecked, oncancel }: Props = $props();
+	let { title, state, saved, onapply, oncancel }: Props = $props();
 
 	// The duration as it is typed, so the line beside it can say in words how long that is.
 	let duration = $derived(waitDurationText(state));
@@ -35,15 +33,15 @@
 	 * Reads the typed duration into the wait and saves it when it is a duration or the name of a value the journey
 	 * saves.
 	 */
-	function mark(fields: FormData) {
+	function apply(fields: FormData) {
 		const result = waitWithDuration(state, String(fields.get('duration') ?? ''), saved);
 		if (!result.ok) return result.problems;
-		onchecked(result.state);
+		onapply(result.state);
 		return [];
 	}
 </script>
 
-<StepValuesForm {title} {submitLabel} onmark={mark} {oncancel}>
+<StepValuesForm {title} onapply={apply} {oncancel}>
 	{#snippet children(problemFor)}
 		{@const problem = problemFor(waitDurationField)}
 		{@const inWords = typedDurationInWords(duration)}

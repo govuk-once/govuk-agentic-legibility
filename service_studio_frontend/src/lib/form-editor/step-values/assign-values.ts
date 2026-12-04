@@ -5,26 +5,15 @@ import type { StepValueProblem, StepValuesResult } from '$lib/form-editor/step-v
 
 /*
 	The values of an assign step. An assign sets one or more variables, and each is given a value of one kind: a fixed
-	value, a copy of another variable, or one of the operations the schema offers. At the technical review the kind of
-	each value is shown but cannot be changed, because a decision that reads the variable, or an input that saves
-	into it, cannot be changed anywhere in Service Studio, so a new kind could break the journey with no way to put it
-	right. Only the parts of the value can be changed.
+	value, a copy of another variable, or one of the operations the schema offers. The parts of a value can be changed
+	in the developer view, and the op of an operation is one of those parts. The kind of value must stay the same,
+	because a decision that reads the variable, or an input that saves into it, cannot be changed anywhere in Service
+	Studio, so a new kind could break the journey with no way to put it right. An op can still be changed to another
+	that takes the same parts, such as date_add to date_subtract.
 */
 
 // The kinds of value an assign can set. Two pairs of operations are one kind each, because they take the same parts.
-export type AssignKind = 'literal' | 'copy' | 'add' | 'date_offset' | 'now_plus' | 'append' | 'date_compare';
-
-// The words a person sees for each kind of value. The record is keyed by every kind, so adding a kind without a label
-// fails to compile.
-export const assignKindLabels: Record<AssignKind, string> = {
-	literal: 'Fixed value',
-	copy: 'Copy',
-	add: 'Add',
-	date_offset: 'Date add or subtract',
-	now_plus: 'Now plus',
-	append: 'Append',
-	date_compare: 'Date before or date difference'
-};
+type AssignKind = 'literal' | 'copy' | 'add' | 'date_offset' | 'now_plus' | 'append' | 'date_compare';
 
 /**
  * Tells which kind of value an expression is. A reference is a copy, an operation is named by its op, and anything
@@ -51,18 +40,25 @@ function assignKindOf(expression: Expression): AssignKind {
 // its schema name.
 const partLabels: Record<string, string> = {
 	$: 'Copy from',
+	op: 'Operation',
 	path: 'Path',
 	value: 'Value',
 	value_path: 'Value from'
 };
 
+// The schema's key for the op of an operation. Its field shows the key in grey beside the label, because the word
+// Operation alone does not tell a developer which key of the schema they are typing into.
+const operationKey = 'op';
+
 /**
- * One part of a value as its panel shows it: the schema's name for the part, the words for it and its typed text.
+ * One part of a value as its panel shows it: the schema's name for the part, the words for it, its typed text, and
+ * the schema key to show in grey beside the words when there is one.
  */
 export interface AssignPart {
 	name: string;
 	label: string;
 	text: string;
+	key?: string;
 }
 
 /**
@@ -70,7 +66,6 @@ export interface AssignPart {
  */
 export interface AssignLine {
 	variable: string;
-	kind: AssignKind;
 	parts: AssignPart[];
 }
 
@@ -79,30 +74,27 @@ const wholeValue = 'value';
 
 /**
  * Splits a value into the parts that are typed in its panel. A fixed value is typed whole, as JSON. A copy is typed
- * as the variable it copies. An operation has one part for each key except op, which is its kind and is kept as it
- * is, with text written as it is and anything else written as JSON.
+ * as the variable it copies. An operation has one part for each key, its op included, in the order they are
+ * written, with text written as it is and anything else written as JSON.
  */
 function partsOf(expression: Expression): AssignPart[] {
-	const part = (name: string, text: string) => ({ name, label: partLabels[name] ?? name, text });
+	const part = (name: string, text: string) => ({
+		name,
+		label: partLabels[name] ?? name,
+		text,
+		...(name === operationKey && { key: operationKey })
+	});
 	if (assignKindOf(expression) === 'literal') return [part(wholeValue, JSON.stringify(expression))];
-	return editableEntries(expression).map(([name, value]) => part(name, typeof value === 'string' ? value : JSON.stringify(value)));
-}
-
-// The keys of a copy or an operation that are typed in its panel, in the order they are written. The op key names
-// the kind of value, which is not changed here, so it is left out.
-function editableEntries(expression: Expression): [string, unknown][] {
-	return Object.entries(expression as Record<string, unknown>).filter(([name]) => name !== 'op');
+	return Object.entries(expression as Record<string, unknown>).map(([name, value]) =>
+		part(name, typeof value === 'string' ? value : JSON.stringify(value))
+	);
 }
 
 /**
- * Lists the variables an assign sets, each with the kind of value and its parts.
+ * Lists the variables an assign sets, each with the parts of its value.
  */
 export function assignLinesOf(state: WorkingAssign): AssignLine[] {
-	return Object.entries(state.set).map(([variable, expression]) => ({
-		variable,
-		kind: assignKindOf(expression),
-		parts: partsOf(expression)
-	}));
+	return Object.entries(state.set).map(([variable, expression]) => ({ variable, parts: partsOf(expression) }));
 }
 
 // The id of each field of an assign's panel, which a problem names so the error summary can link to it.
@@ -151,8 +143,9 @@ export function assignWithLines(
 			return;
 		}
 
-		// Any other kind is rebuilt part by part from the value it had before, and must still be the same kind.
-		const read = editableEntries(old).map(([name, value], part) => [name, readPart(line.parts[part].trim(), value)] as const);
+		// Any other kind is rebuilt part by part from the value it had before, and must still be the same kind, so a new op
+		// is only taken when it uses the same parts.
+		const read = Object.entries(old as Record<string, unknown>).map(([name, value], part) => [name, readPart(line.parts[part].trim(), value)] as const);
 		const check = (parts: (readonly [string, unknown])[]) => {
 			const checked = expressionSchema.safeParse({ ...(old as Record<string, unknown>), ...Object.fromEntries(parts) });
 			return checked.success && assignKindOf(checked.data) === assignKindOf(old) ? checked.data : undefined;

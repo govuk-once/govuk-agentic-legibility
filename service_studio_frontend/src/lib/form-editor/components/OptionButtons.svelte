@@ -1,10 +1,9 @@
 <script lang="ts">
 	/*
-		A row of joined buttons for picking one value, such as the method of an API call. Each button is a radio input
-		with its label drawn as the button, so it is read out and used with the keyboard as a set of radios. An option
-		that cannot be picked is greyed out.
+		A row of joined buttons for picking one value, such as the method of an API call. Each button is a radio input with its label drawn as the button, so it is read out and used with the
+		keyboard as a set of radios. An option that cannot be picked is greyed out.
 
-		GOV.UK has no joined buttons, so this has its own class, tech-review-buttons. It is an agreed exception to using
+		GOV.UK has no joined buttons, so this has its own class, option-buttons. It is an agreed exception to using
 		GOV.UK classes only.
 	*/
 	interface Props {
@@ -36,15 +35,15 @@
 			<span class="secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">{note}</span>
 		{/if}
 	</legend>
-	<div class="tech-review-buttons">
+	<div class="option-buttons">
 		{#each options as option, index (option.value)}
 			<label
-				class="tech-review-buttons__option"
-				class:tech-review-buttons__option--selected={option.value === selected}
-				class:tech-review-buttons__option--disabled={option.disabled}
+				class="option-buttons__option"
+				class:option-buttons__option--selected={option.value === selected}
+				class:option-buttons__option--disabled={option.disabled}
 			>
 				<input
-					class="tech-review-buttons__input"
+					class="option-buttons__input"
 					id={index === 0 ? id : undefined}
 					type="radio"
 					{name}
@@ -62,19 +61,19 @@
 <style>
 	/* The options touch, so the row reads as one control. A row that wraps on a narrow screen keeps a gap between
 		its lines. */
-	.tech-review-buttons {
+	.option-buttons {
 		display: flex;
 		flex-wrap: wrap;
 		row-gap: 10px;
 	}
 
 	/* Each option after the first is pulled over the border of the one before, so neighbours share one border. */
-	.tech-review-buttons__option + .tech-review-buttons__option {
+	.option-buttons__option + .option-buttons__option {
 		margin-left: -2px;
 	}
 
 	/* Each option looks like a button with a black outline, and the picked one is filled black. */
-	.tech-review-buttons__option {
+	.option-buttons__option {
 		position: relative;
 		padding: 10px;
 		font-family: 'GDS Transport', arial, sans-serif;
@@ -87,13 +86,13 @@
 	}
 
 	/* The picked option is drawn above its neighbours, so its border is not hidden under theirs. */
-	.tech-review-buttons__option--selected {
+	.option-buttons__option--selected {
 		z-index: 1;
 		color: #ffffff;
 		background-color: #0b0c0c;
 	}
 
-	.tech-review-buttons__option--disabled {
+	.option-buttons__option--disabled {
 		color: #505a5f;
 		border-color: #b1b4b6;
 		cursor: not-allowed;
@@ -101,13 +100,13 @@
 
 	/* The radio itself is hidden from sight but kept for the keyboard and screen readers, so the focus is drawn on the
 		label instead, in the GOV.UK focus colour. */
-	.tech-review-buttons__input {
+	.option-buttons__input {
 		position: absolute;
 		opacity: 0;
 		pointer-events: none;
 	}
 
-	.tech-review-buttons__option:has(.tech-review-buttons__input:focus-visible) {
+	.option-buttons__option:has(.option-buttons__input:focus-visible) {
 		outline: 3px solid #ffdd00;
 		outline-offset: 0;
 		box-shadow: inset 0 0 0 2px #0b0c0c;

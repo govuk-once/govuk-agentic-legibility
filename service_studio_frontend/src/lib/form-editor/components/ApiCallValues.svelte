@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import type { WorkingApiCall, WorkingState } from '$lib/schema/frontend/working-process';
 	import { apiCallFields, apiCallMethods, apiCallValuesOf, apiCallWithValues, replyPathExample, savedAnswerExample, type ApiCallValues } from '$lib/form-editor/step-values/api-call-values';
 	import FieldError from '$lib/form-editor/components/FieldError.svelte';
 	import StepValuesForm from '$lib/form-editor/components/StepValuesForm.svelte';
-	import TechReviewButtons from '$lib/form-editor/components/TechReviewButtons.svelte';
+	import OptionButtons from '$lib/form-editor/components/OptionButtons.svelte';
 
 	/*
 		The panel of an API call step: the Flex endpoint it is connected to, where it sends the request, what it sends,
@@ -13,23 +12,19 @@
 		reply is saved.
 	*/
 	interface Props {
-		code: string;
 		title: string;
 		state: WorkingApiCall;
 		// The names the journey saves values under, which the names read by the body are checked against.
 		saved: Set<string>;
-		// The words on the button, which the developer view changes to say it applies the changes.
-		submitLabel?: string;
-		// Shows the list of endpoints in the same panel, which is how the developer view changes the endpoint. Without
-		// it, the link goes to the technical review page that finds an endpoint.
-		onChooseEndpoint?: () => void;
+		// Shows the list of endpoints in the same panel, so a different endpoint can be chosen.
+		onChooseEndpoint: () => void;
 		// Saves the step with its new values.
-		onchecked: (state: WorkingState) => void;
+		onapply: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;
 	}
 
-	let { code, title, state, saved, submitLabel, onChooseEndpoint, onchecked, oncancel }: Props = $props();
+	let { title, state, saved, onChooseEndpoint, onapply, oncancel }: Props = $props();
 
 	const values = $derived(apiCallValuesOf(state));
 	// A saved answer from this call's own body, which the hint under the body uses as its example.
@@ -38,7 +33,7 @@
 	/**
 	 * Reads the typed values into the call and saves it when they pass their checks.
 	 */
-	function mark(fields: FormData) {
+	function apply(fields: FormData) {
 		const read = (field: keyof ApiCallValues) => String(fields.get(field) ?? '');
 		const result = apiCallWithValues(
 			state,
@@ -52,23 +47,19 @@
 			saved
 		);
 		if (!result.ok) return result.problems;
-		onchecked(result.state);
+		onapply(result.state);
 		return [];
 	}
 </script>
 
-<StepValuesForm {title} {submitLabel} onmark={mark} {oncancel}>
+<StepValuesForm {title} onapply={apply} {oncancel}>
 	{#snippet children(problemFor)}
 		<div class="flex-connection-panel api-call-values__connected govuk-!-margin-bottom-6">
 			<span class="flex-connection-panel__mark" aria-hidden="true"></span>
 			<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Connected to Flex</p>
 			<!-- The link is pushed to the right of the banner, as in the design. -->
 			<p class="govuk-body govuk-!-margin-bottom-0 api-call-values__find-endpoint">
-				{#if onChooseEndpoint}
-					<button class="govuk-link" type="button" onclick={onChooseEndpoint}>Find a different endpoint</button>
-				{:else}
-					<a class="govuk-link" href={resolve('/tech-review/form/(steps)/flex/[step]', { step: code })}>Find a different endpoint</a>
-				{/if}
+				<button class="govuk-link" type="button" onclick={onChooseEndpoint}>Find a different endpoint</button>
 			</p>
 		</div>
 
@@ -91,7 +82,7 @@
 			the other methods are greyed out and cannot be picked. -->
 		<div class="api-call-values__row">
 			<div class="govuk-form-group">
-				<TechReviewButtons
+				<OptionButtons
 					legend="Method"
 					note="filled from Flex"
 					id={apiCallFields.method}
