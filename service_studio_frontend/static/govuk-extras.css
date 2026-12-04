@@ -270,6 +270,15 @@ button.govuk-link:active {
 	border: 1px solid #b5deda;
 }
 
+/* A small teal square at the start of a line about Flex, such as Connected to Flex,
+   so the line reads as part of the Flex feature. */
+.flex-connection-panel__mark {
+	flex-shrink: 0;
+	width: 10px;
+	height: 10px;
+	background-color: #28a197;
+}
+
 /* 14. Search input --------------------------------------------------------------
    Room on the left of a text input for the magnifying glass that gov.css draws
    with gem-c-input__search-icon, so typed words start after the icon. The name

@@ -150,6 +150,13 @@
 	// The states with at least one error or warning, so the developer view can tint the steps that still need an edit.
 	const statesWithProblems = $derived(new Set(problems.flatMap(({ problem }) => (problem.state ? [problem.state] : []))));
 
+	// The API Call steps in journey order, and those not connected to Flex yet, for the Flex banner in the developer
+	// view. Not connected is the same warning the problems bar shows, so the banner and the bar always agree.
+	const apiCallRows = $derived(rows.filter((row) => row.stateType === 'api_call'));
+	const unconnectedRows = $derived(
+		apiCallRows.filter((row) => warnings.some((problem) => problem.kind === 'not_connected' && problem.state === row.stateId))
+	);
+
 	// A mark on the strip down the edge of the canvas for each problem that is about a state.
 	const problemMarks = $derived(
 		problems.flatMap(({ problem, severity }) =>
@@ -426,10 +433,37 @@
 			</div>
 		{:else}
 			<!-- The developer view lists the same steps, which move up and down in the same way as in the list. Each row
-				says what the step does technically, and a developer step says whether it has been checked. The steps a
-				developer sets up are tinted, and the others can still be opened. -->
+				says what the step does technically. The steps a developer sets up are tinted green when ready and yellow
+				when they need a fix, and the others can still be opened. -->
 			<div class="form-workspace__list form-workspace__list--developer">
-				<div class="form-workspace__list-toggle">{@render viewToggle()}</div>
+				<div class="form-workspace__list-toggle form-workspace__developer-toolbar">
+					{@render viewToggle()}
+					<!-- The Flex banner says how many API Call steps still need connecting and opens the first of them. It is
+						yellow while any need connecting and green once every one is, in the same colours as the developer
+						rows, and a form with no API Calls has no banner. -->
+					{#if apiCallRows.length > 0}
+						{@const firstUnconnected = unconnectedRows[0]}
+						<div class={['form-workspace__flex-banner', firstUnconnected ? 'form-workspace__flex-banner--needs-fix' : 'form-workspace__flex-banner--ready']}>
+							<span class="flex-connection-panel__mark" aria-hidden="true"></span>
+							<p class="govuk-body-s govuk-!-margin-bottom-0">
+								{#if firstUnconnected}
+									{unconnectedRows.length} unconnected Flex {unconnectedRows.length === 1 ? 'endpoint' : 'endpoints'}
+								{:else}
+									All endpoints connected to Flex
+								{/if}
+							</p>
+							{#if firstUnconnected}
+								<button
+									type="button"
+									class="govuk-link govuk-body-s govuk-!-margin-bottom-0 form-workspace__flex-banner-link"
+									onclick={() => openCard(firstUnconnected.stateId)}
+								>
+									{placeOf(firstUnconnected.stateId).linkText}
+								</button>
+							{/if}
+						</div>
+					{/if}
+				</div>
 
 				<div class={['form-workspace__settings-row', settingsOpen && 'form-workspace__settings-row--open']}>
 					<span class="icon-tile"><ModuleIcon name="workflow_settings" /></span>
@@ -669,6 +703,44 @@
 		grid-column: 1 / -1;
 		padding: 15px 40px;
 		background-color: #ffffff;
+	}
+
+	/* In the developer view the Flex banner sits beside the toggle and takes the rest of the row. The row stretches
+		the banner to the height of the toggle, and its right padding matches the rows below, so the banner ends level
+		with their Edit links. */
+	.form-workspace__developer-toolbar {
+		display: flex;
+		align-items: stretch;
+		gap: 15px;
+		padding-right: 20px;
+	}
+
+	/* The link is pushed to the right of the banner. */
+	.form-workspace__flex-banner {
+		flex: 1 1 auto;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 0 15px;
+	}
+
+	/* The same pale yellow and pale green as the developer rows that need a fix and those that are ready. */
+	.form-workspace__flex-banner--needs-fix {
+		background-color: #fffdf2;
+	}
+
+	/* The square is orange while a call still needs connecting, so it does not read as connected. */
+	.form-workspace__flex-banner--needs-fix .flex-connection-panel__mark {
+		background-color: #f7996a;
+	}
+
+	.form-workspace__flex-banner--ready {
+		background-color: #f3f9f9;
+	}
+
+	.form-workspace__flex-banner-link {
+		margin-left: auto;
+		white-space: nowrap;
 	}
 
 	/* The developer view shows the technical detail of each step where it goes. Its panel is wide, so on a smaller

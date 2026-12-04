@@ -60,7 +60,7 @@
 <StepValuesForm {title} {submitLabel} onmark={mark} {oncancel}>
 	{#snippet children(problemFor)}
 		<div class="flex-connection-panel api-call-values__connected govuk-!-margin-bottom-6">
-			<span class="api-call-values__connected-mark" aria-hidden="true"></span>
+			<span class="flex-connection-panel__mark" aria-hidden="true"></span>
 			<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Connected to Flex</p>
 			<!-- The link is pushed to the right of the banner, as in the design. -->
 			<p class="govuk-body govuk-!-margin-bottom-0 api-call-values__find-endpoint">
@@ -170,14 +170,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 5px 10px;
-	}
-
-	/* A small teal square that marks the call as connected, as in the design. */
-	.api-call-values__connected-mark {
-		flex-shrink: 0;
-		width: 10px;
-		height: 10px;
-		background-color: #28a197;
 	}
 
 	.api-call-values__find-endpoint {
