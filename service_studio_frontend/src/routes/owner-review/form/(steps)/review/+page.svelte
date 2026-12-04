@@ -9,7 +9,6 @@
 	import { saveDraftAsItIs, saveReviewedForm } from '$lib/form-editor/review-draft';
 	import { ownerReviewSteps } from '$lib/form-editor/review-steps';
 	import { stateLabels } from '$lib/form-editor/state-labels';
-	import { techReviewChecked } from '$lib/form-editor/step-values/step-values';
 	import { describeWorkflowSettings, isTechReviewFinished } from '$lib/form-editor/tech-review-summary';
 	import type { PageProps } from './$types';
 
@@ -19,8 +18,7 @@
 	const steps = $derived(journeySteps(process));
 	const connections = $derived(flexConnections(process));
 	const settings = $derived(describeWorkflowSettings(data.workflow.manifest));
-	// How many developer steps a sent technical review has checked, and whether it has finished with the form.
-	const checked = $derived(techReviewChecked(data.workflow));
+	// Whether the technical side of the form is finished, so the owner can sign off.
 	const techReviewFinished = $derived(isTechReviewFinished(data.workflow));
 
 	// The problems found by the checks. Until the tech review is built there are no real checks, so this is empty
@@ -116,10 +114,6 @@
 					<dd class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
 						{connections.connected} of {connections.total} connected
 					</dd>
-				</div>
-				<div>
-					<dt class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Step values</dt>
-					<dd class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{checked.checked} of {checked.total} checked</dd>
 				</div>
 			</dl>
 		{:else}

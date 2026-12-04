@@ -8,8 +8,8 @@
 	/*
 		The problems with the form, in a bar along the bottom of the editor that is always shown. Closed, the bar counts
 		the errors and the warnings. Open, it lists every problem in a table, errors first,
-		each with a link that highlights its step on the graph. Errors stop the form being sent to owner review and
-		warnings do not, but the list itself never stops anything: it only shows what is found as the form changes.
+		each with a link that highlights its step on the graph. Errors and warnings both stop the form being sent to owner
+		review, but the list itself never stops anything: it only shows what is found as the form changes.
 	*/
 
 	interface Props {

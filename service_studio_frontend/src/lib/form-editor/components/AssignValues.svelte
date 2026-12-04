@@ -21,7 +21,7 @@
 		state: WorkingAssign;
 		// The words on the button, which the developer view changes to say it applies the changes.
 		submitLabel?: string;
-		// Saves the step with its checked values and marks it as checked.
+		// Saves the step with its new values.
 		onchecked: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;

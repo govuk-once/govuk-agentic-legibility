@@ -2,7 +2,6 @@ import { describeDuration } from '$lib/process-graph/describe-value';
 import { placeholderApiCallDefaults } from '$lib/schema/frontend/placeholders';
 import type { Manifest, Workflow } from '$lib/schema/workflow/workflow';
 import { flexConnections } from '$lib/form-editor/flex-connections';
-import { techReviewChecked } from '$lib/form-editor/step-values/step-values';
 
 /*
 	The technical review written in words, for the summary on its Review and send page and for the owner review.
@@ -25,11 +24,10 @@ export function describeWorkflowSettings(manifest: Manifest): { runTimeout: stri
 }
 
 /**
- * Tells whether a sent technical review has finished with a form: every API call is connected and every developer step
- * holds the time the review that checked it was sent. A form with neither has nothing to review, so it is finished.
+ * Tells whether the technical side of a form is finished, which is when every API call is connected. A form with no
+ * API calls has nothing to connect, so it is finished.
  */
 export function isTechReviewFinished(workflow: Workflow): boolean {
 	const connections = flexConnections(workflow.processes[workflow.manifest.entry]);
-	const checked = techReviewChecked(workflow);
-	return connections.connected === connections.total && checked.checked === checked.total;
+	return connections.connected === connections.total;
 }

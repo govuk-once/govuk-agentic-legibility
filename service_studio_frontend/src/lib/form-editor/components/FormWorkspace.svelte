@@ -20,6 +20,7 @@
 	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
+	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
 	import type { WorkingApiCall, WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
@@ -33,7 +34,7 @@
 	import { routesOf } from '$lib/schema/frontend/routes';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
 	import { answerKindLabels, stateHeading, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
-	import { isTechReviewChecked, stepValuesSummary, withCheckedAt } from '$lib/form-editor/step-values/step-values';
+	import { stepValuesSummary } from '$lib/form-editor/step-values/step-values';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import { callWithEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';	import { describeDuration } from '$lib/process-graph/describe-value';
 	import { durationFrom } from '$lib/schema/workflow/durations';
@@ -125,9 +126,10 @@
 	const targets = $derived(targetOptions(graph.nodes));
 
 	// The problems with the form, worked out again with every change, so the bar along the bottom always shows what
-	// is wrong now and a problem that is fixed leaves it.
-	const errors = $derived(journeyErrors(process));
-	const warnings = $derived(journeyWarnings(process));
+	// is wrong now and a problem that is fixed leaves it. The developer steps are checked as well as how the journey
+	// connects.
+	const errors = $derived([...journeyErrors(process), ...developerErrors(process)]);
+	const warnings = $derived([...journeyWarnings(process), ...developerWarnings(process)]);
 
 	/**
 	 * Gives the words that name the state a problem is about: its step number, or its title when it is not a numbered
@@ -145,6 +147,9 @@
 		...warnings.map((problem) => ({ problem, severity: 'warning' as const }))
 	]);
 
+	// The states with at least one error or warning, so the developer view can tint the steps that still need an edit.
+	const statesWithProblems = $derived(new Set(problems.flatMap(({ problem }) => (problem.state ? [problem.state] : []))));
+
 	// A mark on the strip down the edge of the canvas for each problem that is about a state.
 	const problemMarks = $derived(
 		problems.flatMap(({ problem, severity }) =>
@@ -155,19 +160,19 @@
 	// The sample hints for this form, while they are shown. They are not worked out from the form yet.
 	const hints = $derived(showHints ? (sampleHints[process.process_id] ?? []) : []);
 
-	// Whether Send was pressed while there were errors. The message by the button shows only while that is so, and
-	// goes once the errors are fixed.
+	// Whether Send was pressed while there were problems. The message by the button shows only while that is so, and
+	// goes once the problems are fixed.
 	let sendRefused = $state(false);
 
 	// Whether the form could not be sent because the browser would not store its draft.
 	let sendFailed = $state(false);
 
 	/**
-	 * Sends the form to owner review when it has no errors. Warnings do not stop it. With errors, a message by the
-	 * button points to the problems bar instead.
+	 * Sends the form to owner review when it has no errors and no warnings, because a form must be finished before its
+	 * owner reviews it. Otherwise a message by the button points to the problems bar instead.
 	 */
 	async function sendToOwnerReview() {
-		sendRefused = errors.length > 0;
+		sendRefused = problems.length > 0;
 		if (!sendRefused) sendFailed = !(await onSendToOwnerReview());
 	}
 
@@ -333,13 +338,8 @@
 	// The names the journey saves values under, so a wait set from a saved value is checked against them.
 	const journeyNames = $derived(savedNames(process));
 
-	// Applies the panel of a developer step and marks the step as checked, with the time the changes were applied.
-	function applyDeveloperStep(code: string, updated: WorkingState) {
-		applyEdit(code, withCheckedAt(updated, new Date().toISOString()));
-	}
-
-	// Connects an API call to the endpoint selected in its panel straight away. The panel stays open and the step is
-	// not marked as checked until its changes are applied.
+	// Connects an API call to the endpoint selected in its panel straight away, and the panel stays open so the values
+	// the endpoint filled in can be changed before they are applied.
 	function selectEndpoint(code: string, call: WorkingApiCall, endpoint: FlexEndpoint) {
 		applyChange(replaceState(process, code, callWithEndpoint(call, endpoint)));
 	}
@@ -448,7 +448,6 @@
 					<span class="govuk-body-s govuk-!-margin-bottom-0">Step</span>
 					<span class="govuk-body-s govuk-!-margin-bottom-0">Type</span>
 					<span class="govuk-body-s govuk-!-margin-bottom-0">Technical detail</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Status</span>
 					<span></span>
 				</div>
 
@@ -462,22 +461,13 @@
 						tagLabel={stateLabels[row.stateType]}
 						tagColour={stateTagColours[row.stateType]}
 						selected={row.stateId === selectedStateId}
-						highlighted={isDeveloperStep}
+						tint={isDeveloperStep ? (statesWithProblems.has(row.stateId) ? 'needs-fix' : 'ready') : undefined}
 						reorder={reorderFor(row.stateId)}
 						onSelect={highlight}
 						onEdit={openCard}
 					>
 						<p class={['govuk-body govuk-!-margin-bottom-0 form-workspace__cell', isDeveloperStep ? 'schema-value' : 'secondary-text']}>
 							{technicalDetail(state)}
-						</p>
-						<p class="govuk-body govuk-!-margin-bottom-0">
-							{#if isDeveloperStep}
-								{#if isTechReviewChecked(state)}
-									<span class="status-text-done">Checked</span>
-								{:else}
-									<span class="status-text-to-do">To check</span>
-								{/if}
-							{/if}
 						</p>
 					</StateCard>
 				{/each}
@@ -543,7 +533,7 @@
 									state={openState}
 									saved={journeyNames}
 									submitLabel="Apply changes"
-									onchecked={(updated) => applyDeveloperStep(code, updated)}
+									onchecked={(updated) => applyEdit(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>
 							{:else if openState.state_type === 'assign'}
@@ -551,7 +541,7 @@
 									{title}
 									state={openState}
 									submitLabel="Apply changes"
-									onchecked={(updated) => applyDeveloperStep(code, updated)}
+									onchecked={(updated) => applyEdit(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>
 							{:else if openState.state_type === 'api_call'}
@@ -560,8 +550,9 @@
 									{code}
 									{title}
 									{call}
-									saved={journeyNames}									onSelectEndpoint={(endpoint) => selectEndpoint(code, call, endpoint)}
-									onchecked={(updated) => applyDeveloperStep(code, updated)}
+									saved={journeyNames}
+									onSelectEndpoint={(endpoint) => selectEndpoint(code, call, endpoint)}
+									onchecked={(updated) => applyEdit(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>
 							{/if}
@@ -596,8 +587,8 @@
 		card ends above it. Opened, its list lies over the bottom of the canvas and the card. -->
 	<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
 		{#snippet actions()}
-			{#if sendRefused && errors.length > 0}
-				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">Fix the errors in problems before sending</p>
+			{#if sendRefused && problems.length > 0}
+				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">Fix the errors and warnings in problems before sending</p>
 			{/if}
 			{#if sendFailed}
 				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">The draft could not be saved in this browser, so it was not sent</p>
@@ -680,12 +671,11 @@
 		background-color: #ffffff;
 	}
 
-	/* The developer view has the status of each step before Edit. The status column takes a share of the space, so the
-		status sits beside the technical detail and the space is left before Edit. Its panel is wide, so on a smaller
+	/* The developer view shows the technical detail of each step where it goes. Its panel is wide, so on a smaller
 		screen the step and its technical detail keep a readable width and the list scrolls sideways instead of
 		squeezing them over each other. */
 	.form-workspace__list--developer {
-		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 2fr) minmax(100px, 1fr) auto;
+		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 3fr) auto;
 		overflow-x: auto;
 	}
 

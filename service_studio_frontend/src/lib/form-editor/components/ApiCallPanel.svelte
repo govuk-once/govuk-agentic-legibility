@@ -18,7 +18,7 @@
 		saved: Set<string>;
 		// Connects the call to the endpoint selected in the list straight away, before its values are applied.
 		onSelectEndpoint: (endpoint: FlexEndpoint) => void;
-		// Saves the step with its checked values and marks it as checked.
+		// Saves the step with its new values.
 		onchecked: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;

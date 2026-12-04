@@ -11,8 +11,9 @@
 		// The colour name the GOV.UK tag modifier expects, so the tag gets the right treatment for its kind of state.
 		tagColour: string;
 		selected: boolean;
-		// Tints the row, for a state the list is mainly about, such as an API call in the developer view.
-		highlighted?: boolean;
+		// Tints the row of a state the list is mainly about, such as an API call in the developer view: green when it is
+		// ready and yellow when it has a problem to fix, so the rows that need an edit stand out.
+		tint?: 'ready' | 'needs-fix';
 		// Whether the state can move up or down, and the calls that move it.
 		reorder: {
 			canMoveUp: boolean;
@@ -27,7 +28,7 @@
 		children: Snippet;
 	}
 
-	let { stateId, number, title, tagLabel, tagColour, selected, highlighted = false, reorder, onSelect, onEdit, children }: Props = $props();
+	let { stateId, number, title, tagLabel, tagColour, selected, tint, reorder, onSelect, onEdit, children }: Props = $props();
 
 	// How the row is named to a screen reader, such as "step 3: Your name" or "decision: Repeat question".
 	const label = $derived(number === undefined ? `decision: ${title}` : `step ${number}: ${title}`);
@@ -35,7 +36,7 @@
 
 <!-- One row of the list of steps. Each part of the row is a column of the grid of the list it sits in, so the
 	columns line up from row to row. -->
-<div class={['state-card', selected && 'state-card--selected', highlighted && 'state-card--highlighted']} role="group" aria-label={label}>
+<div class={['state-card', tint && `state-card--${tint}`, selected && 'state-card--selected']} role="group" aria-label={label}>
 	<!-- The click target that highlights the state, here and on the graph. It lies over the whole row and is empty,
 		so the title stays a real heading, which HTML does not allow inside a button. It never opens the card, which is
 		what Edit does. The arrows and Edit sit above it. -->
@@ -88,8 +89,13 @@
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
-	/* A pale yellow, so the rows stand out from the white rows and from the grey of the headings. */
-	.state-card--highlighted {
+	/* A pale green for a state that is ready, and a pale yellow for one with a problem, so both stand out from the
+		white rows and from the grey of the headings. */
+	.state-card--ready {
+		background-color: #f3f9f9;
+	}
+
+	.state-card--needs-fix {
 		background-color: #fffdf2;
 	}
 

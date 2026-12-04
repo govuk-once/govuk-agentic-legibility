@@ -1,4 +1,5 @@
 import { placeholderMessage, placeholderQuestion } from	'$lib/schema/frontend/placeholders';
+import type { DeveloperProblemKind } from '$lib/form-editor/developer-checks';
 
 /*
 	The words for each sort of problem a journey that is being edited can have. They are kept together here so they
@@ -13,8 +14,18 @@ import { placeholderMessage, placeholderQuestion } from	'$lib/schema/frontend/pl
 	   count. Words that count nothing leave it unused.
 */
 
+// The developer steps of a form have problems of their own, whose words are kept with their checks in
+// developer-checks.ts.
 export type JourneyProblemKind =
-	'no_start' | 'no_next' | 'way_out_leads_nowhere' | 'not_joined' | 'schema' | 'placeholder_question' | 'placeholder_message' | 'rule_to_confirm';
+	| 'no_start'
+	| 'no_next'
+	| 'way_out_leads_nowhere'
+	| 'not_joined'
+	| 'schema'
+	| 'placeholder_question'
+	| 'placeholder_message'
+	| 'rule_to_confirm'
+	| DeveloperProblemKind;
 
 // Whether a problem stops a journey being passed on, which an error does, or is only worth finishing, which a warning
 // is.
@@ -26,8 +37,10 @@ type ProblemWords = { message: (count: number) => string; title: (count: number)
 // words are its fix.
 export const schemaProblemTitle = 'Does not match the schema';
 
-// Keyed by every sort of problem but the schema's, so adding a sort without its words fails to compile.
-const journeyProblemWords: Record<Exclude<JourneyProblemKind, 'schema'>, ProblemWords> = {
+// Keyed by every sort of problem but the schema's and the developer steps', so adding a sort without its words fails
+// to compile.
+type WordedProblemKind = Exclude<JourneyProblemKind, 'schema' | DeveloperProblemKind>;
+const journeyProblemWords: Record<WordedProblemKind, ProblemWords> = {
 	no_start: {
 		message: () => 'The journey has no start. Draw a line from the start dot to the first step.',
 		title: () => 'No start',
@@ -63,7 +76,7 @@ const journeyProblemWords: Record<Exclude<JourneyProblemKind, 'schema'>, Problem
 /**
  * Gives the sort of a problem with its message, title, fix and how to fix line, for the given count of what it counts.
  */
-export function wordsFor(kind: Exclude<JourneyProblemKind, 'schema'>, count = 1) {
+export function wordsFor(kind: WordedProblemKind, count = 1) {
 	const words = journeyProblemWords[kind];
 	return { kind, message: words.message(count), title: words.title(count), fix: words.fix, howToFix: words.howToFix };
 }

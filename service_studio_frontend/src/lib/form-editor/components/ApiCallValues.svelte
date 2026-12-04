@@ -23,7 +23,7 @@
 		// Shows the list of endpoints in the same panel, which is how the developer view changes the endpoint. Without
 		// it, the link goes to the technical review page that finds an endpoint.
 		onChooseEndpoint?: () => void;
-		// Saves the step with its checked values and marks it as checked.
+		// Saves the step with its new values.
 		onchecked: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;

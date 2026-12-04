@@ -1,5 +1,5 @@
 import { processToGraph, stateTitle } from '$lib/process-graph/process-to-graph';
-import { noteOf, replaceState, withNote } from '$lib/schema/frontend/edit-state';
+import { replaceState } from '$lib/schema/frontend/edit-state';
 import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 import { formDeveloperStateTypes } from '$lib/form-editor/schema/form-states';
@@ -73,37 +73,3 @@ export interface StepValueProblem {
 
 // What reading a panel's fields gives: the step with its new values, or the problems that stop it being saved.
 export type StepValuesResult<State> = { ok: true; state: State } | { ok: false; problems: StepValueProblem[] };
-
-// The key in a developer step's notes that holds when it was checked, so the developer view and the owner review can
-// tell the step has been checked.
-const techReviewCheckedKey = 'tech_review_checked_at';
-
-/**
- * Writes the time a developer step was checked into its notes, as an ISO 8601 date and time. A time from an earlier
- * check is replaced, because the step has been checked again.
- */
-export function withCheckedAt(state: WorkingState, checkedAt: string): WorkingState {
-	return withNote(state, techReviewCheckedKey, checkedAt);
-}
-
-/**
- * Writes the time the technical review was sent into the notes of every developer step.
- */
-export function withTechReviewChecked(workflow: Workflow, sentAt: string): Workflow {
-	return developerSteps(workflow).reduce((changed, step) => withEntryState(changed, step.code, withCheckedAt(step.state, sentAt)), workflow);
-}
-
-/**
- * Tells whether a developer step has been checked, which is when its notes hold the time it was checked.
- */
-export function isTechReviewChecked(state: WorkingState): boolean {
-	return noteOf(state, techReviewCheckedKey) !== '';
-}
-
-/**
- * Counts the developer steps and how many of them a sent technical review has checked, for the owner review.
- */
-export function techReviewChecked(workflow: Workflow): { checked: number; total: number } {
-	const steps = developerSteps(workflow);
-	return { checked: steps.filter((step) => isTechReviewChecked(step.state)).length, total: steps.length };
-}

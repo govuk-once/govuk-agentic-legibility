@@ -20,7 +20,7 @@
 		saved: Set<string>;
 		// The words on the button, which the developer view changes to say it applies the changes.
 		submitLabel?: string;
-		// Saves the step with its checked duration and marks it as checked.
+		// Saves the step with its new duration.
 		onchecked: (state: WorkingState) => void;
 		// Closes the panel without saving.
 		oncancel: () => void;

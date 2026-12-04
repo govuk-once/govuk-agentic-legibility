@@ -6,7 +6,7 @@
 	import { apiCallSteps } from '$lib/form-editor/flex-connections';
 	import { techReviewSteps } from '$lib/form-editor/review-steps';
 	import { saveDraftAsItIs, saveReviewedForm } from '$lib/form-editor/review-draft';
-	import { developerSteps, stepValuesSummary, withTechReviewChecked } from '$lib/form-editor/step-values/step-values';
+	import { developerSteps, stepValuesSummary } from '$lib/form-editor/step-values/step-values';
 	import { describeWorkflowSettings } from '$lib/form-editor/tech-review-summary';
 	import type { PageProps } from './$types';
 
@@ -22,12 +22,10 @@
 	const ready = $derived(allConnected && allChecked);
 
 	/**
-	 * Writes the time of sending into every developer step, saves the draft at the owner review stage and goes back to the
-	 * owner review, which reads those times to show the technical review as complete so the owner can sign off.
+	 * Saves the draft at the owner review stage and goes back to the owner review.
 	 */
 	async function sendForOwnerReview() {
-		await saveReviewedForm(data.draft, { stage: 'Owner review', workflow: withTechReviewChecked(data.workflow, new Date().toISOString()) });
-		// The owner review opens the form again when it loads, so it picks up the times just written.
+		await saveReviewedForm(data.draft, { stage: 'Owner review' });
 		await goto(resolve('/owner-review/form/review'));
 	}
 </script>
