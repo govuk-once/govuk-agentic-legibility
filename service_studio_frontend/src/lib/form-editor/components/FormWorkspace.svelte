@@ -16,11 +16,11 @@
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit } from '$lib/schema/frontend/edit-journey';
 	import { assignBefore } from '$lib/schema/frontend/edit-process';
-	import { hasNext } from '$lib/schema/frontend/edit-state';
+	import { hasNext, replaceState } from '$lib/schema/frontend/edit-state';
 	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
-	import type { WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+	import type { WorkingApiCall, WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
@@ -35,11 +35,12 @@
 	import { answerKindLabels, stateHeading, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
 	import { isTechReviewChecked, stepValuesSummary, withCheckedAt } from '$lib/form-editor/step-values/step-values';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
-	import { describeDuration } from '$lib/process-graph/describe-value';
+	import { callWithEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';	import { describeDuration } from '$lib/process-graph/describe-value';
 	import { durationFrom } from '$lib/schema/workflow/durations';
 	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
+	import ApiCallPanel from '$lib/form-editor/components/ApiCallPanel.svelte';
 	import AssignValues from '$lib/form-editor/components/AssignValues.svelte';
 	import DeveloperPanel from '$lib/form-editor/components/DeveloperPanel.svelte';
 	import DeveloperStateCard from '$lib/form-editor/components/DeveloperStateCard.svelte';
@@ -228,7 +229,7 @@
 		const settings = workflowSettingsOf(manifest);
 		const callTimeout = describeDuration(durationFrom(Number(settings.callTimeout), 'seconds'));
 		const tries = settings.attempts === '1' ? 'once' : `${settings.attempts} times`;
-		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API calls time out after ${callTimeout} and are tried ${tries}.`;
+		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API Calls time out after ${callTimeout} and are tried ${tries}.`;
 	});
 
 	// Whether the panel of the workflow settings is open on the right. It takes the place of a state's card, so
@@ -335,6 +336,12 @@
 	// Applies the panel of a developer step and marks the step as checked, with the time the changes were applied.
 	function applyDeveloperStep(code: string, updated: WorkingState) {
 		applyEdit(code, withCheckedAt(updated, new Date().toISOString()));
+	}
+
+	// Connects an API call to the endpoint selected in its panel straight away. The panel stays open and the step is
+	// not marked as checked until its changes are applied.
+	function selectEndpoint(code: string, call: WorkingApiCall, endpoint: FlexEndpoint) {
+		applyChange(replaceState(process, code, callWithEndpoint(call, endpoint)));
 	}
 </script>
 
@@ -493,9 +500,9 @@
 			</aside>
 		{:else if openState && selection.code}
 			{@const code = selection.code}
-			<!-- In the developer view a wait or an assign opens a wide panel where its values are changed. Anywhere else
-				it opens a card that only names it. -->
-			{@const developerPanel = view === 'developer' && (openState.state_type === 'wait' || openState.state_type === 'assign')}
+			<!-- In the developer view a step a developer sets up opens a wide panel where its values are changed.
+				Anywhere else it opens a card that only names it. -->
+			{@const developerPanel = view === 'developer' && formDeveloperStateTypes.includes(openState.state_type)}
 			<aside class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']} aria-label="Edit card">
 				{#if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
 					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
@@ -529,8 +536,7 @@
 					{@const title = stateTitle(openState, code)}
 					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
 					{#key code}
-						<DeveloperPanel {...stateHeading(openState)} name={title}>
-							<p class="govuk-body govuk-!-font-weight-bold">{title}</p>
+						<DeveloperPanel {...stateHeading(openState)} {title}>
 							{#if openState.state_type === 'wait'}
 								<WaitValues
 									{title}
@@ -545,6 +551,16 @@
 									{title}
 									state={openState}
 									submitLabel="Apply changes"
+									onchecked={(updated) => applyDeveloperStep(code, updated)}
+									oncancel={() => (selection = { code, open: false })}
+								/>
+							{:else if openState.state_type === 'api_call'}
+								{@const call = openState}
+								<ApiCallPanel
+									{code}
+									{title}
+									{call}
+									saved={journeyNames}									onSelectEndpoint={(endpoint) => selectEndpoint(code, call, endpoint)}
 									onchecked={(updated) => applyDeveloperStep(code, updated)}
 									oncancel={() => (selection = { code, open: false })}
 								/>

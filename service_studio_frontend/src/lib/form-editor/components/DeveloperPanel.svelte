@@ -5,22 +5,23 @@
 
 	/*
 		The wide side panel of the developer view, such as the panel of the workflow settings or of one developer step.
-		It has the same heading as an edit card, and the panel's form below it.
+		It has the same heading as an edit card with the title of what is edited beside the label, and the panel's form
+		below it.
 	*/
 	interface Props {
 		icon?: ModuleIconName;
 		label: string;
-		// What is being edited, so a screen reader hears it when moving into the panel.
-		name: string;
+		// What is being edited, shown in the heading and heard by a screen reader when moving into the panel.
+		title: string;
 		children: Snippet;
 	}
 
-	let { icon, label, name, children }: Props = $props();
+	let { icon, label, title, children }: Props = $props();
 </script>
 
-<div class="developer-panel" role="group" aria-label="{name}, editing">
+<div class="developer-panel" role="group" aria-label="{title}, editing">
 	<div class="developer-panel__header">
-		<EditCardHeader {icon} {label} />
+		<EditCardHeader {icon} {label} {title} />
 	</div>
 
 	<div class="developer-panel__body">

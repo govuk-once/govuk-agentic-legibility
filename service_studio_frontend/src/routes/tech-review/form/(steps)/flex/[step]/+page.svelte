@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ReviewStep from '$lib/components/ReviewStep.svelte';
+	import EndpointList from '$lib/form-editor/components/EndpointList.svelte';
 	import { bodyForEndpoint, summariseBody, usesEndpoint, withEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';
 	import { placeholderEndpoints } from '$lib/form-editor/placeholder-endpoints';
 	import { techReviewSteps } from '$lib/form-editor/review-steps';
@@ -71,43 +72,9 @@
 
 	<p class="govuk-body">Showing {placeholderEndpoints.length} of {placeholderEndpoints.length} endpoints</p>
 
-	<table class="govuk-table find-endpoint__results">
-		<caption class="govuk-visually-hidden">Endpoints</caption>
-		<thead class="govuk-table__head">
-			<tr class="govuk-table__row">
-				<th scope="col" class="govuk-table__header">Method</th>
-				<th scope="col" class="govuk-table__header">Url</th>
-				<th scope="col" class="govuk-table__header">What it does</th>
-				<th scope="col" class="govuk-table__header">Service</th>
-				<th scope="col" class="govuk-table__header"><span class="govuk-visually-hidden">Choose</span></th>
-			</tr>
-		</thead>
-		<tbody class="govuk-table__body">
-			{#each placeholderEndpoints as endpoint (`${endpoint.method} ${endpoint.url}`)}
-				{@const isSelected = selected === endpoint}
-				<tr class="govuk-table__row" class:find-endpoint__row--selected={isSelected} class:find-endpoint__row--deprecated={endpoint.deprecated}>
-					<td class="govuk-table__cell schema-value govuk-!-font-weight-bold">{endpoint.method}</td>
-					<td class="govuk-table__cell">
-						<span class="schema-value">{endpoint.url}</span>
-						{#if endpoint.deprecated}
-							<strong class="govuk-tag govuk-tag--grey">Deprecated</strong>
-						{/if}
-					</td>
-					<td class="govuk-table__cell">{endpoint.description}</td>
-					<td class="govuk-table__cell">{endpoint.service}</td>
-					<td class="govuk-table__cell find-endpoint__choose">
-						{#if isSelected}
-							<span class="govuk-!-font-weight-bold find-endpoint__selected">Selected</span>
-						{:else}
-							<button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" onclick={() => (selected = endpoint)}>
-								Select<span class="govuk-visually-hidden"> {endpoint.method} {endpoint.url}</span>
-							</button>
-						{/if}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+	<div class="govuk-!-margin-bottom-6">
+		<EndpointList {selected} onSelect={(endpoint) => (selected = endpoint)} />
+	</div>
 
 	<!-- What the chosen endpoint writes into the step, read out when it changes. -->
 	<div class="find-endpoint__fills-in" aria-live="polite">
@@ -168,32 +135,6 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-	}
-
-	/* A heavier rule under the headings, as in the design, marks where the rows start. */
-	.find-endpoint__results th {
-		border-bottom: 2px solid #0b0c0c;
-	}
-
-	.find-endpoint__results td {
-		vertical-align: middle;
-	}
-
-	.find-endpoint__row--selected {
-		background-color: #f3f8fc;
-	}
-
-	.find-endpoint__row--deprecated td {
-		color: #505a5f;
-	}
-
-	.find-endpoint__choose {
-		text-align: right;
-		white-space: nowrap;
-	}
-
-	.find-endpoint__selected {
-		color: #1d70b8;
 	}
 
 	/* A panel marked down its left side that shows what the chosen endpoint will write into the step. */

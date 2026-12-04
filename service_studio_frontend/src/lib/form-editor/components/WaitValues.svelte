@@ -83,7 +83,7 @@
 			{/each}
 		</div>
 
-		<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">
+		<div class="govuk-inset-text govuk-inset-text--orange govuk-!-margin-top-0 govuk-!-margin-bottom-0">
 			A wait step accepts values such as PT3M (three minutes). Change it to what you need.
 		</div>
 	{/snippet}

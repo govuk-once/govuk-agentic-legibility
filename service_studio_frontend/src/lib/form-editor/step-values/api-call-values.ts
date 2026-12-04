@@ -1,6 +1,7 @@
 import { apiCallStateSchema } from '$lib/schema/workflow/api-call-state';
 import { isPlaceholderBodyValue } from '$lib/schema/frontend/placeholders';
-import { variablePathSchema } from '$lib/schema/workflow/primitives';
+import { dynamicRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
+import { isSavedName } from '$lib/schema/frontend/saved-names';
 import type { WorkingApiCall } from '$lib/schema/frontend/working-process';
 import type { StepValueProblem, StepValuesResult } from '$lib/form-editor/step-values/step-values';
 
@@ -14,7 +15,7 @@ export const apiCallMethods = apiCallStateSchema.shape.method.options;
 
 /**
  * The values of an API call as they are typed in its panel. The body is the JSON text of the body, and empty when the
- * call sends none. Save reply as is empty when the reply is not saved under a name.
+ * call sends none. Assign is empty when the reply is not saved under a name.
  */
 export interface ApiCallValues {
 	url: string;
@@ -60,10 +61,34 @@ export function savedAnswerExample(body: WorkingApiCall['body']): { field: strin
 }
 
 /**
- * Reads the typed body. Empty text means the call sends no body. Anything else must be a JSON object whose values the
- * schema accepts, and none of them may still be the placeholder a connected endpoint left for a field to fill in.
+ * Builds an example of how a later step reads the saved reply, using the call's own values, such as
+ * submission_check.body.status for a call that saves its reply as submission_check and captures body.status. A call
+ * that captures nothing shows the body of the reply, and a call that saves no reply uses the name submission.
  */
-function readBody(text: string, before: WorkingApiCall['body']): { body?: WorkingApiCall['body']; problem?: string } {
+export function replyPathExample(state: WorkingApiCall): string {
+	const [firstCapture] = Object.values(state.capture ?? {});
+	const path = typeof firstCapture === 'string' ? firstCapture : (firstCapture?.from ?? 'body');
+	return `${state.assign ?? 'submission'}.${path}`;
+}
+
+/**
+ * Lists the fields of a body that send a saved answer no step in the journey saves, such as answers.vessel_ when the
+ * journey only saves answers.vessel_name. A call like that would send nothing for the field, so the panel refuses it
+ * and the check before sending refuses it again.
+ */
+export function bodyNamesNotSaved(body: WorkingApiCall['body'], saved: Set<string>): { field: string; name: string }[] {
+	return Object.entries(body ?? {}).flatMap(([field, value]) => {
+		const ref = dynamicRefSchema.safeParse(value);
+		return ref.success && !isSavedName(saved, ref.data.$) ? [{ field, name: ref.data.$ }] : [];
+	});
+}
+
+/**
+ * Reads the typed body. Empty text means the call sends no body. Anything else must be a JSON object whose values the
+ * schema accepts. None of them may still be the placeholder a connected endpoint left for a field to fill in, and
+ * every saved answer it sends must be saved by a step of the journey.
+ */
+function readBody(text: string, before: WorkingApiCall['body'], saved: Set<string>): { body?: WorkingApiCall['body']; problem?: string } {
 	if (text.trim() === '') return {};
 	let parsed: unknown;
 	try {
@@ -78,15 +103,17 @@ function readBody(text: string, before: WorkingApiCall['body']): { body?: Workin
 	}
 	const unfilled = Object.entries(checked.data).find(([, value]) => isPlaceholderBodyValue(value));
 	if (unfilled) return { problem: `Give ${unfilled[0]} a value in the body` };
+	const [notSaved] = bodyNamesNotSaved(checked.data, saved);
+	if (notSaved) return { problem: `No step saves ${notSaved.name}. Change ${notSaved.field} to the name of a value a step saves` };
 	return { body: checked.data };
 }
 
 /**
- * Reads the typed values into the call. The url and service must be given. Save reply as is left out when it is
- * empty, and otherwise must be a name the schema accepts. The rest of the call, such as what it captures from the
- * reply, is kept as it was.
+ * Reads the typed values into the call. The url and service must be given. Assign is left out when it is empty, and
+ * otherwise must be a name the schema accepts. The names the body sends are checked against the names the journey
+ * saves. The rest of the call, such as what it captures from the reply, is kept as it was.
  */
-export function apiCallWithValues(state: WorkingApiCall, values: ApiCallValues): StepValuesResult<WorkingApiCall> {
+export function apiCallWithValues(state: WorkingApiCall, values: ApiCallValues, saved: Set<string>): StepValuesResult<WorkingApiCall> {
 	const problems: StepValueProblem[] = [];
 	const url = values.url.trim();
 	const service = values.service.trim();
@@ -99,7 +126,7 @@ export function apiCallWithValues(state: WorkingApiCall, values: ApiCallValues):
 	if (assign !== '' && !variablePathSchema.safeParse(assign).success) {
 		problems.push({ field: apiCallFields.assign, message: 'Enter where the reply is saved as a name such as submission, or leave it empty' });
 	}
-	const { body, problem } = readBody(values.body, state.body);
+	const { body, problem } = readBody(values.body, state.body, saved);
 	if (problem) problems.push({ field: apiCallFields.body, message: problem });
 
 	if (problems.length > 0 || !method.success) return { ok: false, problems };

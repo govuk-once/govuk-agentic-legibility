@@ -12,7 +12,10 @@
  *  8. Blue button.
  *  9. View toggle.
  * 10. Edit card section.
- 11. Icon tile.
+ * 11. Icon tile.
+ * 12. Orange inset text.
+ * 13. Flex connection panel.
+ * 14. Search input.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -247,4 +250,31 @@ button.govuk-link:active {
 	height: 44px;
 	color: #3f484c;
 	background-color: #f3f2f1;
+}
+
+/* 12. Orange inset text ---------------------------------------------------------
+   The GOV.UK inset text with an orange line instead of a grey one, for a note
+   that asks a person to check a value, such as the duration a wait starts with.
+   The orange is the GOV.UK orange. */
+.govuk-inset-text--orange {
+	border-left-color: #f47738;
+}
+
+/* 13. Flex connection panel -----------------------------------------------------
+   A pale green box around how an API call step is connected to Flex, such as the
+   search for an endpoint or the endpoint the call is connected to, so the Flex
+   parts of the panel read as one group. */
+.flex-connection-panel {
+	padding: 15px;
+	background-color: #eaf6f5;
+	border: 1px solid #b5deda;
+}
+
+/* 14. Search input --------------------------------------------------------------
+   Room on the left of a text input for the magnifying glass that gov.css draws
+   with gem-c-input__search-icon, so typed words start after the icon. The name
+   and the use match the GOV.UK publishing components search input, which this
+   gov.css build has the icon for but not the input. */
+.gem-c-input--search-icon {
+	padding-left: 40px;
 }

@@ -111,7 +111,7 @@
 						<tr class="govuk-table__row" id="step-values-{step.code}">
 							<td class="govuk-table__cell step-values__panel" colspan="4">
 								{#if step.state.state_type === 'api_call'}
-									<ApiCallValues code={step.code} title={step.title} state={step.state} onchecked={(state) => saveChecked(step.code, state)} oncancel={() => (openStep = undefined)} />
+									<ApiCallValues code={step.code} title={step.title} state={step.state} {saved} onchecked={(state) => saveChecked(step.code, state)} oncancel={() => (openStep = undefined)} />
 								{:else if step.state.state_type === 'assign'}
 									<AssignValues title={step.title} state={step.state} onchecked={(state) => saveChecked(step.code, state)} oncancel={() => (openStep = undefined)} />
 								{:else if step.state.state_type === 'wait'}

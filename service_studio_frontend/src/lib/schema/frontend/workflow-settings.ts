@@ -119,10 +119,10 @@ export function workflowSettingsProblems(settings: WorkflowSettings): WorkflowSe
 		problems.push({ field: 'runTimeout', message: 'Enter how long a run can last, as a whole number of 1 or more' });
 	}
 	if (!isWholeNumber(settings.callTimeout, 1)) {
-		problems.push({ field: 'callTimeout', message: 'Enter the API call timeout in seconds, as a whole number of 1 or more' });
+		problems.push({ field: 'callTimeout', message: 'Enter the API Call timeout in seconds, as a whole number of 1 or more' });
 	}
 	if (!isWholeNumber(settings.attempts, 1)) {
-		problems.push({ field: 'attempts', message: 'Enter how many times an API call is tried, as a whole number of 1 or more' });
+		problems.push({ field: 'attempts', message: 'Enter how many times an API Call is tried, as a whole number of 1 or more' });
 	}
 	if (!isWholeNumber(settings.pauseBetween, 0)) {
 		problems.push({ field: 'pauseBetween', message: 'Enter the pause between tries in seconds, as a whole number' });

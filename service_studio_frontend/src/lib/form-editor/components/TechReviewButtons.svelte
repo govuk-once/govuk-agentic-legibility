@@ -9,6 +9,8 @@
 	*/
 	interface Props {
 		legend: string;
+		// Words in grey beside the legend that say where the value comes from, such as "filled from Flex".
+		note?: string;
 		// The id of the first radio input, which an error summary links to.
 		id: string;
 		// The name of the radio inputs, which is the name a form reads the picked value by.
@@ -18,7 +20,7 @@
 		value: string;
 	}
 
-	let { legend, id, name, options, value }: Props = $props();
+	let { legend, note, id, name, options, value }: Props = $props();
 
 	// The option picked now. It starts as the given one and changes as another is picked, and the form reads it from
 	// the radio inputs.
@@ -26,7 +28,14 @@
 </script>
 
 <fieldset class="govuk-fieldset">
-	<legend class="govuk-fieldset__legend govuk-fieldset__legend--s">{legend}</legend>
+	<!-- The legend has the same space under it as a GOV.UK label, so buttons placed beside a text field start at the
+		same height as the field. -->
+	<legend class="govuk-fieldset__legend govuk-fieldset__legend--s govuk-!-margin-bottom-1">
+		{legend}
+		{#if note}
+			<span class="secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">{note}</span>
+		{/if}
+	</legend>
 	<div class="tech-review-buttons">
 		{#each options as option, index (option.value)}
 			<label

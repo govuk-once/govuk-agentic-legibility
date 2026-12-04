@@ -41,7 +41,7 @@
 	}
 </script>
 
-<DeveloperPanel icon="workflow_settings" label="Workflow settings" name="Workflow settings">
+<DeveloperPanel icon="workflow_settings" label="Workflow settings" title="Workflow settings">
 	<StepValuesForm title="Workflow settings" submitLabel="Apply changes" onmark={apply} oncancel={onCancel}>
 		{#snippet children(problemFor)}
 			<WorkflowSettingsFields {saved} {process} problemFor={(field) => problemFor(workflowSettingsFieldIds[field])} />

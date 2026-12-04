@@ -21,7 +21,7 @@ export const stateLabels: Record<State['state_type'], string> = {
 	assign: 'Assign',
 	wait: 'Wait',
 	invoke: 'Invoke',
-	api_call: 'API call'
+	api_call: 'API Call'
 };
 
 // The GOV.UK tag colour for each kind of state, so an input, a message and a decision can be told apart at a glance.

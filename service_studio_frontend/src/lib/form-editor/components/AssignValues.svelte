@@ -63,22 +63,29 @@
 				/>
 			</div>
 
-			<div class="assign-values__fields">
-				{@render textField(assignVariableField(index), 'Variable to set', line.variable, problemFor)}
-				{#each line.parts as part, partIndex (part.name)}
-					{@render textField(assignPartField(index, partIndex), part.label, part.text, problemFor)}
+			<!-- The fields of one variable are one group. The red line and the error messages belong to the group, as
+				in the GOV.UK date input, so a problem with one field does not move the others. -->
+			{@const fieldIds = [assignVariableField(index), ...line.parts.map((_, partIndex) => assignPartField(index, partIndex))]}
+			<div class="govuk-form-group assign-values__group" class:govuk-form-group--error={fieldIds.some((id) => problemFor(id))}>
+				{#each fieldIds as id (id)}
+					<FieldError field={id} message={problemFor(id)} />
 				{/each}
+				<div class="assign-values__fields">
+					{@render textField(assignVariableField(index), 'Variable to set', line.variable, problemFor)}
+					{#each line.parts as part, partIndex (part.name)}
+						{@render textField(assignPartField(index, partIndex), part.label, part.text, problemFor)}
+					{/each}
+				</div>
 			</div>
 		{/each}
 	{/snippet}
 </StepValuesForm>
 
-<!-- One named field of the panel, with its problem above it. -->
+<!-- One named field of the panel. Its problem is shown above the group it belongs to. -->
 {#snippet textField(id: string, label: string, value: string, problemFor: (field: string) => string | undefined)}
 	{@const problem = problemFor(id)}
-	<div class="govuk-form-group govuk-!-margin-bottom-0" class:govuk-form-group--error={problem}>
+	<div>
 		<label class="govuk-label govuk-label--s" for={id}>{label}</label>
-		<FieldError field={id} message={problem} />
 		<input
 			class="govuk-input schema-value"
 			class:govuk-input--error={problem}
@@ -100,9 +107,9 @@
 		gap: 20px;
 	}
 
-	/* Each variable is spaced from the next. The last has no space below, because the line above the buttons
-		follows it. */
-	.assign-values__fields:not(:last-child) {
-		margin-bottom: 30px;
+	/* Each variable is spaced from the next by its form group. The last has no space below, because the line above
+		the buttons follows it. */
+	.assign-values__group:last-child {
+		margin-bottom: 0;
 	}
 </style>

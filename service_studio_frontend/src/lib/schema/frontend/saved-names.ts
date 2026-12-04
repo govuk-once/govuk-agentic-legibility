@@ -7,10 +7,24 @@ import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 */
 
 /**
+ * Adds the names a starting value saves. A starting value that is an object, such as answers: {}, only makes a place
+ * for later steps to save into, so it saves the names of what it already holds and not every name inside it.
+ * Otherwise answers.anything would count as saved in a journey that starts with an empty answers.
+ */
+function addStartingNames(names: Set<string>, name: string, value: unknown) {
+	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+		Object.entries(value).forEach(([key, inner]) => addStartingNames(names, `${name}.${key}`, inner));
+	} else {
+		names.add(name);
+	}
+}
+
+/**
  * Lists every name the journey saves a value under.
  */
 export function savedNames(process: WorkingProcess): Set<string> {
-	const names = new Set(Object.keys(process.vars));
+	const names = new Set<string>();
+	Object.entries(process.vars).forEach(([name, value]) => addStartingNames(names, name, value));
 	for (const state of Object.values(process.states)) {
 		switch (state.state_type) {
 			case 'input':
@@ -31,8 +45,9 @@ export function savedNames(process: WorkingProcess): Set<string> {
 
 /**
  * Tells whether a name is saved by the journey. Saving a name saves everything inside it, so answers.email counts as
- * saved when answers is.
+ * saved when answers is. Reading a group of names counts too when a step saves something inside it, so answers
+ * counts as saved when answers.email is.
  */
 export function isSavedName(names: Set<string>, name: string): boolean {
-	return [...names].some((saved) => name === saved || name.startsWith(`${saved}.`));
+	return [...names].some((saved) => name === saved || name.startsWith(`${saved}.`) || saved.startsWith(`${name}.`));
 }

@@ -89,10 +89,10 @@
 >
 	<fieldset class="govuk-fieldset" aria-describedby="api-call-defaults-hint">
 		<legend class="govuk-fieldset__legend govuk-fieldset__legend--s">
-			API call defaults
+			API Call defaults
 			<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">defaults.api_call</span>
 		</legend>
-		<div class="govuk-hint" id="api-call-defaults-hint">Every API call step uses these unless that step sets its own.</div>
+		<div class="govuk-hint" id="api-call-defaults-hint">Every API Call step uses these unless that step sets its own.</div>
 		{@render errorMessage('callTimeout')}
 		{@render errorMessage('attempts')}
 		{@render errorMessage('pauseBetween')}

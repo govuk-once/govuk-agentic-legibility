@@ -2,7 +2,7 @@ import { processToGraph, stateTitle } from '$lib/process-graph/process-to-graph'
 import type { ApiCallState } from '$lib/schema/workflow/api-call-state';
 import { isPlaceholderBodyValue, isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
 import type { Workflow } from '$lib/schema/workflow/workflow';
-import type { WorkingProcess } from '$lib/schema/frontend/working-process';
+import type { WorkingApiCall, WorkingProcess } from '$lib/schema/frontend/working-process';
 import { withEntryState } from '$lib/form-editor/step-values/step-values';
 
 /*
@@ -105,16 +105,24 @@ export function summariseBody(body: NonNullable<ApiCallState['body']>): BodySumm
 }
 
 /**
- * Connects one API call step of the form's main process to an endpoint by writing in the endpoint's method, service,
- * url and body. Everything else on the step, such as where it saves the reply, is kept, because those belong to the
- * journey and are checked in the step values. A code that is not an API call leaves the form as it is.
+ * Connects an API call step to an endpoint by writing in the endpoint's method, service, url and body. Everything else
+ * on the step, such as where it saves the reply, is kept, because those belong to the journey and are checked in the
+ * step's values.
+ */
+export function callWithEndpoint(call: WorkingApiCall, endpoint: FlexEndpoint): WorkingApiCall {
+	// The old body is taken out so a call to an endpoint that takes no body is saved without one.
+	const { body, ...rest } = call;
+	const { method, service, url } = endpoint;
+	const newBody = bodyForEndpoint(body, endpoint);
+	return { ...rest, method, service, url, ...(newBody && { body: newBody }) };
+}
+
+/**
+ * Connects one API call step of the form's main process to an endpoint. A code that is not an API call leaves the
+ * form as it is.
  */
 export function withEndpoint(workflow: Workflow, code: string, endpoint: FlexEndpoint): Workflow {
 	const state = workflow.processes[workflow.manifest.entry]?.states[code];
 	if (state?.state_type !== 'api_call') return workflow;
-	// The old body is taken out so a call to an endpoint that takes no body is saved without one.
-	const { body, ...rest } = state;
-	const { method, service, url } = endpoint;
-	const newBody = bodyForEndpoint(body, endpoint);
-	return withEntryState(workflow, code, { ...rest, method, service, url, ...(newBody && { body: newBody }) });
+	return withEntryState(workflow, code, callWithEndpoint(state, endpoint));
 }
