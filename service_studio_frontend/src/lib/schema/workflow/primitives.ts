@@ -71,6 +71,7 @@ const textNoteKeys = [
 	'answer_type',
 	'owner_first_name',
 	'owner_last_name',
+	'department_team',
 	'agent_page',
 	'agent_notes'
 ] as const;

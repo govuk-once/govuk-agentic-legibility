@@ -29,25 +29,13 @@ export interface DraftSummary {
 	savedAt: string;
 }
 
-// How far the reviews have got. It is kept beside the form and not inside it, because it is about the reviews and
-// not about the form, so a person can stop part way through a review and carry on later.
-export interface ReviewProgress {
-	// Whether the owner has read the citizen journey, which they confirm by going on from the owner review to sign off.
-	journeyRead: boolean;
-}
-
-// The progress of a draft that has not been reviewed yet.
-export const noReviewProgress: ReviewProgress = { journeyRead: false };
-
-// A whole saved draft: the form as the editor holds it, where its boxes were dragged to on the graph, and how far its
-// reviews have got.
+// A whole saved draft: the form as the editor holds it, and where its boxes were dragged to on the graph.
 export interface SavedDraft extends DraftSummary {
 	workflow: WorkingWorkflow;
 	// The slug of the example the form was started from, which the owner review compares the form with. A form made
 	// through Create has none. How it is used is in publishing/workflow-changes.ts.
 	startedFrom?: string;
 	positions: NodePositions;
-	reviewProgress: ReviewProgress;
 }
 
 // What opening a draft gives back. The form inside a draft that opens is not checked against the schema here,
@@ -73,9 +61,9 @@ const storedDraftSchema = z.object({
 		.object({ manifest: z.looseObject({ entry: z.string() }), processes: z.record(z.string(), z.unknown()) })
 		.refine((workflow) => workflow.manifest.entry in workflow.processes, 'The entry process is not in the draft'),
 	startedFrom: z.string().optional(),
-	positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() })),
-	// A draft saved before review progress was kept has none, and is read as not reviewed yet.
-	reviewProgress: z.object({ journeyRead: z.boolean() }).default(() => ({ journeyRead: false }))
+	// A draft saved before the owner review became one page also holds how far its review had got. That key is not
+	// listed here, so it is dropped when the draft is read and is gone the next time the draft is saved.
+	positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() }))
 });
 
 /**

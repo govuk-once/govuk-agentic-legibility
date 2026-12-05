@@ -5,7 +5,7 @@
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
 	import { stagesAt } from '$lib/components/progress-stages';
-	import { noReviewProgress, saveDraft, setOpenDraft, type DraftStage, type SavedDraft } from '$lib/drafts/draft-store';
+	import { saveDraft, setOpenDraft, type DraftStage, type SavedDraft } from '$lib/drafts/draft-store';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
@@ -18,15 +18,17 @@
 		// The form to edit. The page edits the process the manifest names as its entry. A form opened from a saved
 		// draft may be unfinished, so it is taken in its editing shape.
 		workflow: WorkingWorkflow;
-		// The saved draft the form was opened from, for its id, where its boxes were dragged to and how far its reviews
-		// have got. A form opened from an example has none, and is given an id the first time it is saved.
+		// The saved draft the form was opened from, for its id and where its boxes were dragged to. A form opened from an
+		// example has none, and is given an id the first time it is saved.
 		draft?: SavedDraft;
 		// The slug of the example the form was opened from, kept with the draft so the owner review can compare the form
 		// with it. It is only given when an example is opened, as a draft already holds its own.
 		startedFrom?: string;
+		// The view shown when the page opens. The owner review opens the developer view, and anything else the graph.
+		startView?: EditorView;
 	}
 
-	let { workflow, draft, startedFrom }: Props = $props();
+	let { workflow, draft, startedFrom, startView = 'graph' }: Props = $props();
 
 	// The form being edited. It starts as the one that was loaded and is replaced by a new copy with every change. It
 	// is not checked against the schema while it is being edited, because a journey is allowed to be unfinished then.
@@ -63,8 +65,7 @@
 			steps: counts.steps,
 			workflow: workingWorkflow,
 			startedFrom: draft?.startedFrom ?? startedFrom,
-			positions,
-			reviewProgress: draft?.reviewProgress ?? noReviewProgress
+			positions
 		});
 		setOpenDraft(draftId);
 	}
@@ -119,8 +120,8 @@
 	// graph more room.
 	let showModules = $state(true);
 
-	// Whether the graph or the developer view is shown. The graph is shown at first.
-	let view = $state<EditorView>('graph');
+	// Whether the graph or the developer view is shown. It starts with the view the page was opened with.
+	let view = $derived<EditorView>(startView);
 
 	// The steps and branches in the toolbar. They are also saved with a draft, so the list of drafts shows the same
 	// number of steps.

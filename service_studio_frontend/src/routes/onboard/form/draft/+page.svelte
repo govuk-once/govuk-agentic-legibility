@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import OnboardDraftPage from '$lib/components/OnboardDraftPage.svelte';
-	import { noReviewProgress, saveDraft, setOpenDraft } from '$lib/drafts/draft-store';
+	import { saveDraft, setOpenDraft } from '$lib/drafts/draft-store';
 	import { formCounts } from '$lib/form-editor/form-counts';
 	import type { ActionData } from './$types';
 
@@ -23,7 +23,7 @@
 		const { workflow } = form;
 		const id = crypto.randomUUID();
 		try {
-			await saveDraft({ id, name: workflow.manifest.description, stage: 'Edit', steps: counts?.steps ?? 0, workflow, positions: {}, reviewProgress: noReviewProgress });
+			await saveDraft({ id, name: workflow.manifest.description, stage: 'Edit', steps: counts?.steps ?? 0, workflow, positions: {} });
 		} catch {
 			return false;
 		}
