@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
 	import { stateHeading } from '$lib/form-editor/state-labels';
 	import type { WorkingState } from '$lib/schema/frontend/working-process';
@@ -8,30 +9,31 @@
 		currentState: WorkingState;
 		title: string;
 		onClose: () => void;
+		// What the card says about the state, under its title.
+		children: Snippet;
 	}
 
-	let { currentState, title, onClose }: Props = $props();
+	let { currentState, title, onClose, children }: Props = $props();
 </script>
 
-<!-- A state that a developer sets up cannot be changed in the graph or the list, so its card only names it and says
-	where it is set up. Its values are shown in developer view. -->
-<div class="developer-state-card" role="group" aria-label="{title}, set up by a developer">
-	<div class="developer-state-card__header">
+<!-- A card for a state that cannot be changed in the view it is opened from. A developer step opened in the graph or
+	the list is set up in developer view, and an input, a message or a decision opened in developer view is edited in
+	the graph or the list, so the card only names the state and shows what the view passes in. -->
+<div class="read-only-state-card" role="group" aria-label="{title}, read only">
+	<div class="read-only-state-card__header">
 		<EditCardHeader {...stateHeading(currentState)} />
 		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onClose}>Close</button>
 	</div>
 
-	<div class="developer-state-card__body">
+	<div class="read-only-state-card__body">
 		<!-- The title is shown in the body here, because this card has no title field that would show it. -->
 		<p class="govuk-body govuk-!-margin-bottom-0">{title}</p>
-		<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">
-			This step is configured in developer view.
-		</div>
+		{@render children()}
 	</div>
 </div>
 
 <style>
-	.developer-state-card {
+	.read-only-state-card {
 		display: flex;
 		flex-direction: column;
 		flex: 1 1 auto;
@@ -40,7 +42,7 @@
 		font-family: 'GDS Transport', arial, sans-serif;
 	}
 
-	.developer-state-card__header {
+	.read-only-state-card__header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -49,7 +51,7 @@
 		padding: 15px 15px 0;
 	}
 
-	.developer-state-card__body {
+	.read-only-state-card__body {
 		flex: 1 1 auto;
 		overflow-y: auto;
 		display: flex;

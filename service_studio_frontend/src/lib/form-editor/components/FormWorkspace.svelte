@@ -44,7 +44,8 @@
 	import ApiCallPanel from '$lib/form-editor/components/ApiCallPanel.svelte';
 	import AssignValues from '$lib/form-editor/components/AssignValues.svelte';
 	import DeveloperPanel from '$lib/form-editor/components/DeveloperPanel.svelte';
-	import DeveloperStateCard from '$lib/form-editor/components/DeveloperStateCard.svelte';
+	import ReadOnlyStateCard from '$lib/form-editor/components/ReadOnlyStateCard.svelte';
+	import StepSchemaDetails from '$lib/form-editor/components/StepSchemaDetails.svelte';
 	import WaitValues from '$lib/form-editor/components/WaitValues.svelte';
 	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
 	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
@@ -209,14 +210,19 @@
 	}
 
 	/**
+	 * Names the state a way out leads to, the same as the lists of choices name it.
+	 */
+	function nameOf(target: string | undefined): string {
+		return target === undefined ? 'Nothing yet' : (targets.find((option) => option.stateId === target)?.label ?? target);
+	}
+
+	/**
 	 * Says where a state leads, for the Goes to column of the list, naming each state the way the edit cards list
 	 * them. A decision with two ways out names both in the words its card gives them. One with more says how many
 	 * there are, because the full list would not fit in a row.
 	 */
 	function goesTo(code: string): string[] {
 		const state = process.states[code];
-		const nameOf = (target: string | undefined) =>
-			target === undefined ? 'Nothing yet' : (targets.find((option) => option.stateId === target)?.label ?? target);
 		if (state.state_type !== 'choice') return [nameOf(routesOf(state).find((route) => route.kind === 'next')?.target)];
 
 		const wayOuts = [...state.rules.map((rule) => rule.next), state.default];
@@ -524,11 +530,20 @@
 			</aside>
 		{:else if openState && selection.code}
 			{@const code = selection.code}
-			<!-- In the developer view a step a developer sets up opens a wide panel where its values are changed.
-				Anywhere else it opens a card that only names it. -->
+			<!-- In the developer view a step a developer sets up opens a wide panel where its values are changed, and an
+				input, a message or a decision opens a read only card of its schema values, because those are edited in the
+				graph and the list. Anywhere else a developer step opens a card that only names it. -->
 			{@const developerPanel = view === 'developer' && formDeveloperStateTypes.includes(openState.state_type)}
 			<aside class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']} aria-label="Edit card">
-				{#if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
+				{#if view === 'developer' && (openState.state_type === 'input' || openState.state_type === 'output' || openState.state_type === 'choice')}
+					<ReadOnlyStateCard currentState={openState} title={stateTitle(openState, code)} onClose={() => (selection = { code, open: false })}>
+						<StepSchemaDetails
+							state={openState}
+							rowLabels={openState.state_type === 'choice' ? decisionLabels(code, openState) : undefined}
+							{nameOf}
+						/>
+					</ReadOnlyStateCard>
+				{:else if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
 					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
 					{#key code}
 						<StateEditCard
@@ -590,11 +605,9 @@
 						</DeveloperPanel>
 					{/key}
 				{:else if !isEditableInForm(openState)}
-					<DeveloperStateCard
-						currentState={openState}
-						title={stateTitle(openState, code)}
-						onClose={() => (selection = { code, open: false })}
-					/>
+					<ReadOnlyStateCard currentState={openState} title={stateTitle(openState, code)} onClose={() => (selection = { code, open: false })}>
+						<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">This step is configured in developer view.</div>
+					</ReadOnlyStateCard>
 				{/if}
 			</aside>
 		{/if}
