@@ -21,9 +21,12 @@
 		// The saved draft the form was opened from, for its id, where its boxes were dragged to and how far its reviews
 		// have got. A form opened from an example has none, and is given an id the first time it is saved.
 		draft?: SavedDraft;
+		// The slug of the example the form was opened from, kept with the draft so the owner review can compare the form
+		// with it. It is only given when an example is opened, as a draft already holds its own.
+		startedFrom?: string;
 	}
 
-	let { workflow, draft }: Props = $props();
+	let { workflow, draft, startedFrom }: Props = $props();
 
 	// The form being edited. It starts as the one that was loaded and is replaced by a new copy with every change. It
 	// is not checked against the schema while it is being edited, because a journey is allowed to be unfinished then.
@@ -59,6 +62,7 @@
 			stage,
 			steps: counts.steps,
 			workflow: workingWorkflow,
+			startedFrom: draft?.startedFrom ?? startedFrom,
 			positions,
 			reviewProgress: draft?.reviewProgress ?? noReviewProgress
 		});

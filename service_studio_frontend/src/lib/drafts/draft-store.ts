@@ -43,6 +43,9 @@ export const noReviewProgress: ReviewProgress = { journeyRead: false };
 // reviews have got.
 export interface SavedDraft extends DraftSummary {
 	workflow: WorkingWorkflow;
+	// The slug of the example the form was started from, which the owner review compares the form with. A form made
+	// through Create has none. How it is used is in publishing/workflow-changes.ts.
+	startedFrom?: string;
 	positions: NodePositions;
 	reviewProgress: ReviewProgress;
 }
@@ -69,6 +72,7 @@ const storedDraftSchema = z.object({
 	workflow: z
 		.object({ manifest: z.looseObject({ entry: z.string() }), processes: z.record(z.string(), z.unknown()) })
 		.refine((workflow) => workflow.manifest.entry in workflow.processes, 'The entry process is not in the draft'),
+	startedFrom: z.string().optional(),
 	positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() })),
 	// A draft saved before review progress was kept has none, and is read as not reviewed yet.
 	reviewProgress: z.object({ journeyRead: z.boolean() }).default(() => ({ journeyRead: false }))
