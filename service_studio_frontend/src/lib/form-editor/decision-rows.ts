@@ -68,7 +68,7 @@ function ruleRowLabels(choice: WorkingChoice): string[] {
 /**
  * Names every way out of a decision in the words that suit what it follows. A decision that follows a developer
  * step and no input names its ways out by their rules, and any other decision names them by the answers. The
- * decision card and the list of steps both name the ways out this way.
+ * decision card and its read only card in the developer view both name the ways out this way.
  */
 export function wayOutLabels(choice: WorkingChoice, input: WorkingInput | undefined, afterDeveloperStep: boolean): string[] {
 	return afterDeveloperStep && !input ? ruleRowLabels(choice) : decisionRowLabels(choice, input);

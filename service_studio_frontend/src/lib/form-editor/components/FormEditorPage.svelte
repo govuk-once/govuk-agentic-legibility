@@ -90,7 +90,7 @@
 	let layoutRound = $state(0);
 
 	// Arranges the whole graph again and forgets where boxes were dragged to. Moving a step in the journey does this,
-	// so the graph follows the new order of the list.
+	// so the graph follows the new order of the steps.
 	function rearrange() {
 		positions = {};
 		layoutRound += 1;
@@ -115,7 +115,7 @@
 	// graph more room.
 	let showModules = $state(true);
 
-	// Whether the graph or the list of steps is shown. The graph is shown at first.
+	// Whether the graph or the developer view is shown. The graph is shown at first.
 	let view = $state<EditorView>('graph');
 
 	// The steps and branches in the toolbar. They are also saved with a draft, so the list of drafts shows the same

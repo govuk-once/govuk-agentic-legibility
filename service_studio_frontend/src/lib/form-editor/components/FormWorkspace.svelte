@@ -1,7 +1,7 @@
 <script module lang="ts">
-	// The ways the form can be shown: as a graph, as a list of its steps, or as the list a developer uses to set up the
-	// technical steps and the settings of the whole workflow.
-	export type EditorView = 'graph' | 'list' | 'developer';
+	// The ways the form can be shown: as a graph, or as the list a developer uses to set up the technical steps and the
+	// settings of the whole workflow.
+	export type EditorView = 'graph' | 'developer';
 </script>
 
 <script lang="ts">
@@ -10,7 +10,7 @@
 	import StateCard from '$lib/process-graph/StateCard.svelte';
 	import StepRail from '$lib/process-graph/StepRail.svelte';
 	import type { DraftSet } from '$lib/process-graph/drafts';
-	import type { DeletedElements, NodePositions } from '$lib/process-graph/process-graph-types';
+	import type { DeletedElements, NodePositions, StateReorder } from '$lib/process-graph/process-graph-types';
 	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
@@ -31,7 +31,6 @@
 	import { formPaletteTools } from '$lib/form-editor/palette-tools';
 	import { formStepBlock } from '$lib/form-editor/step-blocks';
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
-	import { routesOf } from '$lib/schema/frontend/routes';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
 	import { answerKindLabels, stateHeading, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
 	import { stepValuesSummary } from '$lib/form-editor/step-values/step-values';
@@ -65,8 +64,8 @@
 		// Shows the module menu across the top. The page holds it, so the menu stays open or closed when this
 		// component is shown afresh.
 		showModules: boolean;
-		// Whether the graph or the list is shown. The page holds it for the same reason as the module menu, and hides
-		// the Add module button while the list is shown.
+		// Whether the graph or the developer view is shown. The page holds it for the same reason as the module menu,
+		// and hides the Add module button while the developer view is shown.
 		view: EditorView;
 		// Where the person has dragged boxes to, and the call that records a drag. The page holds them, so they last
 		// when the error states are shown or hidden and this component is shown afresh.
@@ -114,11 +113,12 @@
 		onSendToOwnerReview
 	}: Props = $props();
 
-	// The graph is built once here and shared, so the canvas and the list always show the same titles and numbers.
+	// The graph is built once here and shared, so the canvas and the developer view always show the same titles and
+	// numbers.
 	const graph = $derived(processToGraph(process));
 
-	// What is shown with the error states on or off. The list uses it, so it never offers a step that is not on the
-	// graph.
+	// What is shown with the error states on or off. The developer view uses it, so it never lists a step that is not
+	// on the graph.
 	const shown = $derived(visibleGraph(graph, { showErrorRoutes: showErrorStates }));
 	const rows = $derived(stateRows(shown.nodes));
 
@@ -184,8 +184,8 @@
 		if (!sendRefused) sendFailed = !(await onSendToOwnerReview());
 	}
 
-	// The state highlighted on the graph and in the list, and whether its card is open in place of the list. They
-	// are held together so choosing a different state always closes a card that was left open.
+	// The state highlighted on the graph and in the developer view, and whether its card is open. They are held
+	// together so choosing a different state always closes a card that was left open.
 	let selection = $state<{ code: string | null; open: boolean }>({ code: null, open: false });
 	const selectedStateId = $derived(selection.code);
 
@@ -199,9 +199,9 @@
 	}
 
 	/**
-	 * Names each way out of a decision, for its card and for the Goes to column of the list. A decision that follows a
-	 * developer step, such as an API call, has its ways out named by their rules, because they test what that step
-	 * saved and not an answer.
+	 * Names each way out of a decision, for its edit card and its read only card in the developer view. A decision that
+	 * follows a developer step, such as an API call, has its ways out named by their rules, because they test what
+	 * that step saved and not an answer.
 	 */
 	function decisionLabels(code: string, state: WorkingChoice): string[] {
 		const found = stateBefore(process, code);
@@ -214,21 +214,6 @@
 	 */
 	function nameOf(target: string | undefined): string {
 		return target === undefined ? 'Nothing yet' : (targets.find((option) => option.stateId === target)?.label ?? target);
-	}
-
-	/**
-	 * Says where a state leads, for the Goes to column of the list, naming each state the way the edit cards list
-	 * them. A decision with two ways out names both in the words its card gives them. One with more says how many
-	 * there are, because the full list would not fit in a row.
-	 */
-	function goesTo(code: string): string[] {
-		const state = process.states[code];
-		if (state.state_type !== 'choice') return [nameOf(routesOf(state).find((route) => route.kind === 'next')?.target)];
-
-		const wayOuts = [...state.rules.map((rule) => rule.next), state.default];
-		if (wayOuts.length > 2) return [`Depends on the answer, ${wayOuts.length} routes`];
-		const labels = decisionLabels(code, state);
-		return wayOuts.map((target, index) => `${labels[index]}: ${nameOf(target)}`);
 	}
 
 	/**
@@ -254,14 +239,14 @@
 	// choosing a state closes it and opening it closes the card.
 	let settingsOpen = $state(false);
 
-	// Highlights a state without opening its card, which is what choosing a card in the list does.
+	// Highlights a state without opening its card, which is what choosing a row in the developer view does.
 	function highlight(code: string | null) {
 		settingsOpen = false;
 		if (code !== selection.code) selection = { code, open: false };
 	}
 
 	// Highlights a state and opens its card when it has one, which is what choosing a box on the graph, the Edit
-	// link of a card in the list, and adding a new step all do.
+	// link of a row in the developer view, and adding a new step all do.
 	function openCard(code: string | null) {
 		settingsOpen = false;
 		selection = { code, open: code !== null && hasCard(process.states[code]) };
@@ -275,8 +260,8 @@
 
 	// The state whose card is open.
 	const openState = $derived(selection.open && selection.code ? process.states[selection.code] : undefined);
-	// The row of the highlighted state, whether or not its card is open, for the line under the heading of the list
-	// and the step's edit card. An end has no row, and a decision has a row with no number.
+	// The row of the highlighted state, whether or not its card is open, for the step's edit card. An end has no row,
+	// and a decision has a row with no number.
 	const selectedRow = $derived(rows.find((row) => row.stateId === selection.code));
 
 	// Why the last change could not be made, in words, shown over the canvas until it is dismissed. It is empty when
@@ -324,14 +309,15 @@
 	}
 
 	// Moves a step up or down the journey, taking with it the assign that saves an answer before it, or every state
-	// of its module. The graph is arranged again, so the boxes follow the new order of the list.
+	// of its module. The graph is arranged again, so the boxes follow the new order of the steps.
 	function moveStep(code: string, direction: 'up' | 'down') {
 		applyChange((direction === 'up' ? moveEarlier : moveLater)(process, code, formStepBlock));
 		onRearrange();
 	}
 
-	// Whether a step can move up or down, and the calls that move it, for its row in the list and in the developer view.
-	function reorderFor(code: string) {
+	// Whether a step can move up or down, and the calls that move it, for its row in the developer view and for the
+	// arrows beside it on the graph when it is selected.
+	function reorderFor(code: string): StateReorder {
 		return {
 			canMoveUp: canMoveEarlier(process, code, formStepBlock),
 			canMoveDown: canMoveLater(process, code, formStepBlock),
@@ -361,7 +347,6 @@
 {#snippet viewToggle()}
 	<div class="view-toggle" role="group" aria-label="View">
 		<button class="view-toggle__button" type="button" aria-pressed={view === 'graph'} onclick={() => (view = 'graph')}>Graph</button>
-		<button class="view-toggle__button" type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
 		<button class="view-toggle__button" type="button" aria-pressed={view === 'developer'} onclick={() => (view = 'developer')}>
 			Developer
 		</button>
@@ -400,48 +385,13 @@
 				onDeleteStates={removeFromProcess}
 				{problemMarks}
 				{hints}
+				reorder={reorderFor}
 			/>
-		{:else if view === 'list'}
-			<div class="form-workspace__list">
-				<div class="form-workspace__list-toggle">{@render viewToggle()}</div>
-
-				<!-- The headings name the columns for a sighted person. Each row is named in full to a screen reader, so
-					the headings are hidden from it. -->
-				<div class="form-workspace__list-headings" aria-hidden="true">
-					<span></span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">No.</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Step</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Type</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Goes to</span>
-					<span></span>
-				</div>
-
-				<!-- A step is removed from the graph or its card, not from the list. -->
-				{#each rows as row (row.stateId)}
-					<StateCard
-						stateId={row.stateId}
-						number={row.number}
-						title={row.title}
-						tagLabel={stateLabels[row.stateType]}
-						tagColour={stateTagColours[row.stateType]}
-						selected={row.stateId === selectedStateId}
-						reorder={reorderFor(row.stateId)}
-						onSelect={highlight}
-						onEdit={openCard}
-					>
-						<div class="form-workspace__cell">
-							{#each goesTo(row.stateId) as line, index (index)}
-								<p class="govuk-body govuk-!-margin-bottom-0">{line}</p>
-							{/each}
-						</div>
-					</StateCard>
-				{/each}
-			</div>
 		{:else}
-			<!-- The developer view lists the same steps, which move up and down in the same way as in the list. Each row
-				says what the step does technically. The steps a developer sets up are tinted green when ready and yellow
+			<!-- The developer view lists the steps of the graph, which move up and down in the same way as on the graph.
+				Each row says what the step does technically. The steps a developer sets up are tinted green when ready and yellow
 				when they need a fix, and the others can still be opened. -->
-			<div class="form-workspace__list form-workspace__list--developer">
+			<div class="form-workspace__list">
 				<div class="form-workspace__list-toggle form-workspace__developer-toolbar">
 					{@render viewToggle()}
 					<!-- The Flex banner says how many API Call steps still need connecting and opens the first of them. It is
@@ -482,6 +432,8 @@
 					</button>
 				</div>
 
+				<!-- The headings name the columns for a sighted person. Each row is named in full to a screen reader, so the
+					headings are hidden from it. -->
 				<div class="form-workspace__list-headings" aria-hidden="true">
 					<span></span>
 					<span class="govuk-body-s govuk-!-margin-bottom-0">No.</span>
@@ -514,7 +466,7 @@
 			</div>
 		{/if}
 
-		<!-- The card of the chosen state opens on the right, beside the graph or the list. The workflow settings open
+		<!-- The card of the chosen state opens on the right, beside the graph or the developer view. The workflow settings open
 			there too, only from the developer view. -->
 		{#if settingsOpen && view === 'developer'}
 			<aside class="form-workspace__panel form-workspace__panel--wide" aria-label="Workflow settings">
@@ -532,7 +484,7 @@
 			{@const code = selection.code}
 			<!-- In the developer view a step a developer sets up opens a wide panel where its values are changed, and an
 				input, a message or a decision opens a read only card of its schema values, because those are edited in the
-				graph and the list. Anywhere else a developer step opens a card that only names it. -->
+				graph. On the graph a developer step opens a card that only names it. -->
 			{@const developerPanel = view === 'developer' && formDeveloperStateTypes.includes(openState.state_type)}
 			<aside class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']} aria-label="Edit card">
 				{#if view === 'developer' && (openState.state_type === 'input' || openState.state_type === 'output' || openState.state_type === 'choice')}
@@ -647,7 +599,7 @@
 
 <style>
 	/* The module menu, while it is shown, runs across the top and the problems bar along the bottom. Between them sit
-		the graph or the list, then the card when one is open, then the rail with the graph. */
+		the graph or the developer view, then the card when one is open, then the rail with the graph. */
 	.form-workspace {
 		display: flex;
 		flex-direction: column;
@@ -663,7 +615,7 @@
 	}
 
 	/* Sits on top of the graph, below the reasons a change was refused, which lie across the top of the graph. It is
-		40px from the left, in line with GOV.UK in the header, the form name in the toolbar and the list. */
+		40px from the left, in line with GOV.UK in the header, the form name in the toolbar and the developer view. */
 	.form-workspace__graph-toggle {
 		position: absolute;
 		top: 15px;
@@ -690,16 +642,18 @@
 		flex-basis: max(620px, 43%);
 	}
 
-	/* The list takes the width the graph had, and scrolls on its own. It is a grid whose columns are the arrows, the
-		number, the step, the type, where it goes and Edit. Each row takes these columns from it, so the columns line
-		up. The type column is wider than its longest tag, which leaves a gap before where it goes, and the step column
-		takes two parts of the space left to the three parts where it goes takes. */
+	/* The developer view's list takes the width the graph had, and scrolls on its own. It is a grid whose columns are
+		the arrows, the number, the step, the type, the technical detail and Edit. Each row takes these columns from it,
+		so the columns line up. The type column is wider than its longest tag, which leaves a gap before the technical
+		detail, and the step column takes two parts of the space left to the three parts the technical detail takes. Its
+		panel is wide, so on a smaller screen the step and its technical detail keep a readable width and the list
+		scrolls sideways instead of squeezing them over each other. */
 	.form-workspace__list {
 		flex: 1 1 auto;
 		min-width: 0;
-		overflow-y: auto;
+		overflow: auto;
 		display: grid;
-		grid-template-columns: auto auto minmax(0, 2fr) 150px minmax(0, 3fr) auto;
+		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 3fr) auto;
 		align-content: start;
 		column-gap: 15px;
 	}
@@ -751,14 +705,6 @@
 	.form-workspace__flex-banner-link {
 		margin-left: auto;
 		white-space: nowrap;
-	}
-
-	/* The developer view shows the technical detail of each step where it goes. Its panel is wide, so on a smaller
-		screen the step and its technical detail keep a readable width and the list scrolls sideways instead of
-		squeezing them over each other. */
-	.form-workspace__list--developer {
-		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 3fr) auto;
-		overflow-x: auto;
 	}
 
 	.form-workspace__list-headings {

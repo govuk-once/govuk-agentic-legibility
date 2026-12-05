@@ -16,9 +16,9 @@
 	let { currentState, title, onClose, children }: Props = $props();
 </script>
 
-<!-- A card for a state that cannot be changed in the view it is opened from. A developer step opened in the graph or
-	the list is set up in developer view, and an input, a message or a decision opened in developer view is edited in
-	the graph or the list, so the card only names the state and shows what the view passes in. -->
+<!-- A card for a state that cannot be changed in the view it is opened from. A developer step opened on the graph is
+	set up in developer view, and an input, a message or a decision opened in developer view is edited on the graph,
+	so the card only names the state and shows what the view passes in. -->
 <div class="read-only-state-card" role="group" aria-label="{title}, read only">
 	<div class="read-only-state-card__header">
 		<EditCardHeader {...stateHeading(currentState)} />

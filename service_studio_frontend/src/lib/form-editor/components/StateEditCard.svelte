@@ -24,7 +24,7 @@
 	interface Props {
 		// The input or message as it is now. The card starts from it and only changes a copy.
 		currentState: Extract<WorkingState, { state_type: 'input' | 'output' }>;
-		// The number and the title the step has on the graph and in the list. They are only read out to a screen
+		// The number and the title the step has on the graph. They are only read out to a screen
 		// reader, because the title field below already shows the title.
 		number: number;
 		title: string;

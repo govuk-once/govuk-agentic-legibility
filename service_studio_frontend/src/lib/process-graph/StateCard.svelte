@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
+	import type { StateReorder } from '$lib/process-graph/process-graph-types';
+	import { stateLabel } from '$lib/process-graph/state-rows';
 
 	interface Props {
 		stateId: string;
@@ -15,12 +17,7 @@
 		// ready and yellow when it has a problem to fix, so the rows that need an edit stand out.
 		tint?: 'ready' | 'needs-fix';
 		// Whether the state can move up or down, and the calls that move it.
-		reorder: {
-			canMoveUp: boolean;
-			canMoveDown: boolean;
-			onMoveUp: (stateId: string) => void;
-			onMoveDown: (stateId: string) => void;
-		};
+		reorder: StateReorder;
 		onSelect: (stateId: string) => void;
 		onEdit: (stateId: string) => void;
 		// The cells between the type and Edit, such as where the state leads or its technical detail. The list gives
@@ -30,8 +27,7 @@
 
 	let { stateId, number, title, tagLabel, tagColour, selected, tint, reorder, onSelect, onEdit, children }: Props = $props();
 
-	// How the row is named to a screen reader, such as "step 3: Your name" or "decision: Repeat question".
-	const label = $derived(number === undefined ? `decision: ${title}` : `step ${number}: ${title}`);
+	const label = $derived(stateLabel({ number, title }));
 </script>
 
 <!-- One row of the list of steps. Each part of the row is a column of the grid of the list it sits in, so the
@@ -45,6 +41,7 @@
 	<div class="state-card__control">
 		<StateReorderButtons
 			{label}
+			layout="stacked"
 			canMoveUp={reorder.canMoveUp}
 			canMoveDown={reorder.canMoveDown}
 			onMoveUp={() => reorder.onMoveUp(stateId)}

@@ -74,6 +74,15 @@ export type DeletedElements = {
 	lines: Array<{ source: string; path: (string | number)[]; target: string }>;
 };
 
+// Whether a state can move up or down the journey, and the calls that move it, for the arrows beside it in the list
+// and on the graph.
+export type StateReorder = {
+	canMoveUp: boolean;
+	canMoveDown: boolean;
+	onMoveUp: (stateId: string) => void;
+	onMoveDown: (stateId: string) => void;
+};
+
 // A problem to mark on the strip down the edge of the canvas: the state it is about, whether it is an error or a
 // warning, and the words that say what it is, for a screen reader and the tooltip.
 export type ProblemMark = { stateId: string; severity: ProblemSeverity; label: string };

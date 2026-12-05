@@ -32,6 +32,14 @@ export function stateRows(nodes: ProcessNode[]): StateRow[] {
 }
 
 /**
+ * Names a state to a screen reader, such as "step 3: Your name" or "decision: Repeat question". The list and the move
+ * arrows on the graph both use it, so a state is named the same way in each.
+ */
+export function stateLabel(row: Pick<StateRow, 'title' | 'number'>): string {
+	return row.number === undefined ? `decision: ${row.title}` : `step ${row.number}: ${row.title}`;
+}
+
+/**
  * One state that a route can lead to, with the words that name it in a list of choices.
  */
 export type TargetOption = { stateId: string; label: string };

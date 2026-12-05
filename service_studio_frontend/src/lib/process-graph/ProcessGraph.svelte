@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { SvelteFlow, Background, Controls, MarkerType, MiniMap, useSvelteFlow, type Edge, type Node } from '@xyflow/svelte';
+	import { SvelteFlow, Background, Controls, MarkerType, MiniMap, NodeToolbar, Position, useSvelteFlow, type Edge, type Node } from '@xyflow/svelte';
+	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
+	import { stateLabel, stateRows } from '$lib/process-graph/state-rows';
 	import StepNode from '$lib/graph-kit/StepNode.svelte';
 	import ConditionNode from '$lib/graph-kit/ConditionNode.svelte';
 	import TerminalNode from '$lib/graph-kit/TerminalNode.svelte';
@@ -12,7 +14,15 @@
 	import { arrangeProcessGraph, placeBesideNeighbours } from '$lib/process-graph/arrange';
 	import type { Draft, DraftSet, Endpoint } from '$lib/process-graph/drafts';
 	import { separateEndDots, startNodeId, visibleGraph } from '$lib/process-graph/process-to-graph';
-	import type { DeletedElements, NodePositions, ProblemMark, ProcessGraphElements, ProcessNode, StepOutlineColours } from '$lib/process-graph/process-graph-types';
+	import type {
+		DeletedElements,
+		NodePositions,
+		ProblemMark,
+		ProcessGraphElements,
+		ProcessNode,
+		StateReorder,
+		StepOutlineColours
+	} from '$lib/process-graph/process-graph-types';
 
 	interface Props {
 		// The nodes and edges of the process, built by the component that owns it so the list of states uses the same ones.
@@ -53,6 +63,9 @@
 		problemMarks?: ProblemMark[];
 		// The best practice hints to draw beside the shapes they are about. An editor that gives none has no hints.
 		hints?: CanvasHint[];
+		// Whether a state can move up or down the journey, and the calls that move it. When given, the selected box or
+		// diamond shows up and down arrows beside it. An editor that gives none has no arrows on the graph.
+		reorder?: (stateId: string) => StateReorder;
 	}
 
 	let {
@@ -71,7 +84,8 @@
 		onDropShape,
 		onDeleteElements,
 		problemMarks,
-		hints = []
+		hints = [],
+		reorder
 	}: Props = $props();
 
 	// The node components for a step, a decision and the start and end dots are shared with the other graph editor,
@@ -171,6 +185,15 @@
 	);
 
 	const edges = $derived<Edge[]>([...shown.edges, ...draftEdges]);
+
+	// The selected box or diamond that the move arrows are shown beside, with the words that name it. The start and end
+	// dots never move, so they have no arrows.
+	const movable = $derived.by(() => {
+		if (!reorder || !selectedStateId) return undefined;
+		const node = laidOut.find((each) => each.type !== 'terminal' && each.data.stateId === selectedStateId);
+		const row = stateRows(laidOut).find((each) => each.stateId === selectedStateId);
+		return node && row ? { nodeId: node.id, stateId: row.stateId, label: stateLabel(row) } : undefined;
+	});
 
 	// The canvas's own helpers, which turn a point on the screen into a place on the canvas when a shape is dropped.
 	// This component draws the canvas and so is not inside it, which is why ProcessCanvas wraps it in a
@@ -357,6 +380,21 @@
 		<MiniMap pannable zoomable position="bottom-left" class="process-graph__minimap" />
 		{#if problemMarks && problemMarks.length > 0}
 			<ProblemStrip marks={problemMarks} />
+		{/if}
+		{#if reorder && movable}
+			{@const rules = reorder(movable.stateId)}
+			<!-- The arrows sit to the right of the selected state and follow it as the canvas is moved or zoomed. They are
+				shown whenever it is selected, because the selection is held by the editor and not by the canvas. -->
+			<NodeToolbar nodeId={movable.nodeId} position={Position.Right} offset={10} isVisible>
+				<StateReorderButtons
+					label={movable.label}
+					layout="side-by-side"
+					canMoveUp={rules.canMoveUp}
+					canMoveDown={rules.canMoveDown}
+					onMoveUp={() => rules.onMoveUp(movable.stateId)}
+					onMoveDown={() => rules.onMoveDown(movable.stateId)}
+				/>
+			</NodeToolbar>
 		{/if}
 	</SvelteFlow>
 </section>

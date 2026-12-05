@@ -19,7 +19,14 @@
 	import { SvelteFlowProvider } from '@xyflow/svelte';
 	import ProcessGraph from '$lib/process-graph/ProcessGraph.svelte';
 	import type { CanvasHint } from '$lib/hints/hint-nodes';
-	import type { DeletedElements, NodePositions, ProblemMark, ProcessGraphElements, StepOutlineColours } from '$lib/process-graph/process-graph-types';
+	import type {
+		DeletedElements,
+		NodePositions,
+		ProblemMark,
+		ProcessGraphElements,
+		StateReorder,
+		StepOutlineColours
+	} from '$lib/process-graph/process-graph-types';
 
 	/*
 		The graph and the message that explains a refused change, with everything the person can do on the canvas:
@@ -67,6 +74,9 @@
 		problemMarks?: ProblemMark[];
 		// The best practice hints to draw beside the shapes they are about. An editor that gives none has no hints.
 		hints?: CanvasHint[];
+		// Whether a state can move up or down the journey, and the calls that move it. An editor that gives this has up
+		// and down arrows beside the selected state on the graph.
+		reorder?: (stateId: string) => StateReorder;
 	}
 
 	let {
@@ -88,7 +98,8 @@
 		onEditState,
 		onDeleteStates,
 		problemMarks,
-		hints
+		hints,
+		reorder
 	}: Props = $props();
 
 	/**
@@ -235,6 +246,7 @@
 			onDeleteElements={handleDeleteElements}
 			{problemMarks}
 			{hints}
+			{reorder}
 		/>
 	</SvelteFlowProvider>
 

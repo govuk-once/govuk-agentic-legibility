@@ -2,8 +2,8 @@
 	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/frontend/working-process';
 
 	/*
-		The schema values of an input, a message or a decision, for the developer view. These steps are edited in the
-		graph and the list, so here they are read only. The values are shown as the schema holds them, so a developer
+		The schema values of an input, a message or a decision, for the developer view. These steps are edited on the
+		graph, so here they are read only. The values are shown as the schema holds them, so a developer
 		setting up an API call or an assign can see the names these steps save and read.
 	*/
 	interface Props {
