@@ -61,7 +61,7 @@ pnpm test
 
 ### Starting
 
-* `/` opens the start page, `/onboard`. Start a new form from here, or open a saved draft from Your drafts. Starting a new service is inactive for now. However, the routes can be reached by manually typing the local urls.
+* `/` opens the start page, `/onboard`. Start a new form or a new service from here, or open a saved draft from Your drafts.
 * `/onboard/form/method` asks how to draft the form: with the assistant, or from an existing GOV.UK form. Starting with a blank graph is not available yet.
 * `/onboard/form/details` takes a name, a description and links, and generates a first draft.
 * `/onboard/form/draft` shows the draft, with how many steps and branches it has. It also shows any errors from generation, and suggests running it again if the draft fails validation. Edit opens it in the editor.

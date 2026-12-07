@@ -15,8 +15,8 @@
 		caption: string;
 		// What drafting with the assistant does, in the words of the route's own kind of draft.
 		automationHint: string;
-		// Starting from something that already exists. A kind of draft that has nothing to start from leaves it out.
-		existingOption?: { label: string; hint: string };
+		// Starting from something that already exists, in the words of the route's own kind of draft.
+		existingOption: { label: string; hint: string };
 	}
 
 	let { backHref, caption, automationHint, existingOption }: Props = $props();
@@ -37,7 +37,7 @@
 			hint: automationHint,
 			recommended: true
 		},
-		...(existingOption ? [{ value: 'existing' as const, ...existingOption }] : []),
+		{ value: 'existing', ...existingOption },
 		{
 			value: 'blank',
 			label: 'Start with a blank graph',

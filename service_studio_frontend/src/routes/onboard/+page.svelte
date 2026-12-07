@@ -32,13 +32,12 @@
 	<title>Create a service | Service Studio</title>
 </svelte:head>
 
-<!-- One way to start something new. A start that cannot be used yet has no link, and its button is switched off. -->
 {#snippet startOption(
 	id: string,
 	heading: string,
 	intro: string,
 	next: string,
-	href?: ResolvedPathname
+	href: ResolvedPathname
 )}
 	<section class="onboard-start" aria-labelledby="{id}-heading">
 		<div class="govuk-!-padding-5">
@@ -48,34 +47,23 @@
 
 		<!-- The lower panel separates the action from its explanation without introducing another card. -->
 		<div class="onboard-start__action govuk-!-padding-5">
-			{#if href}
-				<a class="govuk-button govuk-button--start" {href}>
-					{heading}
-					{@render startIcon()}
-				</a>
-			{:else}
-				<button class="govuk-button govuk-button--start" type="button" disabled>
-					{heading}
-					{@render startIcon()}
-				</button>
-			{/if}
+			<a class="govuk-button govuk-button--start" {href}>
+				{heading}
+				<svg
+					class="govuk-button__start-icon"
+					xmlns="http://www.w3.org/2000/svg"
+					width="17.5"
+					height="19"
+					viewBox="0 0 33 40"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z" />
+				</svg>
+			</a>
 			<p class="govuk-body govuk-!-margin-bottom-0">{next}</p>
 		</div>
 	</section>
-{/snippet}
-
-{#snippet startIcon()}
-	<svg
-		class="govuk-button__start-icon"
-		xmlns="http://www.w3.org/2000/svg"
-		width="17.5"
-		height="19"
-		viewBox="0 0 33 40"
-		aria-hidden="true"
-		focusable="false"
-	>
-		<path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z" />
-	</svg>
 {/snippet}
 
 <!-- The shared header and progress sequence place onboarding within the same Service Studio process as editing. -->
@@ -99,7 +87,8 @@
 				'start-service',
 				'Start a new service',
 				'Create agentically legible service graphs that include steps and conditions.',
-				'Not available yet.'
+				'Next you will choose how to draft it: with automation, or from an existing service.',
+				resolve('/onboard/service/method')
 			)}
 		</div>
 
