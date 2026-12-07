@@ -24,11 +24,11 @@ const areaPrefixes: [string, Area][] = [
 	['src/routes/owner-review/form/', 'form']
 ];
 
-// What each area may import from. The shared area depends on nothing but itself, and no editor depends
-// on another, so each can be removed alone.
+// What each area may import from. The shared area depends on nothing but itself. Services open in the form
+// editor, so the service area may use it, and the form area never depends on services.
 const mayImport: Record<Area, Area[]> = {
 	shared: ['shared'],
-	service: ['shared', 'service'],
+	service: ['shared', 'service', 'form'],
 	form: ['shared', 'form']
 };
 

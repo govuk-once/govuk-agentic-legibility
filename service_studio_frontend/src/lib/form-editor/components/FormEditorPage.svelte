@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, pushState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { ContextItem } from '$lib/components/context';
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
@@ -11,6 +12,7 @@
 		type DraftStage,
 		type SavedDraft
 	} from '$lib/drafts/draft-store';
+	import { tidyCode } from '$lib/graph-kit/tidy-code';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
@@ -21,8 +23,8 @@
 	import type { EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 
 	interface Props {
-		// The form to edit. The page edits the process the manifest names as its entry. A form opened from a saved
-		// draft may be unfinished, so it is taken in its editing shape.
+		// The form or service to edit. One opened from a saved draft may be unfinished, so it is taken in its editing
+		// shape.
 		workflow: WorkingWorkflow;
 		// The saved draft the form was opened from, for its id and where its boxes were dragged to. A form opened from an
 		// example has none, and is given an id the first time it is saved.
@@ -43,8 +45,18 @@
 	// The id the form is saved under, once it has one.
 	let draftId = $derived(draft?.id);
 
-	const processId = $derived(workflow.manifest.entry);
+	// The id of the process being edited. It is kept in the browser's history, so the Back button goes back to the
+	// process before and not out of the editor, which would lose any changes that are not saved. The page opens on the
+	// entry process, which is the only one a form has.
+	const processId = $derived.by(() => {
+		const opened = page.state.processId;
+		return opened && opened in workingWorkflow.processes ? opened : workflow.manifest.entry;
+	});
 	const process = $derived(workingWorkflow.processes[processId]);
+
+	function openProcess(id: string) {
+		pushState('', { processId: id });
+	}
 
 	// Takes in the changed process and keeps it as the one on the graph.
 	function changeProcess(updated: WorkingProcess) {
@@ -71,7 +83,7 @@
 			id: draftId,
 			name: workflow.manifest.description,
 			stage,
-			steps: counts.steps,
+			steps: totalSteps,
 			workflow: workingWorkflow,
 			startedFrom: draft?.startedFrom ?? startedFrom,
 			positions: positionsByProcess
@@ -142,9 +154,16 @@
 	// Whether the graph or the developer view is shown. It starts with the view the page was opened with.
 	let view = $derived<EditorView>(startView);
 
-	// The steps and branches in the toolbar. They are also saved with a draft, so the list of drafts shows the same
-	// number of steps.
+	// The steps and branches in the toolbar, which are those of the process on the graph.
 	const counts = $derived(formCounts(process));
+
+	// The steps of every process, saved with a draft so the list of drafts shows the size of the whole form or service.
+	const totalSteps = $derived(
+		Object.values(workingWorkflow.processes).reduce(
+			(total, each) => total + formCounts(each).steps,
+			0
+		)
+	);
 </script>
 
 <svelte:head>
@@ -161,6 +180,26 @@
 			<h2 class="govuk-heading-s govuk-!-margin-bottom-0 form-editor-page__toolbar-title">
 				{workflow.manifest.description}
 			</h2>
+			<!-- A form has one process, so there is nothing to choose between. -->
+			{#if workingWorkflow.manifest.processes.length > 1}
+				<div class="form-editor-page__process-picker">
+					<label
+						class="govuk-label govuk-!-font-size-16 govuk-!-margin-bottom-0"
+						for="process-select"
+					>
+						Process
+					</label>
+					<select
+						class="govuk-select govuk-!-font-size-16 form-editor-page__process-select"
+						id="process-select"
+						bind:value={() => processId, openProcess}
+					>
+						{#each workingWorkflow.manifest.processes as listed (listed.process_id)}
+							<option value={listed.process_id}>{tidyCode(listed.process_id)}</option>
+						{/each}
+					</select>
+				</div>
+			{/if}
 			<div class="form-editor-page__toolbar-stats">
 				<span class="govuk-body-s govuk-!-margin-bottom-0 form-editor-page__stat">
 					<strong>{counts.steps}</strong>
@@ -242,9 +281,9 @@
 		{/if}
 	</div>
 
-	<!-- Shown afresh when the error states are shown or hidden, because the graph is arranged again then. Each time
-		the view fits to the new graph and no state stays selected from the one before. -->
-	{#key showErrorStates}
+	<!-- Shown afresh for each process, and when the error states are shown or hidden, because the graph is arranged
+		again then. Each time the view fits to the new graph and no state stays selected from the one before. -->
+	{#key `${processId}:${showErrorStates}`}
 		<FormWorkspace
 			{process}
 			processes={workingWorkflow.processes}
@@ -261,6 +300,7 @@
 			{drafts}
 			onChangeDrafts={(changed) => (draftsByProcess = { ...draftsByProcess, [processId]: changed })}
 			onChangeProcess={changeProcess}
+			onOpenProcess={openProcess}
 			{stepContext}
 			onChangeStepContext={changeStepContext}
 			onSaveDraft={async () => {
@@ -307,6 +347,19 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.form-editor-page__process-picker {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	/* The same height as the counts beside it. The GOV.UK select is too tall for the toolbar. */
+	.form-editor-page__process-select {
+		height: 32px;
+		padding: 0 5px;
 	}
 
 	.form-editor-page__toolbar-stats {

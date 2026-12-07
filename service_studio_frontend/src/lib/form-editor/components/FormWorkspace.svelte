@@ -71,6 +71,8 @@
 		onChangeDrafts: (drafts: DraftSet) => void;
 		// Called with the whole process after it is changed, so the page can keep the new copy.
 		onChangeProcess: (process: WorkingProcess) => void;
+		// Called with the id of the process an invoke box runs, when the box is chosen on the graph.
+		onOpenProcess: (processId: string) => void;
 		// The context added for the agent, by the code of the step it was added to, and the call that records a
 		// change to the context of one step. The page holds it for the same reason as the positions.
 		stepContext: Record<string, ContextItem[]>;
@@ -99,6 +101,7 @@
 		drafts,
 		onChangeDrafts,
 		onChangeProcess,
+		onOpenProcess,
 		stepContext,
 		onChangeStepContext,
 		onSaveDraft,
@@ -259,6 +262,7 @@
 				{drafts}
 				{onChangeDrafts}
 				onChangeProcess={applyChange}
+				{onOpenProcess}
 				bind:selectedStateId={() => selectedStateId, openCard}
 				bind:messages
 				onEditState={openCard}
