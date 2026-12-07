@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { ProblemSeverity } from '$lib/schema/frontend/journey-problems';
-	import type { JourneyProblem } from '$lib/schema/workflow/validate';
+	import type { ListedProblem, ProblemPlace } from '$lib/process-graph/problem-list';
 	import { fixPictures } from '$lib/form-editor/fix-pictures';
 	import HowToFixPicture from '$lib/form-editor/components/HowToFixPicture.svelte';
 
@@ -14,9 +13,9 @@
 
 	interface Props {
 		// Every problem with how serious it is, errors first.
-		problems: { problem: JourneyProblem; severity: ProblemSeverity }[];
+		problems: ListedProblem[];
 		// The words that name a state: a label for the Step column, such as "Step 8", and the words of the link to it.
-		placeOf: (code: string) => { label: string; linkText: string };
+		placeOf: (code: string) => ProblemPlace;
 		onSelect: (code: string) => void;
 		// What the editor puts at the far end of the bar, such as the button that sends the form on, so it sits next to
 		// the counts that decide whether it can be used.

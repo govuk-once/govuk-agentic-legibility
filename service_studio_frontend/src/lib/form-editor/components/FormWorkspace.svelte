@@ -15,12 +15,12 @@
 		NodePositions,
 		StateReorder
 	} from '$lib/process-graph/process-graph-types';
+	import { listProblems, problemMarks, problemPlace } from '$lib/process-graph/problem-list';
 	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit } from '$lib/schema/frontend/edit-journey';
-	import { assignBefore } from '$lib/schema/frontend/edit-process';
-	import { hasNext, replaceState } from '$lib/schema/frontend/edit-state';
+	import { replaceState } from '$lib/schema/frontend/edit-state';
 	import {
 		canMoveEarlier,
 		canMoveLater,
@@ -40,10 +40,9 @@
 	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
-	import { statesOfSameModule } from '$lib/modules/module-group';
 	import { withRoutesForNewOptions } from '$lib/modules/option-routes';
 	import { formPaletteTools } from '$lib/form-editor/palette-tools';
-	import { formStepBlock } from '$lib/form-editor/step-blocks';
+	import { formStepBlock, statesRemovedWith } from '$lib/form-editor/step-blocks';
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
 	import {
@@ -153,23 +152,10 @@
 	const errors = $derived([...journeyErrors(process), ...developerErrors(process)]);
 	const warnings = $derived([...journeyWarnings(process), ...developerWarnings(process)]);
 
-	/**
-	 * Gives the words that name the state a problem is about: its step number, or its title when it is not a numbered
-	 * step, such as a decision. The problems bar and the strip on the canvas name a state in the same words.
-	 */
-	function placeOf(code: string): { label: string; linkText: string } {
-		const number = rows.find((row) => row.stateId === code)?.number;
-		const title = stateTitle(process.states[code], code);
-		return number === undefined
-			? { label: title, linkText: `Go to ${title}` }
-			: { label: `Step ${number}`, linkText: `Go to step ${number}` };
-	}
+	const problems = $derived(listProblems(errors, warnings));
 
-	// Every problem with how serious it is, errors first, for the problems bar and the strip on the canvas.
-	const problems = $derived([
-		...errors.map((problem) => ({ problem, severity: 'error' as const })),
-		...warnings.map((problem) => ({ problem, severity: 'warning' as const }))
-	]);
+	// The problems bar and the strip on the canvas both use this, so they name a state in the same words.
+	const placeOf = (code: string) => problemPlace(process, rows, code);
 
 	// The states with at least one error or warning, so the developer view can tint the steps that still need an edit.
 	const statesWithProblems = $derived(
@@ -182,21 +168,6 @@
 	const unconnectedRows = $derived(
 		apiCallRows.filter((row) =>
 			warnings.some((problem) => problem.kind === 'not_connected' && problem.state === row.stateId)
-		)
-	);
-
-	// A mark on the strip down the edge of the canvas for each problem that is about a state.
-	const problemMarks = $derived(
-		problems.flatMap(({ problem, severity }) =>
-			problem.state
-				? [
-						{
-							stateId: problem.state,
-							severity,
-							label: `${severity === 'error' ? 'Error' : 'Warning'} at ${placeOf(problem.state).label}: ${problem.title}`
-						}
-					]
-				: []
 		)
 	);
 
@@ -317,24 +288,9 @@
 		onChangeProcess(updated);
 	}
 
-	/**
-	 * Lists a state to take out together with the assign that goes with it. A form saves an answer with an assign
-	 * placed straight before the next input or message. The step and that assign are taken out together, in the same
-	 * way as they move together.
-	 */
-	function withAttachedAssign(code: string): string[] {
-		const state = process.states[code];
-		const attached =
-			state && isEditableInForm(state) && hasNext(state) ? assignBefore(process, code) : undefined;
-		return attached ? [attached, code] : [code];
-	}
-
-	// Takes states and lines out of the process, and drops the selection if the selected state went with them. A state
-	// that came in with a module takes every other state of that copy of the module with it, so no part of a module
-	// is left behind.
+	// Takes states and lines out of the process, and drops the selection if the selected state went with them.
 	function removeFromProcess(deleted: Pick<DeletedElements, 'stateCodes' | 'lines'>) {
-		const withModules = deleted.stateCodes.flatMap((code) => statesOfSameModule(process, code));
-		const stateCodes = [...new Set(withModules.flatMap(withAttachedAssign))];
+		const stateCodes = statesRemovedWith(process, deleted.stateCodes);
 		const result = deleteFromJourney(process, { stateCodes, lines: deleted.lines });
 		if (!result.ok) {
 			messages = [result.reason];
@@ -438,7 +394,7 @@
 				bind:messages
 				onEditState={openCard}
 				onDeleteStates={removeFromProcess}
-				{problemMarks}
+				problemMarks={problemMarks(problems, placeOf)}
 				{hints}
 				reorder={reorderFor}
 			/>
