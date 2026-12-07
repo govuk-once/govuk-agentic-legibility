@@ -6,8 +6,8 @@ import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 import type { JourneyProblem } from '$lib/schema/workflow/validate';
 
 /*
-	Gets the problems with a journey ready to show in an editor. Each editor finds its own errors and warnings and hands
-	them over, so nothing here depends on whether the journey is a form or a service.
+	Gets the problems with a journey ready to show in the editor, which finds the errors and warnings and hands them
+	over.
 */
 
 // A problem with how serious it is and the id of the process it is in. Two processes can each have a state with the

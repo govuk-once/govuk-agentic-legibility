@@ -5,8 +5,8 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 /*
 	How example workflows are read. Each example is a folder holding one workflow_manifest.json and one file for
 	every process the manifest lists. A workflow is saved as several files, so it has to be joined back together
-	before it can be checked as a whole. This file only knows how to join and check them. Each editor says which
-	folder of examples is its own, so deleting one editor and its examples leaves this file working.
+	before it can be checked as a whole. This file only knows how to join and check them. The forms and the services
+	each have their own folder of examples.
 */
 
 // The file name that marks a file as the manifest. Every other file in the folder is a process.

@@ -3,7 +3,7 @@ import { dirname, join, normalize, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /*
-	Keeps the folders apart so that any one editor can be deleted without breaking the others. Every file
+	Keeps the folders apart so that service onboarding can be deleted without breaking the rest. Every file
 	belongs to an area, decided by where it is, and each area may only import from the areas listed for it.
 	Anything in an area that is not listed below is shared, such as the schema, graph-kit, the page
 	chrome and the example loader.
@@ -13,7 +13,6 @@ type Area = 'shared' | 'service' | 'form';
 
 // The first matching prefix decides the area. The order matters only where one prefix sits inside another.
 const areaPrefixes: [string, Area][] = [
-	['src/lib/service-editor/', 'service'],
 	['src/lib/server/onboard-service/', 'service'],
 	['src/routes/onboard/service/', 'service'],
 	['src/lib/form-editor/', 'form'],

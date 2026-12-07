@@ -142,14 +142,6 @@ export function separateEndDots(graph: ProcessGraphElements): ProcessGraphElemen
 }
 
 /**
- * Counts the numbered boxes in a graph. This is the number of steps in a process. A decision diamond and an
- * end dot are not counted, so the count matches the last number on the graph.
- */
-export function stepCount(graph: ProcessGraphElements): number {
-	return graph.nodes.filter((node) => node.type === 'step').length;
-}
-
-/**
  * Chooses the title shown for a state: the title written for it, or its code tidied into words when it has none.
  */
 export function stateTitle(state: WorkingState, code: string): string {

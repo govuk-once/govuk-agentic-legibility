@@ -228,19 +228,6 @@ export function addStepBeforeStart(process: WorkingProcess, kind: NewStepKind): 
 }
 
 /**
- * Tells whether the journey can be ended at a state, so an editor only offers the action where it would do
- * something. A step can be ended when it continues to a state that is not already an end, or to nothing yet.
- */
-export function canEndJourneyAt(process: WorkingProcess, code: string): boolean {
-	const state = process.states[code];
-	return (
-		state !== undefined &&
-		hasNext(state) &&
-		(state.next === undefined || process.states[state.next]?.state_type !== 'end')
-	);
-}
-
-/**
  * Gives a step several new ways on at once. A step is given a decision whose ways on are the route it
  * already had and the new targets, and a decision is given a new rule for each target it does not already
  * lead to. A step that only ended the journey gives up its end. The result carries the name of the decision

@@ -8,7 +8,7 @@ import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
 	Each module has a key, written in lower case with underscores, which is what is saved in the group metadata of the
 	states the module adds. The words on screen come from here and are never read back from the metadata.
 
-	The modules are shared by the form and service editors. Each editor chooses which categories to show.
+	Forms and services offer the same modules.
 */
 
 export interface ModuleTile {
@@ -34,18 +34,6 @@ export interface ModuleCategory {
 	label: string;
 	modules: ModuleTile[];
 }
-
-// The single shapes, for the cases a module does not cover. It is kept apart so an editor can offer only these.
-const basics: ModuleCategory = {
-	label: 'Basics',
-	modules: [
-		{ key: 'start', label: 'Start', description: 'Where the journey begins' },
-		{ key: 'input', label: 'Input', description: 'A single question' },
-		{ key: 'output', label: 'Message', description: 'A single message' },
-		{ key: 'decision', label: 'Decision', description: 'Split the journey' },
-		{ key: 'end', label: 'End', description: 'Where the journey finishes' }
-	]
-};
 
 export const moduleCategories: ModuleCategory[] = [
 	{
@@ -106,11 +94,17 @@ export const moduleCategories: ModuleCategory[] = [
 			{ key: 'letter', label: 'Letter', description: 'Post a letter' }
 		]
 	},
-	basics
+	{
+		label: 'Basics',
+		modules: [
+			{ key: 'start', label: 'Start', description: 'Where the journey begins' },
+			{ key: 'input', label: 'Input', description: 'A single question' },
+			{ key: 'output', label: 'Message', description: 'A single message' },
+			{ key: 'decision', label: 'Decision', description: 'Split the journey' },
+			{ key: 'end', label: 'End', description: 'Where the journey finishes' }
+		]
+	}
 ];
-
-// The category of basic shapes, on its own, for an editor that offers only those.
-export const basicCategories: ModuleCategory[] = [basics];
 
 /**
  * Finds the tile of a module by its key, such as the key kept in the group of a state the module added. Returns

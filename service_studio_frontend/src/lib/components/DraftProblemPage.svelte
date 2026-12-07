@@ -2,16 +2,15 @@
 	import type { ResolvedPathname } from '$app/types';
 	import type { Snippet } from 'svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
-	import type { DraftLoad } from '$lib/drafts/draft-load';
+	import type { DraftLoadProblem } from '$lib/drafts/draft-load';
 
 	/*
-		The page an editor shows in place of a draft it could not open: there was no draft in the browser tab, or the
-		draft did not match the required format. Each editor gives the route where a new draft is started.
+		The page shown in place of a draft that could not be opened: there was no draft in the browser tab, or the draft
+		did not match the required format.
 	*/
 
 	interface Props {
-		// Why the draft could not be opened, as the draft store gave it.
-		problem: Extract<DraftLoad, { ok: false }>;
+		problem: DraftLoadProblem;
 		// The link to the page where a new draft is started, resolved by the page that shows this one.
 		startHref: ResolvedPathname;
 		// What to say when there is nothing in the browser tab, for a page that is reached some other way than by

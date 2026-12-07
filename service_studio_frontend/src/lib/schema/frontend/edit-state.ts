@@ -73,19 +73,9 @@ export function withTitleAndDescription(
 }
 
 /**
- * Tells whether a state has words of its own that a person can edit: the question an input asks, or the
- * message a transcript output shows. An email or sms output holds only the name of a template, and the
- * wording of the template is kept in another system, so there is no text here to edit for it.
- */
-export function hasText(state: WorkingState): boolean {
-	return (
-		state.state_type === 'input' ||
-		(state.state_type === 'output' && state.channel === 'transcript')
-	);
-}
-
-/**
- * Returns the words of a state that a person can edit, or an empty string when it has none.
+ * Returns the words of a state that a person can edit, or an empty string when it has none. They are the question an
+ * input asks, or the message a transcript output shows. An email or sms output holds only the name of a template, and
+ * the wording of the template is kept in another system, so there is no text here to edit for it.
  */
 export function textOf(state: WorkingState): string {
 	if (state.state_type === 'input') return state.prompt;
