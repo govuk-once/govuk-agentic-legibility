@@ -74,7 +74,7 @@
 			steps: counts.steps,
 			workflow: workingWorkflow,
 			startedFrom: draft?.startedFrom ?? startedFrom,
-			positions
+			positions: positionsByProcess
 		});
 		setOpenDraft(draftId);
 	}
@@ -91,12 +91,16 @@
 		return true;
 	}
 
+	// The positions, the shapes not joined up yet and the agent context below are each kept by the id of their
+	// process, because two processes can each have a step with the same code.
+
 	// Where the person has dragged boxes to. It is saved with a draft, beside the form and not inside it, because it
 	// is only how the graph is drawn.
-	let positions = $derived<NodePositions>(draft?.positions ?? {});
+	let positionsByProcess = $derived<Record<string, NodePositions>>(draft?.positions ?? {});
+	const positions = $derived(positionsByProcess[processId] ?? {});
 
 	function moveNodes(moved: NodePositions) {
-		positions = { ...positions, ...moved };
+		positionsByProcess = { ...positionsByProcess, [processId]: { ...positions, ...moved } };
 	}
 
 	// Counts how many times the whole graph has been arranged again since it was first drawn. Between arrangements
@@ -106,18 +110,24 @@
 	// Arranges the whole graph again and forgets where boxes were dragged to. Moving a step in the journey does this,
 	// so the graph follows the new order of the steps.
 	function rearrange() {
-		positions = {};
+		positionsByProcess = { ...positionsByProcess, [processId]: {} };
 		layoutRound += 1;
 	}
 
 	// The shapes placed from the palette that are not in the process yet. They are held here and not beside the
 	// graph, because the graph is built again when the error states are shown or hidden. They are not part of the
 	// form and are not saved with a draft.
-	let drafts = $state.raw<DraftSet>(noDrafts);
+	let draftsByProcess = $state.raw<Record<string, DraftSet>>({});
+	const drafts = $derived(draftsByProcess[processId] ?? noDrafts);
 
 	// The context added for the agent, by the code of the step it was added to. It lasts while the page is open. It
 	// is not part of the form and is not saved.
-	let stepContext = $state.raw<Record<string, ContextItem[]>>({});
+	let contextByProcess = $state.raw<Record<string, Record<string, ContextItem[]>>>({});
+	const stepContext = $derived(contextByProcess[processId] ?? {});
+
+	function changeStepContext(code: string, items: ContextItem[]) {
+		contextByProcess = { ...contextByProcess, [processId]: { ...stepContext, [code]: items } };
+	}
 
 	// The error routes, and the states only they lead to, are hidden at first so the questions are easy to follow.
 	let showErrorStates = $state(false);
@@ -221,7 +231,7 @@
 							id="show-error-states"
 							type="checkbox"
 							bind:checked={showErrorStates}
-							onchange={() => (positions = {})}
+							onchange={() => (positionsByProcess = {})}
 						/>
 						<label class="govuk-label govuk-checkboxes__label" for="show-error-states">
 							Show error states
@@ -249,10 +259,10 @@
 			onMoveNodes={moveNodes}
 			onRearrange={rearrange}
 			{drafts}
-			onChangeDrafts={(changed) => (drafts = changed)}
+			onChangeDrafts={(changed) => (draftsByProcess = { ...draftsByProcess, [processId]: changed })}
 			onChangeProcess={changeProcess}
 			{stepContext}
-			onChangeStepContext={(code, items) => (stepContext = { ...stepContext, [code]: items })}
+			onChangeStepContext={changeStepContext}
 			onSaveDraft={async () => {
 				await keepDraft('Edit');
 				return true;

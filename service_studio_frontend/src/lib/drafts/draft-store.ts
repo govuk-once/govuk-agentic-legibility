@@ -35,7 +35,8 @@ export interface SavedDraft extends DraftSummary {
 	// The slug of the example the form was started from, which the owner review compares the form with. A form made
 	// through Create has none. How it is used is in publishing/workflow-changes.ts.
 	startedFrom?: string;
-	positions: NodePositions;
+	// By the id of the process each graph is of, because two processes can each have a step with the same code.
+	positions: Record<string, NodePositions>;
 }
 
 // What opening a draft gives back. The form inside a draft that opens is not checked against the schema here,
@@ -70,7 +71,11 @@ const storedDraftSchema = z.object({
 	startedFrom: z.string().optional(),
 	// A draft saved before the owner review became one page also holds how far its review had got. That key is not
 	// listed here, so it is dropped when the draft is read and is gone the next time the draft is saved.
-	positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() }))
+	// A draft saved before positions were kept by process does not match, so it opens with its boxes where the layout
+	// puts them rather than not opening at all.
+	positions: z
+		.record(z.string(), z.record(z.string(), z.object({ x: z.number(), y: z.number() })))
+		.catch({})
 });
 
 /**
