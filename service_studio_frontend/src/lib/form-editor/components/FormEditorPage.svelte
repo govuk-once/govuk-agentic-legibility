@@ -237,6 +237,7 @@
 	{#key showErrorStates}
 		<FormWorkspace
 			{process}
+			processes={workingWorkflow.processes}
 			manifest={workingWorkflow.manifest}
 			onChangeManifest={changeManifest}
 			{showErrorStates}

@@ -16,7 +16,6 @@
 	import { stateTitle } from '$lib/process-graph/process-to-graph';
 	import type { StateRow, TargetOption } from '$lib/process-graph/state-rows';
 	import { answersTested, inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
-	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import type {
 		WorkingChoice,
 		WorkingProcess,
@@ -38,6 +37,8 @@
 		rows: StateRow[];
 		// Every state a step could continue to, named for the list of choices.
 		targets: TargetOption[];
+		// The names the process can read values from, so a wait or an API call is checked against them.
+		saved: Set<string>;
 		// The context added for the agent on this step, and the call that records a change to it.
 		contextItems: ContextItem[];
 		onContextChange: (items: ContextItem[]) => void;
@@ -57,6 +58,7 @@
 		view,
 		rows,
 		targets,
+		saved,
 		contextItems,
 		onContextChange,
 		onApply,
@@ -69,9 +71,6 @@
 	// A decision has a row with no number.
 	const row = $derived(rows.find((each) => each.stateId === code));
 	const otherTargets = $derived(targets.filter((target) => target.stateId !== code));
-
-	// The names the journey saves values under, so a wait set from a saved value is checked against them.
-	const journeyNames = $derived(savedNames(process));
 
 	/**
 	 * Names each way out of a decision, for its edit card and its read only card in the developer view. A decision that
@@ -129,7 +128,7 @@
 {:else if view === 'developer' && formDeveloperStateTypes.includes(state.state_type)}
 	<DeveloperPanel {...stateHeading(state)} {title}>
 		{#if state.state_type === 'wait'}
-			<WaitValues {title} {state} saved={journeyNames} onapply={onApply} oncancel={onClose} />
+			<WaitValues {title} {state} {saved} onapply={onApply} oncancel={onClose} />
 		{:else if state.state_type === 'assign'}
 			<AssignValues {title} {state} onapply={onApply} oncancel={onClose} />
 		{:else if state.state_type === 'api_call'}
@@ -137,7 +136,7 @@
 			<ApiCallPanel
 				{title}
 				{call}
-				saved={journeyNames}
+				{saved}
 				onSelectEndpoint={(endpoint) => onReplace(callWithEndpoint(call, endpoint))}
 				onapply={onApply}
 				oncancel={onClose}

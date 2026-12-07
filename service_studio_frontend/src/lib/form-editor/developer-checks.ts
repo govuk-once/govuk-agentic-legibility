@@ -1,6 +1,6 @@
 import { isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
 import { isConnectedToFlex } from '$lib/form-editor/flex-connections';
-import { isSavedName, savedNames } from '$lib/schema/frontend/saved-names';
+import { isSavedName } from '$lib/schema/frontend/saved-names';
 import type {
 	WorkingApiCall,
 	WorkingProcess,
@@ -95,11 +95,10 @@ function waitNameError(
 }
 
 /**
- * Lists the errors with the developer steps of a form, in the order the steps are stored. The names the journey saves
- * are worked out once for the whole form.
+ * Lists the errors with the developer steps of a process, in the order the steps are stored. The saved names are the
+ * ones the process can read, from savedNames.
  */
-export function developerErrors(process: WorkingProcess): JourneyProblem[] {
-	const saved = savedNames(process);
+export function developerErrors(process: WorkingProcess, saved: Set<string>): JourneyProblem[] {
 	return Object.entries(process.states).flatMap(([code, state]) => {
 		const problem =
 			state.state_type === 'api_call'

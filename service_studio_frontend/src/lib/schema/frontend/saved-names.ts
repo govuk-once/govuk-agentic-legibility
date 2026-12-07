@@ -3,7 +3,8 @@ import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 /*
 	The names a journey saves values under, so a step that reads a name can be checked against them. A name is saved by
 	the starting values of the process, by where an input, an API call or a run of another process saves its result, by
-	the names an API call captures from its reply, and by the names an assign sets.
+	the names an API call captures from its reply, and by the names an assign sets. A process that another process runs
+	can also read the values passed in to it.
 */
 
 /**
@@ -22,10 +23,28 @@ function addStartingNames(names: Set<string>, name: string, value: unknown) {
 }
 
 /**
- * Lists every name the journey saves a value under.
+ * Lists the names a process is given values under when another process runs it. The process reads them as
+ * input.name, so a nino passed in by an invoke state is read as input.nino.
  */
-export function savedNames(process: WorkingProcess): Set<string> {
-	const names = new Set<string>();
+function passedInNames(processId: string, processes: Record<string, WorkingProcess>): string[] {
+	return Object.values(processes)
+		.flatMap((process) => Object.values(process.states))
+		.flatMap((state) =>
+			state.state_type === 'invoke' && state.process === processId
+				? Object.keys(state.input ?? {}).map((name) => `input.${name}`)
+				: []
+		);
+}
+
+/**
+ * Lists every name a process can read a value from. All the processes of the workflow are given, because one of them
+ * may pass values into this one.
+ */
+export function savedNames(
+	process: WorkingProcess,
+	processes: Record<string, WorkingProcess>
+): Set<string> {
+	const names = new Set(passedInNames(process.process_id, processes));
 	Object.entries(process.vars).forEach(([name, value]) => addStartingNames(names, name, value));
 	for (const state of Object.values(process.states)) {
 		switch (state.state_type) {

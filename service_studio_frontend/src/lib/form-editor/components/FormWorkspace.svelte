@@ -20,6 +20,7 @@
 		moveLater
 	} from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
+	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
 	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
@@ -41,6 +42,8 @@
 
 	interface Props {
 		process: WorkingProcess;
+		// Every process of the workflow, because another process may pass values into the one being edited.
+		processes: Record<string, WorkingProcess>;
 		// The manifest of the form, for the settings of the whole workflow that the developer view shows, and the call
 		// that hands back a changed copy of it.
 		manifest: Manifest;
@@ -82,6 +85,7 @@
 
 	let {
 		process,
+		processes,
 		manifest,
 		onChangeManifest,
 		showErrorStates,
@@ -114,12 +118,15 @@
 	// and not only what is shown, because a step can continue to a state that is hidden with the error states.
 	const targets = $derived(targetOptions(graph.nodes));
 
+	// The names the process can read values from. The problems and the panels of the developer steps both check them.
+	const saved = $derived(savedNames(process, processes));
+
 	// The problems with the form, worked out again with every change, so the bar along the bottom always shows what
 	// is wrong now and a problem that is fixed leaves it. The developer steps are checked as well as how the journey
 	// connects.
 	const problems = $derived(
 		listProblems(
-			[...journeyErrors(process), ...developerErrors(process)],
+			[...journeyErrors(process), ...developerErrors(process, saved)],
 			[...journeyWarnings(process), ...developerWarnings(process)]
 		)
 	);
@@ -314,6 +321,7 @@
 						{view}
 						{rows}
 						{targets}
+						{saved}
 						contextItems={stepContext[code] ?? []}
 						onContextChange={(items) => onChangeStepContext(code, items)}
 						onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
