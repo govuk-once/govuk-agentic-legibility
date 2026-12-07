@@ -1,5 +1,5 @@
 <script module lang="ts">
-	// The ways the form can be shown: as a graph, or as the list a developer uses to set up the technical steps and the
+	// The ways the journey can be shown: as a graph, or as the list a developer uses to set up the technical steps and the
 	// settings of the whole workflow.
 	export type EditorView = 'graph' | 'developer';
 </script>

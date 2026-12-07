@@ -2,7 +2,7 @@
 	import FlexBanner from '$lib/components/developer/FlexBanner.svelte';
 	import WorkflowSettingsRow from '$lib/components/developer/WorkflowSettingsRow.svelte';
 	import ViewToggle, { type EditorView } from '$lib/components/editor/ViewToggle.svelte';
-	import { developerStateTypes } from '$lib/editor/state-access';
+	import { developerStateTypes, isEditableInDeveloperView } from '$lib/editor/state-access';
 	import { answerKindLabels, stateLabels, stateTagColours } from '$lib/editor/state-labels';
 	import { stepValuesSummary } from '$lib/editor/step-values/step-values';
 	import StateCard from '$lib/components/developer/StateCard.svelte';
@@ -57,6 +57,14 @@
 		new Set(problems.flatMap(({ problem }) => (problem.state ? [problem.state] : [])))
 	);
 
+	// The row of each step, by the step's code.
+	const stateCards: Record<string, StateCard | undefined> = $state({});
+
+	// Scrolls the list to a step. A step hidden with the error states has no row, so the list stays where it is.
+	export function goToState(code: string) {
+		stateCards[code]?.scrollToTop();
+	}
+
 	/**
 	 * Says in a few words what a state does technically. A developer step shows its main values as the schema holds
 	 * them, an input the kind of answer it takes, and a decision how many routes leave it.
@@ -91,6 +99,7 @@
 		{@const state = process.states[row.stateId]}
 		{@const isDeveloperStep = developerStateTypes.includes(state.state_type)}
 		<StateCard
+			bind:this={stateCards[row.stateId]}
 			stateId={row.stateId}
 			number={row.number}
 			title={row.title}
@@ -102,6 +111,7 @@
 					? 'needs-fix'
 					: 'ready'
 				: undefined}
+			editable={isEditableInDeveloperView(state)}
 			reorder={reorderFor(row.stateId)}
 			{onSelect}
 			{onEdit}
@@ -133,6 +143,8 @@
 		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 3fr) auto;
 		align-content: start;
 		column-gap: 15px;
+		/* Room below the last row, so it can be scrolled clear of the open list of problems. */
+		padding-bottom: 200px;
 	}
 
 	/* The toggle stays at the top while the list scrolls under it, so the graph is always one click away. It is drawn

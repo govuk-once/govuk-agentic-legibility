@@ -16,6 +16,8 @@
 		// Tints the row of a state the list is mainly about, such as an API call in the developer view: green when it is
 		// ready and yellow when it has a problem to fix, so the rows that need an edit stand out.
 		tint?: 'ready' | 'needs-fix';
+		// Whether the state's values can be changed in this list. If not, its link says Open, because it only shows them.
+		editable: boolean;
 		// Whether the state can move up or down, and the calls that move it.
 		reorder: StateReorder;
 		onSelect: (stateId: string) => void;
@@ -33,6 +35,7 @@
 		tagColour,
 		selected,
 		tint,
+		editable,
 		reorder,
 		onSelect,
 		onEdit,
@@ -40,11 +43,19 @@
 	}: Props = $props();
 
 	const label = $derived(stateLabel({ number, title }));
+
+	let row: HTMLElement;
+
+	// Scrolls the list so this row is at the top of it.
+	export function scrollToTop() {
+		row.scrollIntoView();
+	}
 </script>
 
 <!-- One row of the list of steps. Each part of the row is a column of the grid of the list it sits in, so the
 	columns line up from row to row. -->
 <div
+	bind:this={row}
 	class={['state-card', tint && `state-card--${tint}`, selected && 'state-card--selected']}
 	role="group"
 	aria-label={label}
@@ -97,7 +108,7 @@
 			class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
 			onclick={() => onEdit(stateId)}
 		>
-			Edit
+			{editable ? 'Edit' : 'Open'}
 		</button>
 	</div>
 </div>
@@ -111,8 +122,10 @@
 		grid-column: 1 / -1;
 		grid-template-columns: subgrid;
 		align-items: start;
-		/* 40px on the left lines the arrows up with GOV.UK in the header and the form name in the toolbar. */
+		/* 40px on the left lines the arrows up with GOV.UK in the header and the journey name in the toolbar. */
 		padding: 15px 20px 15px 40px;
+		/* Keeps a row that is scrolled to clear of the toolbar that stays at the top of the list. */
+		scroll-margin-top: 70px;
 		background-color: #ffffff;
 		border-bottom: 1px solid #b1b4b6;
 		font-family: 'GDS Transport', arial, sans-serif;

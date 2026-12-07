@@ -161,7 +161,7 @@ const paymentMessage =
 const phoneCallMessage = 'Call [team name] on [phone number]. Lines are open [days and times].';
 
 const letterMessage =
-	'Post your form to:\n\n[Team name]\n[Address line 1]\n[Town or city]\n[Postcode]';
+	'Post your documents to:\n\n[Team name]\n[Address line 1]\n[Town or city]\n[Postcode]';
 
 // The formats offered by the Formatted question, for contact details and dates, and by the ID questions, for
 // reference numbers.
@@ -268,7 +268,7 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 
 	// The flow is as the executor team gave it, and may change once the deadline is clarified with them.
 	deadline: chain([
-		['tell', () => output('Deadline', 'You must finish this form by [date].')],
+		['tell', () => output('Deadline', 'You must finish this by [date].')],
 		['pause', () => ({ state_type: 'wait', name: 'Wait until deadline', duration: deadlineWait })],
 		['ask', (code) => input(code, 'Deadline question')],
 		['after', () => output('After the deadline')]
@@ -322,7 +322,10 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 						catch: [{ on: 'any', next: failed }],
 						next: tell
 					},
-					[tell]: { ...output('What happens next', 'Your form has been submitted.'), next: pause },
+					[tell]: {
+						...output('What happens next', 'Your form has been submitted.'),
+						next: pause
+					},
 					[pause]: {
 						state_type: 'wait',
 						name: 'Wait for the form to be processed',

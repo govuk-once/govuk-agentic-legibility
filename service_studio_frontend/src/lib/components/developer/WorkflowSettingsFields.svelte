@@ -137,7 +137,7 @@
 				</span>
 			</legend>
 			<div class="govuk-hint" id="run-timeout-hint">
-				How long a whole run may last. Forms use 7 days.
+				How long a whole executed journey may last.
 			</div>
 			{@render errorMessage('runTimeout')}
 			<div class="workflow-settings-fields__row">

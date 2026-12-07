@@ -34,6 +34,14 @@ export const developerStateTypes: readonly State['state_type'][] = [
 ];
 
 /**
+ * Tells whether a state can be changed in the developer view. An invoke can only be read there, because its values
+ * connect two processes and are not edited yet.
+ */
+export function isEditableInDeveloperView(state: WorkingState): boolean {
+	return developerStateTypes.includes(state.state_type) && state.state_type !== 'invoke';
+}
+
+/**
  * Tells whether a person can change a state on the graph, without the developer view.
  */
 export function isEditableState(state: WorkingState): boolean {

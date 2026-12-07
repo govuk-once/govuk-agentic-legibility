@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/*
-		A section of a page after a review, such as the page shown once a form is published. The heading and a short
+		A section of a page after a review, such as the page shown once a journey is published. The heading and a short
 		explanation sit on the left with the content on the right, and the buttons sit in a bar along the bottom.
 	*/
 

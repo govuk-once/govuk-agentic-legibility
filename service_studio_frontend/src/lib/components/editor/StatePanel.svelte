@@ -12,7 +12,7 @@
 	import { wayOutLabels } from '$lib/editor/decision-rows';
 	import { callWithEndpoint } from '$lib/editor/flex-connections';
 	import { developerStateTypes, isEditableState } from '$lib/editor/state-access';
-	import { stateHeading } from '$lib/editor/state-labels';
+	import { stateHeading, stateOutlineColours } from '$lib/editor/state-labels';
 	import { stateTitle } from '$lib/process-graph/process-to-graph';
 	import type { StateRow, TargetOption } from '$lib/process-graph/state-rows';
 	import { answersTested, inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
@@ -147,7 +147,11 @@
 	</DeveloperPanel>
 {:else if !isEditableState(state)}
 	<ReadOnlyStateCard currentState={state} {title} {onClose}>
-		<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">
+		<!-- The line down the left is the colour of the state's box on the graph. -->
+		<div
+			class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0"
+			style:border-left-color={stateOutlineColours[state.state_type]}
+		>
 			This step is configured in developer view.
 		</div>
 	</ReadOnlyStateCard>

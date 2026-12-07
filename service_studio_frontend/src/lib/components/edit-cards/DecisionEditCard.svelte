@@ -36,7 +36,7 @@
 	// Makes the id of each field unique, so the labels stay correct if two cards are ever on the page.
 	const fieldId = $props.id();
 
-	// What the person is choosing. It is held here, and not in the form being edited, until they choose Apply changes.
+	// What the person is choosing. It is held here, and not in the journey being edited, until they choose Apply changes.
 	// The card is shown afresh for each decision, so it only needs the values the decision had when it opened. The
 	// states the ways out lead to are held in the order of the labels, so the last is the one taken when no rule matches.
 	// A way out that leads nowhere yet is held as nothing yet.

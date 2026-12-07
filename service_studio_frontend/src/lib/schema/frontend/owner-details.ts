@@ -10,12 +10,12 @@ import type { Manifest } from '$lib/schema/workflow/workflow';
 */
 
 export interface OwnerDetails {
-	// The person accountable for the form, kept as the owner_first_name and owner_last_name notes.
+	// The person accountable for the journey, kept as the owner_first_name and owner_last_name notes.
 	firstName: string;
 	lastName: string;
-	// The department that owns the form, kept as the manifest owner.
+	// The department that owns the journey, kept as the manifest owner.
 	department: string;
-	// The team in that department that owns the form, kept as the department_team note.
+	// The team in that department that owns the journey, kept as the department_team note.
 	team: string;
 	// Where the owner is contacted, kept as the manifest contact.
 	email: string;
@@ -81,8 +81,8 @@ export function withOwnerDetails(manifest: Manifest, details: OwnerDetails): Man
 
 /**
  * Lists what must be put right before the details can be saved, in the order the fields are shown. The names, the
- * department, the team and the email are required, because the owner signs off the form and is told when it changes. The agent
- * context is optional, but the notes must fit the limit.
+ * department, the team and the email are required, because the owner signs off the journey and is told when it
+ * changes. The agent context is optional, but the notes must fit the limit.
  */
 export function ownerDetailsProblems(details: OwnerDetails): OwnerDetailsProblem[] {
 	const problems: OwnerDetailsProblem[] = [];

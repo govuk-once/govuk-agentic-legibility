@@ -32,11 +32,11 @@
 
 	const stages = stagesAt('Owner review', stageLinks);
 
-	// The example the form was started from stands in for its live version. What changed and the version it is
+	// The example the draft was started from stands in for its live version. What changed and the version it is
 	// published as are both worked out against it.
 	const original = $derived(exampleWorkflow(data.draft.startedFrom));
 	const changes = $derived(workflowChanges(data.workflow, original));
-	// The workflow settings count as one change, so a form with only its settings changed never says it has none.
+	// The workflow settings count as one change, so a draft with only its settings changed never says it has none.
 	const changeCount = $derived(
 		changes.added + changes.changed + changes.removed + (changes.settingsChanged ? 1 : 0)
 	);
@@ -47,14 +47,14 @@
 	const allConnected = $derived(connections.connected === connections.total);
 	const steps = $derived(totalSteps(data.workflow.processes));
 
-	// The owner details as they are typed. They start from what the form already holds, and are only written into the
-	// form when Save draft or Sign off and publish finds no problem with them. The page never loads the form again
-	// while it is open, so only the starting value is read.
+	// The owner details as they are typed. They start from what the draft already holds, and are only written into it
+	// when Save draft or Sign off and publish finds no problem with them. The page never loads the draft again while it
+	// is open, so only the starting value is read.
 	let details = $state(untrack(() => ownerDetailsOf(data.workflow.manifest)));
 
 	// Keeps what has been typed when the person leaves the page, such as to view the API calls, so it is still there when
 	// they come back with the browser's back button. A different draft may have been opened since, so the draft's id is
-	// kept too and one form's owner is never filled in on another form.
+	// kept too and one draft's owner is never filled in on another draft.
 	export const snapshot: Snapshot<{ draftId: string; typed: OwnerDetails }> = {
 		capture: () => ({ draftId: data.draft.id, typed: $state.snapshot(details) }),
 		restore: ({ draftId, typed }) => {
@@ -88,10 +88,10 @@
 	const developerViewHref = `${resolve('/edit')}?view=developer`;
 
 	/**
-	 * Checks the owner details and gives the form with them written in. When any field has a problem it gives nothing,
+	 * Checks the owner details and gives the workflow with them written in. When any field has a problem it gives nothing,
 	 * and the problems are listed at the top of the page.
 	 */
-	function formWithDetails(): Workflow | undefined {
+	function workflowWithDetails(): Workflow | undefined {
 		problems = ownerDetailsProblems(details);
 		if (problems.length > 0) return undefined;
 		return { ...data.workflow, manifest: withOwnerDetails(data.workflow.manifest, details) };
@@ -99,7 +99,7 @@
 
 	// Saves the owner details into the draft so the owner can come back to the review later.
 	async function saveOwnerReview(): Promise<boolean> {
-		const workflow = formWithDetails();
+		const workflow = workflowWithDetails();
 		if (!workflow) return false;
 		await saveReviewedDraft(data.draft, workflow);
 		return true;
@@ -109,14 +109,14 @@
 	let publishFailed = $state(false);
 
 	/**
-	 * Signs off and publishes the form with the owner details and its new version written in. The draft is only deleted
-	 * once the form is published, so it is not lost when publishing fails. What the next page shows about the form is
-	 * passed with the navigation to it, because the draft is gone by then.
+	 * Signs off and publishes the workflow with the owner details and its new version written in. The draft is only
+	 * deleted once it is published, so it is not lost when publishing fails. What the next page shows about it is passed
+	 * with the navigation to it, because the draft is gone by then.
 	 */
 	async function signOffAndPublish(event: SubmitEvent) {
 		event.preventDefault();
 		publishFailed = false;
-		const workflow = formWithDetails();
+		const workflow = workflowWithDetails();
 		if (!workflow) return;
 
 		const liveWorkflow = asLiveVersion(workflow, version.version);
@@ -390,13 +390,13 @@
 							? `${details.firstName.trim()} ${details.lastName.trim()}`
 							: 'No owner added yet'}
 					</p>
-					<!-- The same rule as the one under the form name in the owner card, so the two sit level. -->
+					<!-- The same rule as the one under the journey name in the owner card, so the two sit level. -->
 					<hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
 
 					<ul class="owner-review__checks">
 						{@render checkItem(ownerAdded, 'Owner details added', '')}
-						<!-- Send to review refuses a form with errors and the review checks the form against the schema again
-							when it opens, so a form that reaches this page has passed its checks. -->
+						<!-- Send to review refuses a draft with errors and the review checks it against the schema again when
+							it opens, so a draft that reaches this page has passed its checks. -->
 						{@render checkItem(
 							true,
 							'Validation checks passed',

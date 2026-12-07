@@ -71,7 +71,7 @@
 	// A message is usually longer than a question, so its box is drawn deeper.
 	const wordsRows = $derived(isInput ? 3 : 5);
 
-	// What the person is typing. It is held here, and not in the form being edited, until they choose Apply changes.
+	// What the person is typing. It is held here, and not in the journey being edited, until they choose Apply changes.
 	// The card is shown afresh for each step, so it only needs the values the step had when it opened.
 	let draftTitle = $state(untrack(() => currentState.name ?? ''));
 	let draftWords = $state(untrack(() => textOf(currentState)));
@@ -81,7 +81,7 @@
 	let draftOptions = $state(
 		untrack(() => editableOptions(currentState)?.map((option) => ({ ...option })))
 	);
-	// The values a new option cannot have. An option removed on this card is still in the form until the changes are
+	// The values a new option cannot have. An option removed on this card is still in the journey until the changes are
 	// applied, so its value is kept too.
 	const reservedValues = $derived(
 		new Set([...testedAnswers, ...(editableOptions(currentState) ?? []).map(({ value }) => value)])
@@ -103,7 +103,7 @@
 	 */
 	function applyChanges() {
 		// The description and the hint are not edited on the card, so the description is passed back as it was and
-		// the hint is left untouched. Both stay in the form as they were generated or loaded.
+		// the hint is left untouched. Both stay in the journey as they were generated or loaded.
 		const titled = withTitleAndDescription(
 			withText(currentState, draftWords),
 			draftTitle,

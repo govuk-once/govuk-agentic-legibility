@@ -56,7 +56,7 @@
 		// and hides the Add module button while the developer view is shown.
 		view: EditorView;
 		// Where the person has dragged boxes to, and the call that records a drag. The page holds them, so they last
-		// when the error states are shown or hidden and this component is shown afresh.
+		// when this component is shown afresh, such as for another process.
 		positions: NodePositions;
 		onMoveNodes: (moved: NodePositions) => void;
 		// How many times the graph has been arranged again, and the call that arranges it again.
@@ -150,13 +150,14 @@
 		if (code !== selection.code) selection = { code, open: false };
 	}
 
-	let canvas = $state<ProcessCanvas>();
+	// The graph or the developer view, whichever is shown.
+	let shownView = $state<ProcessCanvas | DeveloperView>();
 
-	// Highlights a state and moves the graph to it, which the page calls when a problem is chosen in the bar along the
-	// bottom. A problem about the whole process has no state, so it only clears the highlight.
+	// Highlights a state and moves the graph or the developer view to it, which the page calls when a problem is chosen
+	// in the bar along the bottom. A problem about the whole process has no state, so it only clears the highlight.
 	export function goToState(code: string | null) {
 		highlight(code);
-		if (code) canvas?.goToState(code);
+		if (code) shownView?.goToState(code);
 	}
 
 	// Highlights a state and opens its card when it has one, which is what choosing a box on the graph, the Edit
@@ -245,7 +246,7 @@
 			<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its
 				card too, ready for its words to be typed. -->
 			<ProcessCanvas
-				bind:this={canvas}
+				bind:this={shownView}
 				{process}
 				{graph}
 				{paletteTools}
@@ -270,6 +271,7 @@
 			/>
 		{:else}
 			<DeveloperView
+				bind:this={shownView}
 				{process}
 				{manifest}
 				{rows}

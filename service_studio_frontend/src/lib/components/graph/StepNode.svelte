@@ -39,6 +39,18 @@
 		<!-- Clicking anywhere on the box opens the process, so this line only tells the person which one. -->
 		<p class="govuk-body govuk-!-margin-bottom-0 journey-step-node__action">
 			Open {data.opensProcess.title}
+			<svg
+				class="journey-step-node__arrow"
+				width="12"
+				height="12"
+				viewBox="6 6 20 20"
+				aria-hidden="true"
+			>
+				<polygon
+					points="10 6 10 8 22.59 8 6 24.59 7.41 26 24 9.41 24 22 26 22 26 6 10 6"
+					fill="currentColor"
+				/>
+			</svg>
 		</p>
 	{/if}
 </div>
@@ -73,14 +85,26 @@
 		-webkit-line-clamp: 2;
 	}
 
-	/* A box that opens another process looks like a link, so it is clear it can be clicked. */
+	/* A box that opens another process looks like a link, so it is clear it can be clicked. Its padding is smaller than
+		on other boxes, because its thicker outline would otherwise leave too little room and cut off the title. */
 	.journey-step-node--opens-process {
+		padding-block: 5px;
+		border-width: 2px;
 		cursor: pointer;
 	}
 
 	.journey-step-node__action {
 		color: #1d70b8;
-		text-decoration: underline;
+		text-decoration: underline 1px;
+		text-underline-offset: 3px;
+	}
+
+	/* A browser does not underline a picture, so the arrow has a border that carries on the underline of the words. The
+		arrow is lowered by its padding and border, so it stands on the same line as the words. */
+	.journey-step-node__arrow {
+		padding-bottom: 3px;
+		border-bottom: 1px solid currentColor;
+		vertical-align: -4px;
 	}
 
 	/* A box that was given an outline colour is drawn with it, so one kind of step can be told from another. */
@@ -96,5 +120,10 @@
 		selected box of one kind is never mistaken for a box of another kind. */
 	.journey-step-node--outlined.journey-step-node--selected {
 		border: 3px solid var(--step-outline-colour);
+	}
+
+	/* Comes last, so a box that opens another process keeps its dotted outline when it is selected. */
+	.journey-step-node.journey-step-node--opens-process {
+		border-style: dotted;
 	}
 </style>

@@ -1,7 +1,7 @@
 /*
 	The stages shown in the progress banner, from starting something new to signing it off and publishing it. Each page
 	shows the same five stages with a different one current, so the labels are written once here and each list only
-	says how far along the page is. The technical side of a form is set up in the developer view of the editor, so it
+	says how far along the page is. The technical side of a journey is set up in the developer view of the editor, so it
 	has no stage of its own.
 
 	A page can give the address of each stage, and a stage that is complete then links back to it. Only complete stages

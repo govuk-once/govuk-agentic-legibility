@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import DraftProblemPage from '$lib/components/layout/DraftProblemPage.svelte';
 
-	// The owner review stops here when its form cannot be opened. A form whose problems were listed did not match the
+	// The owner review stops here when its draft cannot be opened. A draft whose problems were listed did not match the
 	// schema. Any other error says in its message why there is nothing to review.
 	const issues = $derived(page.error?.issues);
 </script>

@@ -74,6 +74,7 @@
 			...workingWorkflow,
 			processes: { ...workingWorkflow.processes, [processId]: updated }
 		};
+		if (tidyGraph) rearrange();
 	}
 
 	// Takes in the changed manifest, such as new workflow settings from the developer view, so it is saved with the
@@ -147,17 +148,25 @@
 		return (arrangementMemories[id] ??= {});
 	}
 
-	// Shows or hides the error states. Every graph is arranged again, because there are more or fewer boxes to place, so
-	// boxes dragged before are put back.
-	function changeShowErrorStates(show: boolean) {
+	// Whether the graph is kept tidy, which arranges it again after every change to the journey.
+	let tidyGraph = $state(false);
+
+	// Counts how many times the checkbox was ticked, so the graph is shown afresh and fits the view each time.
+	let timesTidied = $state(0);
+
+	// Ticking the checkbox arranges the graph of every process, so boxes dragged before are put back. Unticking it
+	// leaves every box where it is.
+	function changeTidyGraph(tidy: boolean) {
+		tidyGraph = tidy;
+		if (!tidy) return;
 		positionsByProcess = {};
 		arrangementMemories = {};
-		showErrorStates = show;
+		timesTidied += 1;
 	}
 
 	// The shapes placed from the palette that are not in the process yet. They are held here and not beside the
-	// graph, because the graph is built again when the error states are shown or hidden. They are not part of the
-	// workflow and are not saved with a draft.
+	// graph, because the graph is built again when it is tidied. They are not part of the workflow and are not saved
+	// with a draft.
 	let draftsByProcess = $state.raw<Record<string, DraftSet>>({});
 	const drafts = $derived(draftsByProcess[processId] ?? noDrafts);
 
@@ -170,15 +179,16 @@
 		contextByProcess = { ...contextByProcess, [processId]: { ...stepContext, [code]: items } };
 	}
 
-	// The error routes, and the states only they lead to, are hidden at first so the questions are easy to follow.
-	let showErrorStates = $state(false);
+	// The error routes, and the states only they lead to, are hidden so the questions are easy to follow. The checkbox
+	// that shows them is in ShowErrorStates and is not used yet.
+	const showErrorStates = false;
 
 	// Whether the best practice hints are drawn on the graph. They are hidden at first.
 	let showHints = $state(false);
 
-	// Whether the module menu is shown across the top of the editor. It is shown at first, and hiding it gives the
+	// Whether the module menu is shown across the top of the editor. It is hidden at first, which gives the
 	// graph more room.
-	let showModules = $state(true);
+	let showModules = $state(false);
 
 	// Whether the graph or the developer view is shown. It starts with the view the page was opened with.
 	let view = $derived<EditorView>(startView);
@@ -301,7 +311,7 @@
 			{/if}
 		</div>
 
-		<!-- The hints and the error states are only drawn on the graph, so their checkboxes are only shown with it. -->
+		<!-- Hints and tidying only affect the graph, so their checkboxes are only shown with it. -->
 		{#if view === 'graph'}
 			<div class="editor-page__toolbar-controls">
 				<div class="govuk-checkboxes govuk-checkboxes--small">
@@ -319,22 +329,20 @@
 					<div class="govuk-checkboxes__item">
 						<input
 							class="govuk-checkboxes__input"
-							id="show-error-states"
+							id="tidy-graph"
 							type="checkbox"
-							bind:checked={() => showErrorStates, changeShowErrorStates}
+							bind:checked={() => tidyGraph, changeTidyGraph}
 						/>
-						<label class="govuk-label govuk-checkboxes__label" for="show-error-states">
-							Show error states
-						</label>
+						<label class="govuk-label govuk-checkboxes__label" for="tidy-graph">Tidy graph</label>
 					</div>
 				</div>
 			</div>
 		{/if}
 	</div>
 
-	<!-- Shown afresh for each process, and when the error states are shown or hidden, because the graph is arranged
-		again then. Each time the view fits to the new graph and no state stays selected from the one before. -->
-	{#key `${processId}:${showErrorStates}`}
+	<!-- Shown afresh for each process, and when Tidy graph is ticked, because the graph is arranged again then. Each
+		time the view fits to the new graph and no state stays selected from the one before. -->
+	{#key `${processId}:${timesTidied}`}
 		<EditorWorkspace
 			bind:this={workspace}
 			{process}
