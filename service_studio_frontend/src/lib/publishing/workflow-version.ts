@@ -34,12 +34,14 @@ export function publishVersion(workflow: Workflow, live: Workflow | undefined): 
 }
 
 /**
- * Gives a copy of a workflow with its version set in all three places it is held.
+ * Gives a copy of a workflow ready to publish, with its state set to live and its version set in all three places it
+ * is held. The draft keeps its own state, so a workflow that fails to publish never says it is live.
  */
-export function withVersion(workflow: Workflow, version: string): Workflow {
+export function asLiveVersion(workflow: Workflow, version: string): Workflow {
 	return {
 		manifest: {
 			...workflow.manifest,
+			state: 'live',
 			version,
 			processes: workflow.manifest.processes.map((reference) => ({ ...reference, version }))
 		},

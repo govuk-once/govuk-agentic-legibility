@@ -17,6 +17,7 @@ The main libraries, which `pnpm install` adds:
 * `zod` writes the schema of a workflow, and every validation check of a file against the schema runs through it.
 * `@xyflow/svelte` (Svelte Flow) is the canvas. It draws the boxes and lines, and handles panning, zooming, dragging and drawing lines.
 * `@dagrejs/dagre` works out where each box sits when the graph is arranged.
+* `fflate` makes the zip that is downloaded when a workflow is published.
 * `@anthropic-ai/bedrock-sdk` and `@anthropic-ai/sdk` call Claude on Amazon Bedrock to write a draft. In a next iteration the draft generation will be updated to use AWS Agent Core and this may change.
 
 ## Install
@@ -79,7 +80,7 @@ After editing, a form goes to its owner to review and sign off. The technical si
 
 * `/edit?view=developer` opens the editor in its developer view.
 * `/owner-review` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
-* `/owner-review/published` confirms the form is published. Publishing deletes the draft but does not send the form anywhere yet. Start a new journey goes back to the start page.
+* `/owner-review/published` confirms the form is published. Publishing downloads the workflow as a zip and deletes the draft, but does not send it anywhere yet. Start a new journey goes back to the start page.
 
 The editor and the owner review both work on the saved draft that is open in the browser tab, described under Saved drafts below. The owner review says there is nothing to review when no draft is open, or when the draft has not been sent to review.
 
@@ -105,7 +106,7 @@ A form can be saved part way through and opened again later, in the editor or in
 * **What a draft holds.** The form, its name, the stage it was left at, its number of steps, when it was saved, where boxes were dragged to on the canvas, and the example it was started from, if any. Shapes placed on the canvas but not joined up, and context added for the agent on a step, are not saved.
 * **Opening a draft.** The start page lists every draft under Your drafts, newest first, with a tag for its stage. Choosing one opens it at the stage it was left at. The browser tab remembers which draft is open, in session storage, so the editor and the owner review open the same one without it being picked again.
 * **Moving between stages.** In the progress banner, completed stages link back to their page. Stages not reached yet are not links, so a check cannot be skipped. Going back does not save anything. Owner details already typed are still there when a person returns to the owner review with the browser's back button.
-* **Publishing.** Publish deletes the draft, because a published form is no longer a draft.
+* **Publishing.** Publish sets the state in the manifest to `live` and downloads a zip of the manifest and one file for each process. It then deletes the draft, because a published form is no longer a draft. The draft is deleted even if the download is cancelled, because the browser does not say whether a file was saved. This is in `src/lib/publishing/publish-workflow.ts`.
 
 The files:
 
@@ -131,7 +132,7 @@ Shared by both:
 * `src/lib/drafts/`, the saved drafts, and why a draft could not be opened
 * `src/lib/modules/` and `src/lib/hints/`, the question modules and the hints drawn on the canvas
 * `src/lib/examples/`, the example forms and services
-* `src/lib/publishing/`, what changed in a workflow and the version it is published as
+* `src/lib/publishing/`, what changed in a workflow, the version it is published as, and publishing it
 
 Forms only:
 
@@ -177,7 +178,7 @@ src/
     components/        shared page parts and onboarding pages
     form-editor/       the form editor, and the owner review's draft and save parts
     drafts/            the saved drafts store, the words used to list them, and why one could not be opened
-    publishing/        what changed in a workflow, and the version it is published as
+    publishing/        what changed in a workflow, the version it is published as, and publishing it
     modules/           the question modules, the palette above the canvas, and module borders
     hints/             the hints drawn beside steps on the canvas
     server/            onboarding on the server: shared, form and service
@@ -192,7 +193,7 @@ agent-resources/       briefs, notes and chat exports used while building, not n
 
 * Connect the Flex connections to mock APIs, in place of `src/lib/form-editor/placeholder-endpoints.ts`, and make search and filters work.
 * Check that every saved answer a step reads, such as a body value, is saved by some step in the form.
-* Make Publish save the form as its two files, the manifest and the process. This will later be replaced by sending it to the workflow server. It will only be allowed when the validation check passes.
+* Make Publish send the manifest and the processes to the workflow server with an API call, in place of the download. Only `publishWorkflow` in `src/lib/publishing/publish-workflow.ts` should need to change, with a server route added if the workflow server needs a secret key.
 * Move saved drafts to a server, with Amazon S3 behind it. Only the inside of the four actions in `src/lib/drafts/draft-store.ts` should need to change.
 
 

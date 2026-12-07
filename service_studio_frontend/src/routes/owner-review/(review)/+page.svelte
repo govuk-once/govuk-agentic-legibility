@@ -13,8 +13,9 @@
 	import { totalSteps } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
 	import { saveReviewedForm } from '$lib/form-editor/review-draft';
+	import { publishWorkflow } from '$lib/publishing/publish-workflow';
 	import { workflowChanges } from '$lib/publishing/workflow-changes';
-	import { publishVersion, withVersion } from '$lib/publishing/workflow-version';
+	import { asLiveVersion, publishVersion } from '$lib/publishing/workflow-version';
 	import {
 		agentNotesLimit,
 		ownerDetailsOf,
@@ -104,20 +105,29 @@
 		return true;
 	}
 
+	// Whether the last try at publishing failed.
+	let publishFailed = $state(false);
+
 	/**
-	 * Signs off and publishes the form with the owner details and its new version written in. Publishing does not
-	 * send the form anywhere yet, so for now it deletes the draft, because a published form is no longer a draft, and
-	 * passes what the next page shows about the form with the navigation to it.
+	 * Signs off and publishes the form with the owner details and its new version written in. The draft is only deleted
+	 * once the form is published, so it is not lost when publishing fails. What the next page shows about the form is
+	 * passed with the navigation to it, because the draft is gone by then.
 	 */
 	async function signOffAndPublish(event: SubmitEvent) {
 		event.preventDefault();
+		publishFailed = false;
 		const workflow = formWithDetails();
 		if (!workflow) return;
-		const {
-			description,
-			version: publishedVersion,
-			contact
-		} = withVersion(workflow, version.version).manifest;
+
+		const liveWorkflow = asLiveVersion(workflow, version.version);
+		try {
+			await publishWorkflow(liveWorkflow);
+		} catch {
+			publishFailed = true;
+			return;
+		}
+
+		const { description, version: publishedVersion, contact } = liveWorkflow.manifest;
 		await deleteDraft(data.draft.id);
 		await goto(resolve('/owner-review/published'), {
 			state: { published: { description, version: publishedVersion, contact } }
@@ -405,6 +415,14 @@
 						<button class="govuk-button govuk-!-margin-bottom-0" type="submit" form="owner-review">
 							Sign off and publish
 						</button>
+						{#if publishFailed}
+							<p
+								class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0"
+								role="alert"
+							>
+								This could not be published. Try again.
+							</p>
+						{/if}
 						<SaveDraftButton onSave={saveOwnerReview} />
 						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
 							Nothing goes live until the owner signs off.
