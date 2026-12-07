@@ -135,22 +135,38 @@
 									could build. -->
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 								<a class="govuk-link" href={item.url} target="_blank" rel="noopener noreferrer">
-									{displayUrl(item.url)}<span class="govuk-visually-hidden"> (opens in a new tab)</span>
+									{displayUrl(item.url)}<span class="govuk-visually-hidden">
+										(opens in a new tab)
+									</span>
 								</a>
 							</p>
 							<div class="state-context__item-actions">
-								<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-context__remove" onclick={() => removeItem(item.id)}>
+								<button
+									type="button"
+									class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-context__remove"
+									onclick={() => removeItem(item.id)}
+								>
 									Remove<span class="govuk-visually-hidden"> web page {displayUrl(item.url)}</span>
 								</button>
 							</div>
 						{:else}
 							<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Note</p>
-							<p class="govuk-body-s govuk-!-margin-bottom-0 state-context__note-text">{item.text}</p>
+							<p class="govuk-body-s govuk-!-margin-bottom-0 state-context__note-text">
+								{item.text}
+							</p>
 							<div class="state-context__item-actions">
-								<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={() => openNoteForm(item)}>
+								<button
+									type="button"
+									class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
+									onclick={() => openNoteForm(item)}
+								>
 									Change<span class="govuk-visually-hidden"> note</span>
 								</button>
-								<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-context__remove" onclick={() => removeItem(item.id)}>
+								<button
+									type="button"
+									class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-context__remove"
+									onclick={() => removeItem(item.id)}
+								>
 									Remove<span class="govuk-visually-hidden"> note</span>
 								</button>
 							</div>
@@ -171,14 +187,18 @@
 			>
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-0">Add a web page</h3>
 
-				<div class="govuk-form-group state-context__form-group" class:govuk-form-group--error={urlError}>
+				<div
+					class="govuk-form-group state-context__form-group"
+					class:govuk-form-group--error={urlError}
+				>
 					<label class="govuk-label govuk-label--s" for="{componentId}-url">Web address</label>
 					<div id="{componentId}-url-hint" class="govuk-hint govuk-!-margin-bottom-1">
 						We read the page and keep a copy. The agent can quote from it when it handles this step.
 					</div>
 					{#if urlError}
 						<p id="{componentId}-url-error" class="govuk-error-message">
-							<span class="govuk-visually-hidden">Error:</span> {urlError}
+							<span class="govuk-visually-hidden">Error:</span>
+							{urlError}
 						</p>
 					{/if}
 					<input
@@ -210,7 +230,11 @@
 
 				<div class="state-context__form-actions">
 					<button class="govuk-button govuk-!-margin-bottom-0" type="submit">Add URL</button>
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={closeForm}>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
+						onclick={closeForm}
+					>
 						Cancel
 					</button>
 				</div>
@@ -224,13 +248,19 @@
 					submitNote();
 				}}
 			>
-				<h3 class="govuk-heading-s govuk-!-margin-bottom-0">{form.editingId ? 'Edit note' : 'Add a note'}</h3>
+				<h3 class="govuk-heading-s govuk-!-margin-bottom-0">
+					{form.editingId ? 'Edit note' : 'Add a note'}
+				</h3>
 
-				<div class="govuk-form-group state-context__form-group" class:govuk-form-group--error={noteError || noteTooLong}>
+				<div
+					class="govuk-form-group state-context__form-group"
+					class:govuk-form-group--error={noteError || noteTooLong}
+				>
 					<label class="govuk-label govuk-label--s" for="{componentId}-note">Note</label>
 					{#if noteError}
 						<p id="{componentId}-note-error" class="govuk-error-message">
-							<span class="govuk-visually-hidden">Error:</span> {noteError}
+							<span class="govuk-visually-hidden">Error:</span>
+							{noteError}
 						</p>
 					{/if}
 					<textarea
@@ -239,9 +269,10 @@
 						id="{componentId}-note"
 						name="context-note"
 						rows="5"
-						aria-describedby="{componentId}-note-help{noteError ? ` ${componentId}-note-error` : ''}"
-						bind:value={draftNote}
-					></textarea>
+						aria-describedby="{componentId}-note-help{noteError
+							? ` ${componentId}-note-error`
+							: ''}"
+						bind:value={draftNote}></textarea>
 					<div id="{componentId}-note-help" class="state-context__note-help">
 						<span class="govuk-hint govuk-!-margin-bottom-0">Only the agent sees this.</span>
 						<span
@@ -257,7 +288,11 @@
 
 				<div class="state-context__form-actions">
 					<button class="govuk-button govuk-!-margin-bottom-0" type="submit">Save note</button>
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={closeForm}>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
+						onclick={closeForm}
+					>
 						Cancel
 					</button>
 					{#if form.editingId}
@@ -274,10 +309,18 @@
 		{:else}
 			<!-- Secondary buttons, the closest GOV.UK has to the design's outlined add buttons. -->
 			<div class="state-context__add-buttons">
-				<button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" onclick={openUrlForm}>
+				<button
+					class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+					type="button"
+					onclick={openUrlForm}
+				>
 					Add URL
 				</button>
-				<button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" onclick={() => openNoteForm()}>
+				<button
+					class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+					type="button"
+					onclick={() => openNoteForm()}
+				>
 					Add note
 				</button>
 			</div>

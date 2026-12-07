@@ -37,7 +37,9 @@
 	const original = $derived(originalWorkflow(data.draft.startedFrom));
 	const changes = $derived(workflowChanges(data.workflow, original));
 	// The workflow settings count as one change, so a form with only its settings changed never says it has none.
-	const changeCount = $derived(changes.added + changes.changed + changes.removed + (changes.settingsChanged ? 1 : 0));
+	const changeCount = $derived(
+		changes.added + changes.changed + changes.removed + (changes.settingsChanged ? 1 : 0)
+	);
 	const stateCount = $derived(changes.added + changes.changed + changes.unchanged);
 	const version = $derived(publishVersion(data.workflow, original));
 
@@ -63,11 +65,14 @@
 	// The problems found when the person last saved or signed off. They are only shown after that, so an empty field is
 	// not marked as wrong before anything has been typed.
 	let problems = $state<OwnerDetailsProblem[]>([]);
-	const problemFor = (field: OwnerDetailsField) => problems.find((problem) => problem.field === field)?.message;
+	const problemFor = (field: OwnerDetailsField) =>
+		problems.find((problem) => problem.field === field)?.message;
 	const notesProblem = $derived(problemFor('agentNotes'));
 
 	// The agent context is optional, so the owner details count as added once the owner's own fields pass their check.
-	const ownerAdded = $derived(ownerDetailsProblems(details).every((problem) => problem.field === 'agentNotes'));
+	const ownerAdded = $derived(
+		ownerDetailsProblems(details).every((problem) => problem.field === 'agentNotes')
+	);
 
 	// The id of each field, so the error summary can link to it.
 	const fieldIds: Record<OwnerDetailsField, string> = {
@@ -109,9 +114,15 @@
 		event.preventDefault();
 		const workflow = formWithDetails();
 		if (!workflow) return;
-		const { description, version: publishedVersion, contact } = withVersion(workflow, version.version).manifest;
+		const {
+			description,
+			version: publishedVersion,
+			contact
+		} = withVersion(workflow, version.version).manifest;
 		await deleteDraft(data.draft.id);
-		await goto(resolve('/owner-review/form/published'), { state: { published: { description, version: publishedVersion, contact } } });
+		await goto(resolve('/owner-review/form/published'), {
+			state: { published: { description, version: publishedVersion, contact } }
+		});
 	}
 </script>
 
@@ -119,7 +130,12 @@
 	<title>{problems.length > 0 ? 'Error: ' : ''}Owner review | Service Studio</title>
 </svelte:head>
 
-{#snippet textField(field: OwnerDetailsField, label: string, type: 'text' | 'email', autocomplete: AutoFill)}
+{#snippet textField(
+	field: OwnerDetailsField,
+	label: string,
+	type: 'text' | 'email',
+	autocomplete: AutoFill
+)}
 	{@const problem = problemFor(field)}
 	<div class="govuk-form-group govuk-!-margin-bottom-0" class:govuk-form-group--error={problem}>
 		<label class="govuk-label govuk-label--s" for={fieldIds[field]}>{label}</label>
@@ -157,7 +173,11 @@
 			<span class="govuk-visually-hidden">{done ? 'Done:' : 'Not done:'}</span>
 			<span class="govuk-body govuk-!-margin-bottom-0">{label}</span>
 			{#if detail}
-				<span class="govuk-body-s govuk-!-margin-bottom-0 secondary-text owner-review__check-detail">{detail}</span>
+				<span
+					class="govuk-body-s govuk-!-margin-bottom-0 secondary-text owner-review__check-detail"
+				>
+					{detail}
+				</span>
 			{/if}
 		</span>
 	</li>
@@ -172,45 +192,79 @@
 	/>
 
 	<div class="owner-review">
-		<ErrorSummary problems={problems.map((problem) => ({ fieldId: fieldIds[problem.field], message: problem.message }))} />
+		<ErrorSummary
+			problems={problems.map((problem) => ({
+				fieldId: fieldIds[problem.field],
+				message: problem.message
+			}))}
+		/>
 
 		<div class="owner-review__columns">
 			<section class="owner-review__column" aria-labelledby="summary">
 				<h2 class="govuk-heading-m govuk-!-margin-bottom-4" id="summary">Summary</h2>
 				<div class="owner-review__panel">
 					{#if original}
-						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">{changeCount} {changeCount === 1 ? 'change' : 'changes'}</h3>
-						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">{changes.unchanged} of {stateCount} states are unchanged</p>
+						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">
+							{changeCount}
+							{changeCount === 1 ? 'change' : 'changes'}
+						</h3>
+						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">
+							{changes.unchanged} of {stateCount} states are unchanged
+						</p>
 					{:else}
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">New form</h3>
-						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">There is no live version to compare with, so every state is new.</p>
+						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">
+							There is no live version to compare with, so every state is new.
+						</p>
 					{/if}
 					{#if changes.settingsChanged}
-						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">Workflow settings changed</p>
+						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">
+							Workflow settings changed
+						</p>
 					{/if}
 					<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
-						Version {version.version}{version.replaces ? `, replaces live version ${version.replaces}` : ''}
+						Version {version.version}{version.replaces
+							? `, replaces live version ${version.replaces}`
+							: ''}
 					</p>
 					<ul class="owner-review__totals">
 						<li class="owner-review__total owner-review__total--added">
 							<span class="owner-review__total-icon" aria-hidden="true">
-								<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19" fill="none" stroke="#ffffff" stroke-width="3" /></svg>
+								<svg width="22" height="22" viewBox="0 0 24 24">
+									<path d="M12 5V19M5 12H19" fill="none" stroke="#ffffff" stroke-width="3" />
+								</svg>
 							</span>
-							<span class="govuk-body govuk-!-font-size-27 govuk-!-font-weight-bold govuk-!-margin-bottom-0">{changes.added}</span>
+							<span
+								class="govuk-body govuk-!-font-size-27 govuk-!-font-weight-bold govuk-!-margin-bottom-0"
+							>
+								{changes.added}
+							</span>
 							<span class="govuk-body-s govuk-!-margin-bottom-0">Added</span>
 						</li>
 						<li class="owner-review__total owner-review__total--changed">
 							<span class="owner-review__total-icon" aria-hidden="true">
-								<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 20L5 15L15.5 4.5L19.5 8.5L9 19Z" fill="#ffffff" /></svg>
+								<svg width="22" height="22" viewBox="0 0 24 24">
+									<path d="M4 20L5 15L15.5 4.5L19.5 8.5L9 19Z" fill="#ffffff" />
+								</svg>
 							</span>
-							<span class="govuk-body govuk-!-font-size-27 govuk-!-font-weight-bold govuk-!-margin-bottom-0">{changes.changed}</span>
+							<span
+								class="govuk-body govuk-!-font-size-27 govuk-!-font-weight-bold govuk-!-margin-bottom-0"
+							>
+								{changes.changed}
+							</span>
 							<span class="govuk-body-s govuk-!-margin-bottom-0">Changed</span>
 						</li>
 						<li class="owner-review__total owner-review__total--removed">
 							<span class="owner-review__total-icon" aria-hidden="true">
-								<svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12H19" fill="none" stroke="#ffffff" stroke-width="3" /></svg>
+								<svg width="22" height="22" viewBox="0 0 24 24">
+									<path d="M5 12H19" fill="none" stroke="#ffffff" stroke-width="3" />
+								</svg>
 							</span>
-							<span class="govuk-body govuk-!-font-size-27 govuk-!-font-weight-bold govuk-!-margin-bottom-0">{changes.removed}</span>
+							<span
+								class="govuk-body govuk-!-font-size-27 govuk-!-font-weight-bold govuk-!-margin-bottom-0"
+							>
+								{changes.removed}
+							</span>
 							<span class="govuk-body-s govuk-!-margin-bottom-0">Removed</span>
 						</li>
 					</ul>
@@ -218,16 +272,25 @@
 
 				<!-- The same blue panel as the agent context on a step's edit card. The notes are held in the page's state, so
 					they are saved with the owner details although the panel sits outside the owner details form. -->
-				<div class="owner-review__panel owner-review__panel--agent owner-review__fill govuk-!-margin-top-4">
+				<div
+					class="owner-review__panel owner-review__panel--agent owner-review__fill govuk-!-margin-top-4"
+				>
 					<h3 class="govuk-heading-s govuk-!-margin-bottom-1">
 						Agent context <span class="govuk-!-font-weight-regular">(optional)</span>
 					</h3>
 					<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
 						Information the agent can use every time the form is used.
 					</p>
-					<div class="govuk-form-group govuk-!-margin-bottom-0" class:govuk-form-group--error={notesProblem}>
-						<label class="govuk-label govuk-label--s" for={fieldIds.agentNotes}>Notes for the agent</label>
-						<div id="agent-notes-hint" class="govuk-hint">For example, anything the agent must never ask for</div>
+					<div
+						class="govuk-form-group govuk-!-margin-bottom-0"
+						class:govuk-form-group--error={notesProblem}
+					>
+						<label class="govuk-label govuk-label--s" for={fieldIds.agentNotes}>
+							Notes for the agent
+						</label>
+						<div id="agent-notes-hint" class="govuk-hint">
+							For example, anything the agent must never ask for
+						</div>
 						{#if notesProblem}
 							<p id="agent-notes-error" class="govuk-error-message">
 								<span class="govuk-visually-hidden">Error:</span>
@@ -240,11 +303,18 @@
 							id={fieldIds.agentNotes}
 							name="agentNotes"
 							rows="4"
-							aria-describedby="agent-notes-hint agent-notes-count{notesProblem ? ' agent-notes-error' : ''}"
-							bind:value={details.agentNotes}
-						></textarea>
-						<p id="agent-notes-count" class="govuk-body-s govuk-!-margin-bottom-0 secondary-text" aria-live="polite">
-							{details.agentNotes.length.toLocaleString('en-GB')} of {agentNotesLimit.toLocaleString('en-GB')} characters
+							aria-describedby="agent-notes-hint agent-notes-count{notesProblem
+								? ' agent-notes-error'
+								: ''}"
+							bind:value={details.agentNotes}></textarea>
+						<p
+							id="agent-notes-count"
+							class="govuk-body-s govuk-!-margin-bottom-0 secondary-text"
+							aria-live="polite"
+						>
+							{details.agentNotes.length.toLocaleString('en-GB')} of {agentNotesLimit.toLocaleString(
+								'en-GB'
+							)} characters
 						</p>
 					</div>
 				</div>
@@ -252,13 +322,22 @@
 
 			<section class="owner-review__column" aria-labelledby="owner-details">
 				<h2 class="govuk-heading-m govuk-!-margin-bottom-4" id="owner-details">Owner details</h2>
-				<form class="owner-review__owner-form owner-review__fill" id="owner-review" novalidate onsubmit={signOffAndPublish}>
+				<form
+					class="owner-review__owner-form owner-review__fill"
+					id="owner-review"
+					novalidate
+					onsubmit={signOffAndPublish}
+				>
 					<div class="owner-review__panel owner-review__fill">
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Form</h3>
-						<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">{data.workflow.manifest.description}</p>
+						<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">
+							{data.workflow.manifest.description}
+						</p>
 						<hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Owner</h3>
-						<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">Accountable for this form once it is live.</p>
+						<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
+							Accountable for this form once it is live.
+						</p>
 						<!-- Two fields to a row, as the details are short and full width fields would look as if they needed more.
 							An email address is often long, such as a team inbox, so it has a row of its own. -->
 						<div class="owner-review__field-pairs">
@@ -266,16 +345,24 @@
 							{@render textField('lastName', 'Last name', 'text', 'family-name')}
 							{@render textField('department', 'Department', 'text', 'organization')}
 							{@render textField('team', 'Team', 'text', 'off')}
-							<div class="owner-review__full-row">{@render textField('email', 'Email', 'email', 'email')}</div>
+							<div class="owner-review__full-row">
+								{@render textField('email', 'Email', 'email', 'email')}
+							</div>
 						</div>
 					</div>
 				</form>
 
-				<div class="owner-review__panel owner-review__panel--grey owner-review__technical govuk-!-margin-top-4">
+				<div
+					class="owner-review__panel owner-review__panel--grey owner-review__technical govuk-!-margin-top-4"
+				>
 					<div>
-						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">{allConnected ? 'Technical review complete' : 'Technical review not complete'}</h3>
+						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">
+							{allConnected ? 'Technical review complete' : 'Technical review not complete'}
+						</h3>
 						<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">
-							{connections.total === 0 ? 'No API calls' : `${connections.connected} of ${connections.total} API calls connected`}
+							{connections.total === 0
+								? 'No API calls'
+								: `${connections.connected} of ${connections.total} API calls connected`}
 						</p>
 					</div>
 					<!-- The address is made with resolve and has the view added after it as a query. The lint rule only accepts
@@ -290,7 +377,9 @@
 				<div class="owner-review__panel owner-review__sign-off owner-review__fill">
 					<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">Signing off as</p>
 					<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
-						{ownerAdded ? `${details.firstName.trim()} ${details.lastName.trim()}` : 'No owner added yet'}
+						{ownerAdded
+							? `${details.firstName.trim()} ${details.lastName.trim()}`
+							: 'No owner added yet'}
 					</p>
 					<!-- The same rule as the one under the form name in the owner card, so the two sit level. -->
 					<hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
@@ -299,18 +388,28 @@
 						{@render checkItem(ownerAdded, 'Owner details added', '')}
 						<!-- Send to review refuses a form with errors and the review checks the form against the schema again
 							when it opens, so a form that reaches this page has passed its checks. -->
-						{@render checkItem(true, 'Validation checks passed', `${counts.steps} ${counts.steps === 1 ? 'step' : 'steps'}, no errors`)}
+						{@render checkItem(
+							true,
+							'Validation checks passed',
+							`${counts.steps} ${counts.steps === 1 ? 'step' : 'steps'}, no errors`
+						)}
 						{@render checkItem(
 							allConnected,
 							'Developer steps complete',
-							connections.total === 0 ? 'No API calls' : `${connections.connected} of ${connections.total} API calls connected to Flex`
+							connections.total === 0
+								? 'No API calls'
+								: `${connections.connected} of ${connections.total} API calls connected to Flex`
 						)}
 					</ul>
 
 					<div class="owner-review__actions">
-						<button class="govuk-button govuk-!-margin-bottom-0" type="submit" form="owner-review">Sign off and publish</button>
+						<button class="govuk-button govuk-!-margin-bottom-0" type="submit" form="owner-review">
+							Sign off and publish
+						</button>
 						<SaveDraftButton onSave={saveOwnerReview} />
-						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">Nothing goes live until the owner signs off.</p>
+						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">
+							Nothing goes live until the owner signs off.
+						</p>
 					</div>
 				</div>
 			</section>

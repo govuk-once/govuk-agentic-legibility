@@ -21,8 +21,15 @@
 	<!-- Each new list of problems draws the summary again, so focus moves to it every time a form is sent with
 		problems, as GOV.UK error summaries do, and a screen reader reads it out. -->
 	{#key problems}
-		<div class="govuk-error-summary" tabindex="-1" role="alert" {@attach (summary) => summary.focus()}>
-			<svelte:element this={`h${headingLevel}`} class="govuk-error-summary__title">There is a problem</svelte:element>
+		<div
+			class="govuk-error-summary"
+			tabindex="-1"
+			role="alert"
+			{@attach (summary) => summary.focus()}
+		>
+			<svelte:element this={`h${headingLevel}`} class="govuk-error-summary__title">
+				There is a problem
+			</svelte:element>
 			<div class="govuk-error-summary__body">
 				<ul class="govuk-list govuk-error-summary__list">
 					{#each problems as problem (problem.fieldId)}

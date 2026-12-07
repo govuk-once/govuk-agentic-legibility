@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { WorkingAssign, WorkingState } from '$lib/schema/frontend/working-process';
-	import { assignLinesOf, assignPartField, assignVariableField, assignWithLines } from '$lib/form-editor/step-values/assign-values';
+	import {
+		assignLinesOf,
+		assignPartField,
+		assignVariableField,
+		assignWithLines
+	} from '$lib/form-editor/step-values/assign-values';
 	import FieldError from '$lib/form-editor/components/FieldError.svelte';
 	import StepValuesForm from '$lib/form-editor/components/StepValuesForm.svelte';
 
@@ -41,15 +46,32 @@
 		{#each lines as line, index (index)}
 			<!-- The fields of one variable are one group. The red line and the error messages belong to the group, as
 				in the GOV.UK date input, so a problem with one field does not move the others. -->
-			{@const fieldIds = [assignVariableField(index), ...line.parts.map((_, partIndex) => assignPartField(index, partIndex))]}
-			<div class="govuk-form-group assign-values__group" class:govuk-form-group--error={fieldIds.some((id) => problemFor(id))}>
+			{@const fieldIds = [
+				assignVariableField(index),
+				...line.parts.map((_, partIndex) => assignPartField(index, partIndex))
+			]}
+			<div
+				class="govuk-form-group assign-values__group"
+				class:govuk-form-group--error={fieldIds.some((id) => problemFor(id))}
+			>
 				{#each fieldIds as id (id)}
 					<FieldError field={id} message={problemFor(id)} />
 				{/each}
 				<div class="assign-values__fields">
-					{@render textField(assignVariableField(index), 'Variable to set', line.variable, problemFor)}
+					{@render textField(
+						assignVariableField(index),
+						'Variable to set',
+						line.variable,
+						problemFor
+					)}
 					{#each line.parts as part, partIndex (part.name)}
-						{@render textField(assignPartField(index, partIndex), part.label, part.text, problemFor, part.key)}
+						{@render textField(
+							assignPartField(index, partIndex),
+							part.label,
+							part.text,
+							problemFor,
+							part.key
+						)}
 					{/each}
 				</div>
 			</div>
@@ -59,13 +81,21 @@
 
 <!-- One named field of the panel. Its problem is shown above the group it belongs to. A schema key given with the
 	field is shown in grey beside its label, as on the API call panel. -->
-{#snippet textField(id: string, label: string, value: string, problemFor: (field: string) => string | undefined, key?: string)}
+{#snippet textField(
+	id: string,
+	label: string,
+	value: string,
+	problemFor: (field: string) => string | undefined,
+	key?: string
+)}
 	{@const problem = problemFor(id)}
 	<div>
 		<label class="govuk-label govuk-label--s" for={id}>
 			{label}
 			{#if key}
-				<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">{key}</span>
+				<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">
+					{key}
+				</span>
 			{/if}
 		</label>
 		<input

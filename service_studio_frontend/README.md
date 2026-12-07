@@ -52,7 +52,8 @@ pnpm run check
 pnpm test
 ```
 
-* `pnpm lint` runs ESLint with the TypeScript and Svelte rules in `eslint.config.js`. It also stops relative imports: files in `src/lib` are imported through `$lib`, such as `$lib/schema/workflow/validate`. The only relative import allowed is `./$types` in a route file.
+* `pnpm format` lays the code out in one style with Prettier, using the settings in `.prettierrc`. Run it before committing.
+* `pnpm lint` checks that the code has been formatted, then runs ESLint with the TypeScript and Svelte rules in `eslint.config.js`. It also stops relative imports: files in `src/lib` are imported through `$lib`, such as `$lib/schema/workflow/validate`. The only relative import allowed is `./$types` in a route file.
 * `pnpm run check` runs the type and Svelte checks.
 * `pnpm test` runs Vitest. The only test is `src/lib/tests/folder-boundaries.test.ts`, described under Shared parts below.
 

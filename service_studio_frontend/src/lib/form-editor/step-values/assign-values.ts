@@ -13,14 +13,16 @@ import type { StepValueProblem, StepValuesResult } from '$lib/form-editor/step-v
 */
 
 // The kinds of value an assign can set. Two pairs of operations are one kind each, because they take the same parts.
-type AssignKind = 'literal' | 'copy' | 'add' | 'date_offset' | 'now_plus' | 'append' | 'date_compare';
+type AssignKind =
+	'literal' | 'copy' | 'add' | 'date_offset' | 'now_plus' | 'append' | 'date_compare';
 
 /**
  * Tells which kind of value an expression is. A reference is a copy, an operation is named by its op, and anything
  * else is a fixed value.
  */
 function assignKindOf(expression: Expression): AssignKind {
-	if (expression === null || typeof expression !== 'object' || Array.isArray(expression)) return 'literal';
+	if (expression === null || typeof expression !== 'object' || Array.isArray(expression))
+		return 'literal';
 	if ('$' in expression) return 'copy';
 	if (!('op' in expression)) return 'literal';
 	switch (expression.op) {
@@ -94,7 +96,10 @@ function partsOf(expression: Expression): AssignPart[] {
  * Lists the variables an assign sets, each with the parts of its value.
  */
 export function assignLinesOf(state: WorkingAssign): AssignLine[] {
-	return Object.entries(state.set).map(([variable, expression]) => ({ variable, parts: partsOf(expression) }));
+	return Object.entries(state.set).map(([variable, expression]) => ({
+		variable,
+		parts: partsOf(expression)
+	}));
 }
 
 // The id of each field of an assign's panel, which a problem names so the error summary can link to it.
@@ -129,9 +134,15 @@ export function assignWithLines(
 	typed.forEach((line, index) => {
 		const variable = line.variable.trim();
 		if (!variablePathSchema.safeParse(variable).success) {
-			problems.push({ field: assignVariableField(index), message: 'Enter the variable to set as a name such as answers.step_3' });
+			problems.push({
+				field: assignVariableField(index),
+				message: 'Enter the variable to set as a name such as answers.step_3'
+			});
 		} else if (variable in set) {
-			problems.push({ field: assignVariableField(index), message: `${variable} is set more than once` });
+			problems.push({
+				field: assignVariableField(index),
+				message: `${variable} is set more than once`
+			});
 		}
 
 		// A fixed value is read whole, as JSON.
@@ -139,16 +150,27 @@ export function assignWithLines(
 		if (assignKindOf(old) === 'literal') {
 			const checked = expressionSchema.safeParse(readPart(line.parts[0], undefined));
 			if (checked.success) set[variable] = checked.data;
-			else problems.push({ field: assignPartField(index, 0), message: `Write the value of ${variable || 'this variable'} as JSON, such as "yes" or 3` });
+			else
+				problems.push({
+					field: assignPartField(index, 0),
+					message: `Write the value of ${variable || 'this variable'} as JSON, such as "yes" or 3`
+				});
 			return;
 		}
 
 		// Any other kind is rebuilt part by part from the value it had before, and must still be the same kind, so a new op
 		// is only taken when it uses the same parts.
-		const read = Object.entries(old as Record<string, unknown>).map(([name, value], part) => [name, readPart(line.parts[part].trim(), value)] as const);
+		const read = Object.entries(old as Record<string, unknown>).map(
+			([name, value], part) => [name, readPart(line.parts[part].trim(), value)] as const
+		);
 		const check = (parts: (readonly [string, unknown])[]) => {
-			const checked = expressionSchema.safeParse({ ...(old as Record<string, unknown>), ...Object.fromEntries(parts) });
-			return checked.success && assignKindOf(checked.data) === assignKindOf(old) ? checked.data : undefined;
+			const checked = expressionSchema.safeParse({
+				...(old as Record<string, unknown>),
+				...Object.fromEntries(parts)
+			});
+			return checked.success && assignKindOf(checked.data) === assignKindOf(old)
+				? checked.data
+				: undefined;
 		};
 		const rebuilt = check(read);
 		if (rebuilt !== undefined) {
@@ -156,7 +178,10 @@ export function assignWithLines(
 			return;
 		}
 		// The problem is shown on the first part that fails when it is the only part changed.
-		const partIndex = Math.max(0, read.findIndex((part) => check([part]) === undefined));
+		const partIndex = Math.max(
+			0,
+			read.findIndex((part) => check([part]) === undefined)
+		);
 		problems.push({
 			field: assignPartField(index, partIndex),
 			message: `Check the ${partsOf(old)[partIndex].label.toLowerCase()} of ${variable || 'this variable'}`

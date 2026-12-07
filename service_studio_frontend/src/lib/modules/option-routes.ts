@@ -22,17 +22,25 @@ import { moduleDefinitions } from '$lib/modules/module-states';
  * Adds a loose way out to the decision of a module for each option the edited input gains. The process is
  * returned as it was when the input is not part of such a module or gained no options.
  */
-export function withRoutesForNewOptions(process: WorkingProcess, code: string, updated: WorkingState): WorkingProcess {
+export function withRoutesForNewOptions(
+	process: WorkingProcess,
+	code: string,
+	updated: WorkingState
+): WorkingProcess {
 	const before = process.states[code];
 	const group = before?.metadata?.group;
-	if (updated.state_type !== 'input' || typeof group !== 'string' || !isModuleKey(group)) return process;
+	if (updated.state_type !== 'input' || typeof group !== 'string' || !isModuleKey(group))
+		return process;
 	if (!moduleDefinitions[group].addsRoutesForOptions || !isInModule(before)) return process;
 
 	const known = new Set((editableOptions(before) ?? []).map((option) => option.value));
 	const added = (editableOptions(updated) ?? []).filter((option) => !known.has(option.value));
-	const decisionCode = statesOfSameModule(process, code).find((each) => process.states[each].state_type === 'choice');
+	const decisionCode = statesOfSameModule(process, code).find(
+		(each) => process.states[each].state_type === 'choice'
+	);
 	const decision = decisionCode === undefined ? undefined : process.states[decisionCode];
-	if (added.length === 0 || decisionCode === undefined || decision?.state_type !== 'choice') return process;
+	if (added.length === 0 || decisionCode === undefined || decision?.state_type !== 'choice')
+		return process;
 
 	const rules = added.flatMap((option) => {
 		const when = conditionForAnswer(updated, option.value);

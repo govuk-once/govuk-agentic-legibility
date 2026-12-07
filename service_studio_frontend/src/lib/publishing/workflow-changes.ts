@@ -37,7 +37,9 @@ export function originalWorkflow(startedFrom: string | undefined): Workflow | un
 function sortedJson(value: unknown): string {
 	return JSON.stringify(value, (_key, inner: unknown) =>
 		inner && typeof inner === 'object' && !Array.isArray(inner)
-			? Object.fromEntries(Object.entries(inner).sort(([first], [second]) => first.localeCompare(second)))
+			? Object.fromEntries(
+					Object.entries(inner).sort(([first], [second]) => first.localeCompare(second))
+				)
 			: inner
 	);
 }
@@ -48,14 +50,23 @@ function sortedJson(value: unknown): string {
  * anything inside the state is different. The workflow settings are the executor and defaults in the manifest. A new
  * workflow has no original settings, so its settings are not counted as changed.
  */
-export function workflowChanges(workflow: Workflow, original: Workflow | undefined): WorkflowChanges {
+export function workflowChanges(
+	workflow: Workflow,
+	original: Workflow | undefined
+): WorkflowChanges {
 	const states = workflow.processes[workflow.manifest.entry].states;
 	const originalStates = original?.processes[original.manifest.entry]?.states ?? {};
 
 	const settingsOf = ({ manifest }: Workflow) => sortedJson([manifest.executor, manifest.defaults]);
 	const settingsChanged = original !== undefined && settingsOf(workflow) !== settingsOf(original);
 
-	const changes: WorkflowChanges = { settingsChanged, added: 0, changed: 0, removed: 0, unchanged: 0 };
+	const changes: WorkflowChanges = {
+		settingsChanged,
+		added: 0,
+		changed: 0,
+		removed: 0,
+		unchanged: 0
+	};
 	for (const [code, state] of Object.entries(states)) {
 		if (!(code in originalStates)) changes.added += 1;
 		else if (sortedJson(state) === sortedJson(originalStates[code])) changes.unchanged += 1;

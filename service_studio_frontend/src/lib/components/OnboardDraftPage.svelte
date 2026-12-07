@@ -50,8 +50,8 @@
 			<!-- Reached directly rather than by submitting the details form, so there is nothing to show. -->
 			<h1 class="govuk-heading-xl">Nothing to show yet</h1>
 			<p class="govuk-body">
-				Go back to <a class="govuk-link" href={detailsHref}>the {subject} details</a> and submit the form to generate a first
-				draft.
+				Go back to <a class="govuk-link" href={detailsHref}>the {subject} details</a> and submit the form
+				to generate a first draft.
 			</p>
 		{:else if !result.success}
 			<!-- Claude's response did not validate, even after one corrective turn, so the problems are shown
@@ -75,7 +75,13 @@
 
 			<!-- The icon and heading form one completion message while retaining a single page heading. -->
 			<div class="onboard-draft__heading govuk-!-margin-bottom-4">
-				<svg width="34" height="34" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+				<svg
+					width="34"
+					height="34"
+					viewBox="0 0 34 34"
+					xmlns="http://www.w3.org/2000/svg"
+					aria-hidden="true"
+				>
 					<circle cx="17" cy="17" r="17" fill="#00703c" />
 					<path d="M9 17 L14.5 22.5 L25 11.5" fill="none" stroke="#ffffff" stroke-width="3" />
 				</svg>
@@ -83,8 +89,8 @@
 			</div>
 
 			<p class="govuk-body-l govuk-!-margin-bottom-7">
-				The assistant drafted {stepTotal} steps and {branchCount} branches from your {subject} brief. Open it in the editor to
-				check the steps and change anything that is wrong.
+				The assistant drafted {stepTotal} steps and {branchCount} branches from your {subject} brief.
+				Open it in the editor to check the steps and change anything that is wrong.
 			</p>
 
 			{#if result.warnings.length > 0}
@@ -104,7 +110,8 @@
 					<h2 class="govuk-error-summary__title">The draft could not be opened</h2>
 					<div class="govuk-error-summary__body">
 						<p class="govuk-body">
-							This browser would not keep the draft for the editor. Check that it allows site data and try again.
+							This browser would not keep the draft for the editor. Check that it allows site data
+							and try again.
 						</p>
 					</div>
 				</div>

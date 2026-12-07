@@ -5,7 +5,10 @@
 		changing its colour. The four basic shapes keep the colours the canvas gives the shapes they add.
 	*/
 
-	type Shape = ['path' | 'rect' | 'circle' | 'ellipse' | 'polygon', Record<string, string | number>];
+	type Shape = [
+		'path' | 'rect' | 'circle' | 'ellipse' | 'polygon',
+		Record<string, string | number>
+	];
 
 	// A small dot inside a line icon is filled as well as outlined.
 	const dot = { fill: 'currentColor' };
@@ -116,7 +119,14 @@
 			['path', { d: 'M12 11v6' }],
 			['circle', { cx: 12, cy: 7.6, r: 0.9, ...dot }]
 		],
-		phone_call: [['path', { d: 'M6 4h3l1.5 4-2 1.5a11 11 0 0 0 6 6L16 13.5l4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z' }]],
+		phone_call: [
+			[
+				'path',
+				{
+					d: 'M6 4h3l1.5 4-2 1.5a11 11 0 0 0 6 6L16 13.5l4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z'
+				}
+			]
+		],
 		letter: [
 			['rect', { x: 3, y: 6, width: 18, height: 13, rx: 2 }],
 			['path', { d: 'M3 8l9 6 9-6' }]
@@ -137,10 +147,42 @@
 		],
 		// The basic shapes look like what they add to the canvas, in the canvas colours.
 		start: [['circle', { cx: 12, cy: 12, r: 8, fill: '#0b0c0c', stroke: 'none' }]],
-		input: [['rect', { x: 1.75, y: 6.75, width: 20.5, height: 10.5, rx: 2, fill: '#ffffff', stroke: '#1d70b8', 'stroke-width': 1.5 }]],
-		output: [['rect', { x: 1.75, y: 6.75, width: 20.5, height: 10.5, rx: 2, fill: '#ffffff', stroke: '#4c2c92', 'stroke-width': 1.5 }]],
-		decision: [['polygon', { points: '12,1.5 22.5,12 12,22.5 1.5,12', fill: '#ffdd00', stroke: 'none' }]],
-		end: [['circle', { cx: 12, cy: 12, r: 7, fill: '#00703c', stroke: '#0b0c0c', 'stroke-width': 2 }]]
+		input: [
+			[
+				'rect',
+				{
+					x: 1.75,
+					y: 6.75,
+					width: 20.5,
+					height: 10.5,
+					rx: 2,
+					fill: '#ffffff',
+					stroke: '#1d70b8',
+					'stroke-width': 1.5
+				}
+			]
+		],
+		output: [
+			[
+				'rect',
+				{
+					x: 1.75,
+					y: 6.75,
+					width: 20.5,
+					height: 10.5,
+					rx: 2,
+					fill: '#ffffff',
+					stroke: '#4c2c92',
+					'stroke-width': 1.5
+				}
+			]
+		],
+		decision: [
+			['polygon', { points: '12,1.5 22.5,12 12,22.5 1.5,12', fill: '#ffdd00', stroke: 'none' }]
+		],
+		end: [
+			['circle', { cx: 12, cy: 12, r: 7, fill: '#00703c', stroke: '#0b0c0c', 'stroke-width': 2 }]
+		]
 	} satisfies Record<string, Shape[]>;
 
 	export type ModuleIconName = keyof typeof drawings;

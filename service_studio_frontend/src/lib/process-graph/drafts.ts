@@ -1,4 +1,10 @@
-import { addBranch, addEndState, drawLine, endJourneyAt, type EditResult } from '$lib/schema/frontend/edit-journey';
+import {
+	addBranch,
+	addEndState,
+	drawLine,
+	endJourneyAt,
+	type EditResult
+} from '$lib/schema/frontend/edit-journey';
 import { setStart } from '$lib/schema/frontend/edit-process';
 import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 
@@ -24,7 +30,8 @@ export type DraftKind = 'condition' | 'start' | 'end';
 export type Draft = { id: string; kind: DraftKind; position: { x: number; y: number } };
 
 // One end of a line: the start dot, a state of the process, or a draft.
-export type Endpoint = { kind: 'start' } | { kind: 'state'; code: string } | { kind: 'draft'; id: string };
+export type Endpoint =
+	{ kind: 'start' } | { kind: 'state'; code: string } | { kind: 'draft'; id: string };
 
 // A line drawn to or from a draft. A line between two real ends is made to the process at once and never kept.
 export type DraftLine = { id: string; source: Endpoint; target: Endpoint };
@@ -72,7 +79,10 @@ export function addDraft(set: DraftSet, draft: Draft): DraftSet {
  * that is already there is not added twice.
  */
 export function addDraftLine(set: DraftSet, source: Endpoint, target: Endpoint): DraftSet {
-	if (set.lines.some((line) => sameEndpoint(line.source, source) && sameEndpoint(line.target, target))) return set;
+	if (
+		set.lines.some((line) => sameEndpoint(line.source, source) && sameEndpoint(line.target, target))
+	)
+		return set;
 	return { ...set, lines: [...set.lines, { id: `${newDraftId()}-line`, source, target }] };
 }
 
@@ -86,7 +96,9 @@ export function removeFromDrafts(set: DraftSet, draftIds: string[], lineIds: str
 
 	return {
 		drafts: set.drafts.filter((draft) => !gone.has(draft.id)),
-		lines: set.lines.filter((line) => !lineIds.includes(line.id) && !touchesGone(line.source) && !touchesGone(line.target))
+		lines: set.lines.filter(
+			(line) => !lineIds.includes(line.id) && !touchesGone(line.source) && !touchesGone(line.target)
+		)
 	};
 }
 
@@ -96,26 +108,39 @@ export function removeFromDrafts(set: DraftSet, draftIds: string[], lineIds: str
  * only has to make sense for the shape: nothing leaves an end, nothing arrives at a start, and the start dot
  * only leads to a step.
  */
-export function canDraw(process: WorkingProcess, set: DraftSet, source: Endpoint, target: Endpoint): boolean {
+export function canDraw(
+	process: WorkingProcess,
+	set: DraftSet,
+	source: Endpoint,
+	target: Endpoint
+): boolean {
 	if (sameEndpoint(source, target) || target.kind === 'start') return false;
 
-	const kindOf = (end: Endpoint) => (end.kind === 'draft' ? set.drafts.find((draft) => draft.id === end.id)?.kind : undefined);
+	const kindOf = (end: Endpoint) =>
+		end.kind === 'draft' ? set.drafts.find((draft) => draft.id === end.id)?.kind : undefined;
 	if (kindOf(source) === 'end' || kindOf(target) === 'start') return false;
 	// A line from the start dot only means something when it leads to a state.
 	if (source.kind === 'start' && target.kind === 'draft') return false;
 
-	if (source.kind === 'state' && target.kind === 'state') return drawLine(process, source.code, target.code).ok;
+	if (source.kind === 'state' && target.kind === 'state')
+		return drawLine(process, source.code, target.code).ok;
 	if (source.kind === 'start' && target.kind === 'state') return process.start !== target.code;
 
 	// A line between a state and a draft waits on the canvas, so only a repeat is refused.
-	return !set.lines.some((line) => sameEndpoint(line.source, source) && sameEndpoint(line.target, target));
+	return !set.lines.some(
+		(line) => sameEndpoint(line.source, source) && sameEndpoint(line.target, target)
+	);
 }
 
 /**
  * Draws a line between two ends that are both in the process. From the start dot it moves the start of the
  * process, and between two states it is drawn the same way as any other line.
  */
-export function drawRealLine(process: WorkingProcess, source: Endpoint, target: Endpoint): EditResult {
+export function drawRealLine(
+	process: WorkingProcess,
+	source: Endpoint,
+	target: Endpoint
+): EditResult {
 	if (target.kind !== 'state') return { ok: false, reason: 'A line must join two steps.' };
 	if (source.kind === 'start') return { ok: true, process: setStart(process, target.code) };
 	if (source.kind === 'state') return drawLine(process, source.code, target.code);
@@ -138,11 +163,16 @@ function promoteDecision(
 	source: string,
 	outgoing: DraftLine[]
 ): { result: EditResult; endStates: Record<string, string> } | undefined {
-	const isDraftEnd = (end: Endpoint) => end.kind === 'draft' && set.drafts.some((draft) => draft.id === end.id && draft.kind === 'end');
-	const ways = outgoing.map((line) => line.target).filter((end) => end.kind === 'state' || isDraftEnd(end));
+	const isDraftEnd = (end: Endpoint) =>
+		end.kind === 'draft' && set.drafts.some((draft) => draft.id === end.id && draft.kind === 'end');
+	const ways = outgoing
+		.map((line) => line.target)
+		.filter((end) => end.kind === 'state' || isDraftEnd(end));
 
 	// The same state or end drawn to twice is one way on.
-	const unique = ways.filter((end, index) => ways.findIndex((other) => sameEndpoint(other, end)) === index);
+	const unique = ways.filter(
+		(end, index) => ways.findIndex((other) => sameEndpoint(other, end)) === index
+	);
 	if (unique.length < 2) return undefined;
 
 	let current = process;
@@ -177,15 +207,20 @@ export function promoteDrafts(process: WorkingProcess, set: DraftSet): Promotion
 		changed = false;
 
 		for (const draft of remaining.drafts) {
-			const outgoing = remaining.lines.filter((line) => line.source.kind === 'draft' && line.source.id === draft.id);
-			const incoming = remaining.lines.filter((line) => line.target.kind === 'draft' && line.target.id === draft.id);
+			const outgoing = remaining.lines.filter(
+				(line) => line.source.kind === 'draft' && line.source.id === draft.id
+			);
+			const incoming = remaining.lines.filter(
+				(line) => line.target.kind === 'draft' && line.target.id === draft.id
+			);
 			const targets = stateCodes(outgoing.map((line) => line.target));
 			const sources = stateCodes(incoming.map((line) => line.source));
 
 			let result: EditResult | undefined;
 			// The draft ends that a decision made real in the same change, which leave the canvas with it.
 			let promotedEnds: Record<string, string> = {};
-			if (draft.kind === 'start' && targets.length > 0) result = { ok: true, process: setStart(current, targets[0]) };
+			if (draft.kind === 'start' && targets.length > 0)
+				result = { ok: true, process: setStart(current, targets[0]) };
 			if (draft.kind === 'end' && sources.length > 0) result = endJourneyAt(current, sources[0]);
 			if (draft.kind === 'condition' && sources.length > 0) {
 				const decision = promoteDecision(current, remaining, sources[0], outgoing);

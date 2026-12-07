@@ -60,17 +60,31 @@
 <section class="problems-drawer" aria-label="Problems">
 	<div class="problems-drawer__panel" class:problems-drawer__panel--open={open}>
 		<div class="problems-drawer__summary-bar">
-			<button type="button" class="govuk-link govuk-!-font-size-19 problems-drawer__toggle" aria-expanded={open} aria-controls={drawerId} onclick={() => (open = !open)}>
+			<button
+				type="button"
+				class="govuk-link govuk-!-font-size-19 problems-drawer__toggle"
+				aria-expanded={open}
+				aria-controls={drawerId}
+				onclick={() => (open = !open)}
+			>
 				{open ? 'Hide problems' : 'Show problems'}
 			</button>
 
 			<p class="govuk-body govuk-!-margin-bottom-0 problems-drawer__count">
-				<span class="problem-count-box problem-count-box--error"><span class="problem-count-box__number">{errorCount}</span></span>
-				<strong class="problems-drawer__count-label">{errorCount === 1 ? 'Error' : 'Errors'}</strong>
+				<span class="problem-count-box problem-count-box--error">
+					<span class="problem-count-box__number">{errorCount}</span>
+				</span>
+				<strong class="problems-drawer__count-label">
+					{errorCount === 1 ? 'Error' : 'Errors'}
+				</strong>
 			</p>
 			<p class="govuk-body govuk-!-margin-bottom-0 problems-drawer__count">
-				<span class="problem-count-box problem-count-box--warning"><span class="problem-count-box__number">{warningCount}</span></span>
-				<span class="problems-drawer__count-label">{warningCount === 1 ? 'Warning' : 'Warnings'}</span>
+				<span class="problem-count-box problem-count-box--warning">
+					<span class="problem-count-box__number">{warningCount}</span>
+				</span>
+				<span class="problems-drawer__count-label">
+					{warningCount === 1 ? 'Warning' : 'Warnings'}
+				</span>
 			</p>
 
 			{#if actions}
@@ -80,11 +94,19 @@
 			{/if}
 		</div>
 
-		<div id={drawerId} class="problems-drawer__list" hidden={!open} style:max-height={listHeight === undefined ? undefined : `${listHeight}px`}>
+		<div
+			id={drawerId}
+			class="problems-drawer__list"
+			hidden={!open}
+			style:max-height={listHeight === undefined ? undefined : `${listHeight}px`}
+		>
 			{#if problems.length === 0}
 				<p class="govuk-body-s govuk-!-margin-bottom-0">No problems found.</p>
 			{:else}
-				<table class="govuk-table govuk-!-font-size-16 govuk-!-margin-bottom-0 problems-drawer__table" {@attach holdToFirstRows}>
+				<table
+					class="govuk-table govuk-!-font-size-16 govuk-!-margin-bottom-0 problems-drawer__table"
+					{@attach holdToFirstRows}
+				>
 					<colgroup>
 						<col class="problems-drawer__number-column" />
 						<col class="problems-drawer__step-column" />
@@ -94,11 +116,36 @@
 					</colgroup>
 					<thead class="govuk-table__head">
 						<tr class="govuk-table__row">
-							<th scope="col" class="govuk-table__header problems-drawer__column-heading secondary-text"><span class="govuk-visually-hidden">Number</span></th>
-							<th scope="col" class="govuk-table__header problems-drawer__column-heading secondary-text">Step</th>
-							<th scope="col" class="govuk-table__header problems-drawer__column-heading secondary-text">Problem</th>
-							<th scope="col" class="govuk-table__header problems-drawer__column-heading secondary-text">How to fix it</th>
-							<th scope="col" class="govuk-table__header problems-drawer__column-heading secondary-text"><span class="govuk-visually-hidden">Link to the step</span></th>
+							<th
+								scope="col"
+								class="govuk-table__header problems-drawer__column-heading secondary-text"
+							>
+								<span class="govuk-visually-hidden">Number</span>
+							</th>
+							<th
+								scope="col"
+								class="govuk-table__header problems-drawer__column-heading secondary-text"
+							>
+								Step
+							</th>
+							<th
+								scope="col"
+								class="govuk-table__header problems-drawer__column-heading secondary-text"
+							>
+								Problem
+							</th>
+							<th
+								scope="col"
+								class="govuk-table__header problems-drawer__column-heading secondary-text"
+							>
+								How to fix it
+							</th>
+							<th
+								scope="col"
+								class="govuk-table__header problems-drawer__column-heading secondary-text"
+							>
+								<span class="govuk-visually-hidden">Link to the step</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody class="govuk-table__body">
@@ -107,10 +154,14 @@
 							{@const picture = fixPictures[problem.kind]}
 							<tr class="govuk-table__row problems-drawer__row">
 								<td class="govuk-table__cell">
-									<span class="problem-count-box problem-count-box--{severity}"><span class="problem-count-box__number">{index + 1}</span></span>
+									<span class="problem-count-box problem-count-box--{severity}">
+										<span class="problem-count-box__number">{index + 1}</span>
+									</span>
 									<span class="govuk-visually-hidden">{severity}</span>
 								</td>
-								<td class="govuk-table__cell govuk-!-font-weight-bold problems-drawer__text-cell">{place?.label ?? ''}</td>
+								<td class="govuk-table__cell govuk-!-font-weight-bold problems-drawer__text-cell">
+									{place?.label ?? ''}
+								</td>
 								<td class="govuk-table__cell problems-drawer__text-cell">
 									<span class="govuk-!-font-weight-bold">{problem.title}</span>
 									<span class="problems-drawer__fix secondary-text">{problem.fix}</span>
@@ -131,8 +182,10 @@
 											onclick={(event) => {
 												event.preventDefault();
 												onSelect(code);
-											}}>{place.linkText}</a
+											}}
 										>
+											{place.linkText}
+										</a>
 									{/if}
 								</td>
 							</tr>

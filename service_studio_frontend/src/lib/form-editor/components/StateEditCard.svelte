@@ -7,7 +7,13 @@
 	import { stateHeading } from '$lib/form-editor/state-labels';
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
-	import { answerFormatOf, answerFormats, formatsFor, isAnswerFormatKey, withAnswerFormat } from '$lib/modules/answer-formats';
+	import {
+		answerFormatOf,
+		answerFormats,
+		formatsFor,
+		isAnswerFormatKey,
+		withAnswerFormat
+	} from '$lib/modules/answer-formats';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
 	import { editableOptions, newOption, withOptions } from '$lib/schema/frontend/answer-options';
 	import {
@@ -69,7 +75,9 @@
 	let draftNext = $state(untrack(() => currentState.next ?? nothingYet));
 	// The options of an input where the person chooses, copied so each label can be typed into. An input with no
 	// options to change has none, and the options are not shown.
-	let draftOptions = $state(untrack(() => editableOptions(currentState)?.map((option) => ({ ...option }))));
+	let draftOptions = $state(
+		untrack(() => editableOptions(currentState)?.map((option) => ({ ...option })))
+	);
 
 	// The formats the module this input came from offers for its answer, and the one chosen. No format is held as an
 	// empty value, which is the first choice in the list.
@@ -88,9 +96,16 @@
 	function applyChanges() {
 		// The description and the hint are not edited on the card, so the description is passed back as it was and
 		// the hint is left untouched. Both stay in the form as they were generated or loaded.
-		const titled = withTitleAndDescription(withText(currentState, draftWords), draftTitle, descriptionOf(currentState));
+		const titled = withTitleAndDescription(
+			withText(currentState, draftWords),
+			draftTitle,
+			descriptionOf(currentState)
+		);
 		const optioned = draftOptions ? withOptions(titled, draftOptions) : titled;
-		const formatted = formats.length > 0 ? withAnswerFormat(optioned, isAnswerFormatKey(draftFormat) ? draftFormat : undefined) : optioned;
+		const formatted =
+			formats.length > 0
+				? withAnswerFormat(optioned, isAnswerFormatKey(draftFormat) ? draftFormat : undefined)
+				: optioned;
 		onApply(withNextChoice(formatted, draftNext), draftNext === endsTheJourney);
 	}
 </script>
@@ -109,7 +124,13 @@
 	>
 		<div class="govuk-form-group state-edit-card__form-group">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-title">Title</label>
-			<input class="govuk-input" id="{fieldId}-title" name="title" type="text" bind:value={draftTitle} />
+			<input
+				class="govuk-input"
+				id="{fieldId}-title"
+				name="title"
+				type="text"
+				bind:value={draftTitle}
+			/>
 		</div>
 
 		<div class="govuk-form-group state-edit-card__form-group edit-card-section">
@@ -120,14 +141,15 @@
 				name="words"
 				rows={wordsRows}
 				required
-				bind:value={draftWords}
-			></textarea>
+				bind:value={draftWords}></textarea>
 		</div>
 
 		{#if formats.length > 0}
 			<div class="govuk-form-group state-edit-card__form-group edit-card-section">
 				<label class="govuk-label govuk-label--s" for="{fieldId}-format">Answer format</label>
-				<div id="{fieldId}-format-hint" class="govuk-hint govuk-!-margin-bottom-1">The answer is checked against this format</div>
+				<div id="{fieldId}-format-hint" class="govuk-hint govuk-!-margin-bottom-1">
+					The answer is checked against this format
+				</div>
 				<select
 					class="govuk-select"
 					id="{fieldId}-format"
@@ -151,7 +173,9 @@
 				<ul class="state-edit-card__options">
 					{#each draftOptions as option, index (option.value)}
 						<li class="state-edit-card__option">
-							<label class="govuk-label govuk-visually-hidden" for="{fieldId}-option-{index}">Option {index + 1}</label>
+							<label class="govuk-label govuk-visually-hidden" for="{fieldId}-option-{index}">
+								Option {index + 1}
+							</label>
 							<input
 								class="govuk-input"
 								id="{fieldId}-option-{index}"
@@ -184,7 +208,12 @@
 
 		<div class="govuk-form-group state-edit-card__form-group edit-card-section">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-continues-to">Continues to</label>
-			<select class="govuk-select" id="{fieldId}-continues-to" name="continues-to" bind:value={draftNext}>
+			<select
+				class="govuk-select"
+				id="{fieldId}-continues-to"
+				name="continues-to"
+				bind:value={draftNext}
+			>
 				<option value={nothingYet}>Nothing yet</option>
 				<option value={endsTheJourney}>Ends the journey</option>
 				{#each targets as target (target.stateId)}
@@ -203,11 +232,21 @@
 		<div class="state-edit-card__footer edit-card-section">
 			<ModuleNote {currentState} />
 			{#if confirmingRemoval}
-				<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
+				<RemoveStepConfirm
+					noun={removeNoun}
+					{onRemove}
+					onCancel={() => (confirmingRemoval = false)}
+				/>
 			{:else}
 				<div class="state-edit-card__actions">
 					<button class="govuk-button state-edit-card__apply" type="submit">Apply changes</button>
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onCancel}>Cancel</button>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
+						onclick={onCancel}
+					>
+						Cancel
+					</button>
 					<button
 						type="button"
 						class="govuk-link govuk-body-s govuk-!-margin-bottom-0 state-edit-card__remove"

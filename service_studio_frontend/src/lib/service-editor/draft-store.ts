@@ -20,7 +20,10 @@ const storageKey = 'service-studio.service-draft';
  */
 export function saveDraft(workflow: WorkingWorkflow): boolean {
 	try {
-		sessionStorage.setItem(storageKey, JSON.stringify({ manifest: workflow.manifest, processes: workflow.processes }));
+		sessionStorage.setItem(
+			storageKey,
+			JSON.stringify({ manifest: workflow.manifest, processes: workflow.processes })
+		);
 		return true;
 	} catch {
 		return false;
@@ -44,9 +47,15 @@ export function loadDraft(): DraftLoad {
 	try {
 		parsed = JSON.parse(stored);
 	} catch {
-		return { ok: false, reason: 'invalid', issues: [{ path: '(root)', message: 'The saved draft is not valid JSON.' }] };
+		return {
+			ok: false,
+			reason: 'invalid',
+			issues: [{ path: '(root)', message: 'The saved draft is not valid JSON.' }]
+		};
 	}
 
 	const result = parseWorkflow(parsed);
-	return result.ok ? { ok: true, workflow: result.workflow } : { ok: false, reason: 'invalid', issues: result.issues };
+	return result.ok
+		? { ok: true, workflow: result.workflow }
+		: { ok: false, reason: 'invalid', issues: result.issues };
 }

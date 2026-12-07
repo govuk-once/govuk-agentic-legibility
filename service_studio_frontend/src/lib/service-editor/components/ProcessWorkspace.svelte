@@ -11,12 +11,17 @@
 	import { applyStateEdit, canEndJourneyAt, endJourneyAt } from '$lib/schema/frontend/edit-journey';
 	import { setStart } from '$lib/schema/frontend/edit-process';
 	import { reachableInOrder } from '$lib/schema/frontend/journey-order';
-	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
+	import {
+		canMoveEarlier,
+		canMoveLater,
+		moveEarlier,
+		moveLater
+	} from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import StateList from '$lib/process-graph/StateList.svelte';
 	import StateDetails from '$lib/service-editor/components/StateDetails.svelte';
-	
+
 	interface Props {
 		process: WorkingProcess;
 		showErrorRoutes: boolean;
@@ -139,7 +144,9 @@
 	// The selected state for the panel. A state that is hidden, because only an error route leads to it,
 	// has no details to show until the error routes are shown again.
 	const selectedState = $derived(
-		selectedStateId && shown.nodes.some((node) => node.id === selectedStateId) ? process.states[selectedStateId] : undefined
+		selectedStateId && shown.nodes.some((node) => node.id === selectedStateId)
+			? process.states[selectedStateId]
+			: undefined
 	);
 
 	// The selected state in words. While the error routes are hidden on the graph they are left out here
@@ -147,7 +154,10 @@
 	const description = $derived.by(() => {
 		if (!selectedStateId || !selectedState) return undefined;
 		const described = describeState(selectedState, selectedStateId, titleOf);
-		return { ...described, routes: described.routes.filter((route) => showErrorRoutes || !isErrorKind(route.kind)) };
+		return {
+			...described,
+			routes: described.routes.filter((route) => showErrorRoutes || !isErrorKind(route.kind))
+		};
 	});
 </script>
 
@@ -176,7 +186,10 @@
 
 		<aside class="process-workspace__panel" aria-label="Steps">
 			<div class="process-workspace__list">
-				<StateList rows={stateRows(shown.nodes)} bind:selectedStateId={() => selectedStateId, select} />
+				<StateList
+					rows={stateRows(shown.nodes)}
+					bind:selectedStateId={() => selectedStateId, select}
+				/>
 			</div>
 
 			{#if selectedStateId && selectedState && description}
@@ -202,7 +215,8 @@
 							onSetStart={() => applyChange(setStart(process, code))}
 							onEndJourney={() => handleEndJourney(code)}
 							onRemove={() => removeFromProcess({ stateCodes: [code], lines: [] })}
-							onApply={(updated: WorkingState, endsJourney: boolean) => applyEdit(code, updated, endsJourney)}
+							onApply={(updated: WorkingState, endsJourney: boolean) =>
+								applyEdit(code, updated, endsJourney)}
 							onSelectState={(stateId) => {
 								// A route to a state that does not exist has nothing to show.
 								if (process.states[stateId]) select(stateId);

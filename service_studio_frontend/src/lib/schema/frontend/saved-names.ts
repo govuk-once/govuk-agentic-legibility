@@ -13,7 +13,9 @@ import type { WorkingProcess } from '$lib/schema/frontend/working-process';
  */
 function addStartingNames(names: Set<string>, name: string, value: unknown) {
 	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-		Object.entries(value).forEach(([key, inner]) => addStartingNames(names, `${name}.${key}`, inner));
+		Object.entries(value).forEach(([key, inner]) =>
+			addStartingNames(names, `${name}.${key}`, inner)
+		);
 	} else {
 		names.add(name);
 	}
@@ -49,5 +51,7 @@ export function savedNames(process: WorkingProcess): Set<string> {
  * counts as saved when answers.email is.
  */
 export function isSavedName(names: Set<string>, name: string): boolean {
-	return [...names].some((saved) => name === saved || name.startsWith(`${saved}.`) || saved.startsWith(`${name}.`));
+	return [...names].some(
+		(saved) => name === saved || name.startsWith(`${saved}.`) || saved.startsWith(`${name}.`)
+	);
 }

@@ -63,7 +63,10 @@
 		</select>
 	</div>
 
-	<EndpointList selected={placeholderEndpoints.find((endpoint) => usesEndpoint(call, endpoint))} onSelect={select} />
+	<EndpointList
+		selected={placeholderEndpoints.find((endpoint) => usesEndpoint(call, endpoint))}
+		onSelect={select}
+	/>
 
 	<p class="govuk-body govuk-!-margin-top-6 govuk-!-margin-bottom-0">
 		<button class="govuk-link" type="button" onclick={oncancel}>
@@ -71,5 +74,12 @@
 		</button>
 	</p>
 {:else}
-	<ApiCallValues {title} state={call} {saved} onChooseEndpoint={() => (findingEndpoint = true)} {onapply} {oncancel} />
+	<ApiCallValues
+		{title}
+		state={call}
+		{saved}
+		onChooseEndpoint={() => (findingEndpoint = true)}
+		{onapply}
+		{oncancel}
+	/>
 {/if}

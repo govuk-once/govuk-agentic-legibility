@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { Node, NodeProps } from '@xyflow/svelte';
-	import { hintBracketWidth, hintLineLength, hintNoteWidth, type HintNodeData } from '$lib/hints/hint-nodes';
+	import {
+		hintBracketWidth,
+		hintLineLength,
+		hintNoteWidth,
+		type HintNodeData
+	} from '$lib/hints/hint-nodes';
 
 	let { data }: NodeProps<Node<HintNodeData>> = $props();
 </script>
@@ -11,13 +16,24 @@
 	so it can be taller than the shapes beside it. On the left of the shapes the hint is drawn the other way round,
 	with the bracket on its right.
 -->
-<div class="hint-node" class:hint-node--left={data.side === 'left'} style:--hint-bracket-width="{hintBracketWidth}px" style:--hint-line-length="{hintLineLength}px" style:--hint-note-width="{hintNoteWidth}px">
+<div
+	class="hint-node"
+	class:hint-node--left={data.side === 'left'}
+	style:--hint-bracket-width="{hintBracketWidth}px"
+	style:--hint-line-length="{hintLineLength}px"
+	style:--hint-note-width="{hintNoteWidth}px"
+>
 	<span class="hint-node__bracket"></span>
 	<span class="hint-node__line"></span>
 	<div class="hint-node__note">
 		<p class="govuk-body-s govuk-!-font-weight-bold govuk-!-margin-bottom-1 hint-node__title">
 			<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-				<path d="M8 1.5a4.5 4.5 0 0 0-2.4 8.3c.5.4.9 1 .9 1.7h3c0-.7.4-1.3.9-1.7A4.5 4.5 0 0 0 8 1.5z" fill="none" stroke="currentColor" stroke-width="1.4" />
+				<path
+					d="M8 1.5a4.5 4.5 0 0 0-2.4 8.3c.5.4.9 1 .9 1.7h3c0-.7.4-1.3.9-1.7A4.5 4.5 0 0 0 8 1.5z"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.4"
+				/>
 				<path d="M6.5 13.5h3M7 15h2" fill="none" stroke="currentColor" stroke-width="1.4" />
 			</svg>
 			{data.title}

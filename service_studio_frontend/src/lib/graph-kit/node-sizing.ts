@@ -47,5 +47,8 @@ export function estimateStepNodeHeight(title: string, width: number, extraLines 
 	const innerWidth = width - STEP_NODE_HORIZONTAL_PADDING;
 	const titleLines = estimateWrappedLineCount(title, innerWidth);
 
-	return Math.max(STEP_NODE_MIN_HEIGHT, STEP_NODE_VERTICAL_PADDING + (titleLines + extraLines) * STEP_NODE_TITLE_LINE_HEIGHT);
+	return Math.max(
+		STEP_NODE_MIN_HEIGHT,
+		STEP_NODE_VERTICAL_PADDING + (titleLines + extraLines) * STEP_NODE_TITLE_LINE_HEIGHT
+	);
 }

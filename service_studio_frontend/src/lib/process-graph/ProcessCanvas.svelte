@@ -2,7 +2,12 @@
 	import { addModule, isModuleKey } from '$lib/modules/add-module';
 	import type { PaletteTool } from '$lib/modules/module-catalogue';
 	import type { ModuleKey } from '$lib/modules/module-states';
-	import { addLooseStep, addStepBeforeStart, isNewStepKind, type NewStepKind } from '$lib/schema/frontend/edit-journey';
+	import {
+		addLooseStep,
+		addStepBeforeStart,
+		isNewStepKind,
+		type NewStepKind
+	} from '$lib/schema/frontend/edit-journey';
 	import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 	import {
 		addDraft,
@@ -112,7 +117,8 @@
 
 		// Each draft that became a state is drawn where the draft was, so nothing jumps when it becomes real.
 		const drawnAt = Object.entries(promoted.becameStates).flatMap(([draftId, code]) => {
-			const position = positions[draftId] ?? set.drafts.find((draft) => draft.id === draftId)?.position;
+			const position =
+				positions[draftId] ?? set.drafts.find((draft) => draft.id === draftId)?.position;
 			return position ? [[code, position] as const] : [];
 		});
 		if (drawnAt.length > 0) onMoveNodes(Object.fromEntries(drawnAt));
@@ -259,7 +265,13 @@
 						<li>{message}</li>
 					{/each}
 				</ul>
-				<button type="button" class="govuk-link process-canvas__dismiss" onclick={() => (messages = [])}>Dismiss</button>
+				<button
+					type="button"
+					class="govuk-link process-canvas__dismiss"
+					onclick={() => (messages = [])}
+				>
+					Dismiss
+				</button>
 			</div>
 		</div>
 	{/if}

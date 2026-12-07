@@ -1,7 +1,11 @@
 import { isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
 import { isConnectedToFlex } from '$lib/form-editor/flex-connections';
 import { isSavedName, savedNames } from '$lib/schema/frontend/saved-names';
-import type { WorkingApiCall, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+import type {
+	WorkingApiCall,
+	WorkingProcess,
+	WorkingState
+} from '$lib/schema/frontend/working-process';
 import type { JourneyProblem } from '$lib/schema/workflow/validate';
 import { bodyNamesNotSaved } from '$lib/form-editor/step-values/api-call-values';
 
@@ -31,7 +35,9 @@ function notConnectedWarning(code: string, call: WorkingApiCall): JourneyProblem
 		kind: 'not_connected',
 		message: 'is not connected to Flex',
 		title: 'Not connected to Flex',
-		fix: unconnected ? 'Select a Flex endpoint in the developer view.' : 'Give every field of its body a value in the developer view.',
+		fix: unconnected
+			? 'Select a Flex endpoint in the developer view.'
+			: 'Give every field of its body a value in the developer view.',
 		howToFix: 'Connect it to Flex'
 	};
 }
@@ -41,7 +47,11 @@ function notConnectedWarning(code: string, call: WorkingApiCall): JourneyProblem
  * placeholder a connected endpoint leaves in a field is never saved either, but it is a warning and not an error, so
  * it is left to notConnectedWarning.
  */
-function bodyNameError(code: string, call: WorkingApiCall, saved: Set<string>): JourneyProblem | undefined {
+function bodyNameError(
+	code: string,
+	call: WorkingApiCall,
+	saved: Set<string>
+): JourneyProblem | undefined {
 	const names = bodyNamesNotSaved(call.body, saved)
 		.map((each) => each.name)
 		.filter((name) => name !== placeholderBodyValue.$);
@@ -61,8 +71,17 @@ function bodyNameError(code: string, call: WorkingApiCall, saved: Set<string>): 
  * Finds the error for a wait set from a saved value that no step saves, or nothing when the wait is a set duration
  * or reads a saved name.
  */
-function waitNameError(code: string, state: WorkingState, saved: Set<string>): JourneyProblem | undefined {
-	if (state.state_type !== 'wait' || typeof state.duration === 'string' || isSavedName(saved, state.duration.$)) return undefined;
+function waitNameError(
+	code: string,
+	state: WorkingState,
+	saved: Set<string>
+): JourneyProblem | undefined {
+	if (
+		state.state_type !== 'wait' ||
+		typeof state.duration === 'string' ||
+		isSavedName(saved, state.duration.$)
+	)
+		return undefined;
 	const name = state.duration.$;
 	return {
 		path: `states.${code}.duration`,
@@ -82,7 +101,10 @@ function waitNameError(code: string, state: WorkingState, saved: Set<string>): J
 export function developerErrors(process: WorkingProcess): JourneyProblem[] {
 	const saved = savedNames(process);
 	return Object.entries(process.states).flatMap(([code, state]) => {
-		const problem = state.state_type === 'api_call' ? bodyNameError(code, state, saved) : waitNameError(code, state, saved);
+		const problem =
+			state.state_type === 'api_call'
+				? bodyNameError(code, state, saved)
+				: waitNameError(code, state, saved);
 		return problem ? [problem] : [];
 	});
 }

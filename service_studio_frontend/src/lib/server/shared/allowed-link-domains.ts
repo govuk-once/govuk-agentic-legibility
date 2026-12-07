@@ -21,5 +21,7 @@ export function isAllowedLink(link: string): boolean {
 	const { hostname, username, password, port } = new URL(link);
 	if (username || password || port) return false;
 
-	return allowedLinkDomains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
+	return allowedLinkDomains.some(
+		(domain) => hostname === domain || hostname.endsWith(`.${domain}`)
+	);
 }

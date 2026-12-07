@@ -15,10 +15,14 @@ import { moduleDefinitions, type ModuleKey } from '$lib/modules/module-states';
 */
 
 // The key of every module a drafted form may use, in the order of the module menu's data.
-export const draftFormModuleKeys: ModuleKey[] = (Object.keys(moduleDefinitions) as ModuleKey[]).filter((key) => {
+export const draftFormModuleKeys: ModuleKey[] = (
+	Object.keys(moduleDefinitions) as ModuleKey[]
+).filter((key) => {
 	const definition = moduleDefinitions[key];
 	const states = Object.values(definition.build((part) => part).states);
-	return states.every(isEditableInForm) && (states.length > 1 || definition.answerFormats !== undefined);
+	return (
+		states.every(isEditableInForm) && (states.length > 1 || definition.answerFormats !== undefined)
+	);
 });
 
 /**
@@ -40,13 +44,20 @@ export function describeDraftModule(key: ModuleKey): string {
 	const question = states.find((state) => state.state_type === 'input');
 	const decision = states.find((state) => state.state_type === 'choice');
 	const end = states.find((state) => state.state_type === 'end');
-	const tests = decision?.state_type === 'choice' ? [...new Set(decision.rules.map((rule) => rule.when.op))].join(' or ') : undefined;
+	const tests =
+		decision?.state_type === 'choice'
+			? [...new Set(decision.rules.map((rule) => rule.when.op))].join(' or ')
+			: undefined;
 
 	return [
 		`- ${key} (${tile?.label ?? key}): ${tile?.description ?? ''}. Its states, in order: ${shapesOfModule(key).join(', then ')}.`,
-		question?.state_type === 'input' && question.schema.allow_skip ? 'The question has allow_skip true, so it can be left blank.' : '',
+		question?.state_type === 'input' && question.schema.allow_skip
+			? 'The question has allow_skip true, so it can be left blank.'
+			: '',
 		tests ? `The choice tests the answer to the question with ${tests}.` : '',
-		definition.answerFormats ? `The question's answer_type is one of: ${definition.answerFormats.join(', ')}.` : '',
+		definition.answerFormats
+			? `The question's answer_type is one of: ${definition.answerFormats.join(', ')}.`
+			: '',
 		end?.state_type === 'end' ? `The end has status ${end.status}.` : ''
 	]
 		.filter(Boolean)

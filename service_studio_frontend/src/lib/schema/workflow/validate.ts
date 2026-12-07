@@ -1,9 +1,17 @@
 import type { z } from 'zod';
 import { hasNext } from '$lib/schema/frontend/edit-state';
-import { isUndecidedRule, placeholderMessage, placeholderQuestion } from '$lib/schema/frontend/placeholders';
+import {
+	isUndecidedRule,
+	placeholderMessage,
+	placeholderQuestion
+} from '$lib/schema/frontend/placeholders';
 import { processSchema, type Process } from '$lib/schema/workflow/process';
 import { journeyOrder, reachableInOrder } from '$lib/schema/frontend/journey-order';
-import { schemaProblemTitle, wordsFor, type JourneyProblemKind } from '$lib/schema/frontend/journey-problems';
+import {
+	schemaProblemTitle,
+	wordsFor,
+	type JourneyProblemKind
+} from '$lib/schema/frontend/journey-problems';
 import { routesOf } from '$lib/schema/frontend/routes';
 import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
 import { workflowSchema, type Workflow } from '$lib/schema/workflow/workflow';
@@ -192,7 +200,9 @@ function warnAboutWorkflow(workflow: Workflow): WorkflowIssue[] {
 			// The names an invoke can catch are the outcomes of the end states of the process it runs.
 			// The name "any" catches everything, so it is never checked.
 			const outcomes = new Set(
-				Object.values(processes[state.process].states).flatMap((end) => (end.state_type === 'end' && end.outcome ? [end.outcome] : []))
+				Object.values(processes[state.process].states).flatMap((end) =>
+					end.state_type === 'end' && end.outcome ? [end.outcome] : []
+				)
 			);
 			(state.catch ?? []).forEach((clause, index) => {
 				if (clause.on !== 'any' && !outcomes.has(clause.on)) {
@@ -222,7 +232,10 @@ function warnAboutWorkflow(workflow: Workflow): WorkflowIssue[] {
 
 	for (const id of Object.keys(processes)) {
 		if (!used.has(id)) {
-			warnings.push({ path: `processes.${id}`, message: 'No state runs this process, so it can never run' });
+			warnings.push({
+				path: `processes.${id}`,
+				message: 'No state runs this process, so it can never run'
+			});
 		}
 	}
 
@@ -263,7 +276,15 @@ export function parseWorkflow(input: unknown): WorkflowValidation {
  * One problem with a journey that is being edited: where it is in the process, the state it is about when it is
  * about one, its sort, and its words from journey-problems.ts.
  */
-export type JourneyProblem = { path: string; state?: string; kind: JourneyProblemKind; message: string; title: string; fix: string; howToFix?: string };
+export type JourneyProblem = {
+	path: string;
+	state?: string;
+	kind: JourneyProblemKind;
+	message: string;
+	title: string;
+	fix: string;
+	howToFix?: string;
+};
 
 /**
  * Finds the first state of each piece of the journey that is not joined to the start. Every state cut off behind
@@ -273,7 +294,9 @@ export type JourneyProblem = { path: string; state?: string; kind: JourneyProble
 function firstStatesOfLoosePieces(process: WorkingProcess): string[] {
 	const reached = new Set(reachableInOrder(process));
 	const loose = journeyOrder(process).filter((code) => !reached.has(code));
-	const ledTo = new Set(loose.flatMap((code) => routesOf(process.states[code]).map((route) => route.target)));
+	const ledTo = new Set(
+		loose.flatMap((code) => routesOf(process.states[code]).map((route) => route.target))
+	);
 
 	// States that nothing leads to come first, then any loop that is left, so each piece is named once.
 	const covered = new Set<string>();
@@ -300,7 +323,10 @@ export function journeyErrors(process: WorkingProcess): JourneyProblem[] {
  * many of its ways out are missing, so it covers more paths than the one it names, and the schema's own words for
  * each of them are left out.
  */
-function findJourneyErrors(process: WorkingProcess): { problems: JourneyProblem[]; covered: Set<string> } {
+function findJourneyErrors(process: WorkingProcess): {
+	problems: JourneyProblem[];
+	covered: Set<string>;
+} {
 	const problems: JourneyProblem[] = [];
 	const covered = new Set<string>();
 	if (process.start === undefined) problems.push({ path: 'start', ...wordsFor('no_start') });
@@ -313,12 +339,18 @@ function findJourneyErrors(process: WorkingProcess): { problems: JourneyProblem[
 		// A decision is listed once however many of its ways out lead nowhere, with the path of the first.
 		if (state.state_type === 'choice') {
 			const missing = [
-				...state.rules.flatMap((rule, index) => (rule.next === undefined ? [`states.${code}.rules.${index}.next`] : [])),
+				...state.rules.flatMap((rule, index) =>
+					rule.next === undefined ? [`states.${code}.rules.${index}.next`] : []
+				),
 				...(state.default === undefined ? [`states.${code}.default`] : [])
 			];
 			for (const path of missing) covered.add(path);
 			if (missing.length > 0) {
-				problems.push({ path: missing[0], state: code, ...wordsFor('way_out_leads_nowhere', missing.length) });
+				problems.push({
+					path: missing[0],
+					state: code,
+					...wordsFor('way_out_leads_nowhere', missing.length)
+				});
 			}
 		}
 	}
@@ -330,9 +362,17 @@ function findJourneyErrors(process: WorkingProcess): { problems: JourneyProblem[
 	// The schema words a missing key in its own way, so a key already listed is left out and not said twice.
 	for (const problem of problems) covered.add(problem.path);
 	const parsed = parseProcess(process);
-	const fromSchema = parsed.ok ? [] : parsed.issues.filter((issue) => !listedUnder(covered, issue.path));
+	const fromSchema = parsed.ok
+		? []
+		: parsed.issues.filter((issue) => !listedUnder(covered, issue.path));
 	// The schema's own words say what is wrong, so they are the fix under a title that says where they come from.
-	const schemaProblems = fromSchema.map((issue): JourneyProblem => ({ ...issue, state: stateOfPath(issue.path), kind: 'schema', title: schemaProblemTitle, fix: issue.message }));
+	const schemaProblems = fromSchema.map((issue): JourneyProblem => ({
+		...issue,
+		state: stateOfPath(issue.path),
+		kind: 'schema',
+		title: schemaProblemTitle,
+		fix: issue.message
+	}));
 	return { problems: [...problems, ...schemaProblems], covered };
 }
 
@@ -352,7 +392,9 @@ export function journeyWarnings(process: WorkingProcess): JourneyProblem[] {
 		if (state.state_type === 'choice') {
 			const undecided = state.rules.filter((rule) => isUndecidedRule(rule.when)).length;
 			if (undecided === 0) return [];
-			return [{ path: `states.${code}.rules`, state: code, ...wordsFor('rule_to_confirm', undecided) }];
+			return [
+				{ path: `states.${code}.rules`, state: code, ...wordsFor('rule_to_confirm', undecided) }
+			];
 		}
 		return [];
 	});
@@ -393,5 +435,8 @@ export function checkBeforeProceeding(workflow: WorkingWorkflow): WorkflowIssue[
 	// is already listed is left out, so nothing is said twice.
 	for (const issue of fromProcesses) listed.add(issue.path);
 	const result = parseWorkflow(workflow);
-	return [...fromProcesses, ...(result.ok ? [] : result.issues.filter((issue) => !listedUnder(listed, issue.path)))];
+	return [
+		...fromProcesses,
+		...(result.ok ? [] : result.issues.filter((issue) => !listedUnder(listed, issue.path)))
+	];
 }

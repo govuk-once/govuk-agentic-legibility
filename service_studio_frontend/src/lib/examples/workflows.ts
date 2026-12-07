@@ -16,7 +16,9 @@ const manifestFileName = 'workflow_manifest.json';
  * Groups example files by the workflow folder they sit in: the folder name, then the file name, then the
  * parsed JSON. The keys of the modules are paths ending in the folder name and the file name.
  */
-export function groupByFolder(modules: Record<string, unknown>): Record<string, Record<string, unknown>> {
+export function groupByFolder(
+	modules: Record<string, unknown>
+): Record<string, Record<string, unknown>> {
 	const folders: Record<string, Record<string, unknown>> = {};
 	for (const [path, content] of Object.entries(modules)) {
 		const [folder, fileName] = path.split('/').slice(-2);

@@ -59,7 +59,11 @@ export function descriptionOf(state: WorkingState): string {
  * Returns a copy of the state with a new title and description. Blank text is trimmed away and the key is
  * removed, so a state that has no title or description saves exactly as it would if it never had one.
  */
-export function withTitleAndDescription(state: WorkingState, title: string, description: string): WorkingState {
+export function withTitleAndDescription(
+	state: WorkingState,
+	title: string,
+	description: string
+): WorkingState {
 	const updated: WorkingState = { ...withNote(state, descriptionKey, description) };
 
 	if (title.trim()) updated.name = title.trim();
@@ -74,7 +78,10 @@ export function withTitleAndDescription(state: WorkingState, title: string, desc
  * wording of the template is kept in another system, so there is no text here to edit for it.
  */
 export function hasText(state: WorkingState): boolean {
-	return state.state_type === 'input' || (state.state_type === 'output' && state.channel === 'transcript');
+	return (
+		state.state_type === 'input' ||
+		(state.state_type === 'output' && state.channel === 'transcript')
+	);
 }
 
 /**
@@ -93,7 +100,8 @@ export function textOf(state: WorkingState): string {
  */
 export function withText(state: WorkingState, text: string): WorkingState {
 	if (state.state_type === 'input') return { ...state, prompt: text.trim() };
-	if (state.state_type === 'output' && state.channel === 'transcript') return { ...state, message: text.trim() };
+	if (state.state_type === 'output' && state.channel === 'transcript')
+		return { ...state, message: text.trim() };
 	return state;
 }
 
@@ -101,7 +109,9 @@ export function withText(state: WorkingState, text: string): WorkingState {
  * Tells whether a state has a single next state that it continues to. A choice has a rule and a default
  * for each way on instead, and an end has nowhere to go.
  */
-export function hasNext(state: WorkingState): state is Exclude<WorkingState, { state_type: 'choice' | 'end' }> {
+export function hasNext(
+	state: WorkingState
+): state is Exclude<WorkingState, { state_type: 'choice' | 'end' }> {
 	return state.state_type !== 'choice' && state.state_type !== 'end';
 }
 
@@ -148,7 +158,11 @@ export function withoutNext(state: WorkingState): WorkingState {
  * Anything that is not a choice is returned as it is. If fewer targets are given than there are rules, the rules
  * without one keep the target they had.
  */
-export function withChoiceTargets(state: WorkingState, ruleTargets: string[], defaultTarget: string): WorkingState {
+export function withChoiceTargets(
+	state: WorkingState,
+	ruleTargets: string[],
+	defaultTarget: string
+): WorkingState {
 	if (state.state_type !== 'choice') return state;
 
 	const updated = {
@@ -174,6 +188,10 @@ export function withChoiceTargets(state: WorkingState, ruleTargets: string[], de
  * Returns a copy of the process with one state replaced. The other states are the same objects as before,
  * so a large process is not copied in full for a small change.
  */
-export function replaceState(process: WorkingProcess, code: string, state: WorkingState): WorkingProcess {
+export function replaceState(
+	process: WorkingProcess,
+	code: string,
+	state: WorkingState
+): WorkingProcess {
 	return { ...process, states: { ...process.states, [code]: state } };
 }

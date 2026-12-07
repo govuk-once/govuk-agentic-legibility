@@ -4,7 +4,8 @@
 */
 
 // Matches a duration such as P14D or PT1H30M and captures the number for each unit, from years down to seconds.
-export const durationPattern = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/;
+export const durationPattern =
+	/^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/;
 
 // The units a page offers for a duration, with how many seconds each one holds, from the largest down.
 export const timeUnits = [
@@ -34,7 +35,8 @@ export function durationInSeconds(duration: string): number | undefined {
 export function durationAsAmount(duration: string): { amount: number; unit: TimeUnit } | undefined {
 	const total = durationInSeconds(duration);
 	if (total === undefined) return undefined;
-	const { unit, seconds } = timeUnits.find((each) => total % each.seconds === 0) ?? timeUnits[timeUnits.length - 1];
+	const { unit, seconds } =
+		timeUnits.find((each) => total % each.seconds === 0) ?? timeUnits[timeUnits.length - 1];
 	return { amount: total / seconds, unit };
 }
 

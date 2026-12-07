@@ -40,7 +40,8 @@ export interface SavedDraft extends DraftSummary {
 
 // What opening a draft gives back. The form inside a draft that opens is not checked against the schema here,
 // because a draft can be saved while the journey still has loose pieces. Each page checks it as strictly as it needs.
-export type DraftOpen = { ok: true; draft: SavedDraft } | { ok: false; reason: 'missing' | 'unreadable' };
+export type DraftOpen =
+	{ ok: true; draft: SavedDraft } | { ok: false; reason: 'missing' | 'unreadable' };
 
 // Every draft is kept under this prefix and its id, so the drafts can be found among anything else the site stores.
 const draftKeyPrefix = 'service-studio.draft.';
@@ -58,8 +59,14 @@ const storedDraftSchema = z.object({
 	steps: z.int().nonnegative(),
 	savedAt: z.iso.datetime(),
 	workflow: z
-		.object({ manifest: z.looseObject({ entry: z.string() }), processes: z.record(z.string(), z.unknown()) })
-		.refine((workflow) => workflow.manifest.entry in workflow.processes, 'The entry process is not in the draft'),
+		.object({
+			manifest: z.looseObject({ entry: z.string() }),
+			processes: z.record(z.string(), z.unknown())
+		})
+		.refine(
+			(workflow) => workflow.manifest.entry in workflow.processes,
+			'The entry process is not in the draft'
+		),
 	startedFrom: z.string().optional(),
 	// A draft saved before the owner review became one page also holds how far its review had got. That key is not
 	// listed here, so it is dropped when the draft is read and is gone the next time the draft is saved.
@@ -114,12 +121,24 @@ export async function openDraft(id: string): Promise<DraftOpen> {
  * cannot be read are left out of the list.
  */
 export async function listDrafts(): Promise<DraftSummary[]> {
-	const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key) => key?.startsWith(draftKeyPrefix));
+	const keys = Array.from({ length: localStorage.length }, (_, index) =>
+		localStorage.key(index)
+	).filter((key) => key?.startsWith(draftKeyPrefix));
 
 	return keys
 		.flatMap((key) => {
 			const draft = key ? readStoredDraft(key) : undefined;
-			return draft ? [{ id: draft.id, name: draft.name, stage: draft.stage, steps: draft.steps, savedAt: draft.savedAt }] : [];
+			return draft
+				? [
+						{
+							id: draft.id,
+							name: draft.name,
+							stage: draft.stage,
+							steps: draft.steps,
+							savedAt: draft.savedAt
+						}
+					]
+				: [];
 		})
 		.sort((first, second) => second.savedAt.localeCompare(first.savedAt));
 }

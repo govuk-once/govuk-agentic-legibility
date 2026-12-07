@@ -40,7 +40,9 @@
 
 	// The shapes of the process, leaving out the module borders, which have no state of their own and only follow the
 	// shapes inside them.
-	const stateNodes = $derived(nodes.current.filter((node) => typeof node.data.stateId === 'string'));
+	const stateNodes = $derived(
+		nodes.current.filter((node) => typeof node.data.stateId === 'string')
+	);
 
 	// The area the whole graph covers on the canvas.
 	const bounds = $derived(flow.getNodesBounds(stateNodes));
@@ -145,7 +147,11 @@
 		onpointercancel={() => (dragging = false)}
 		onkeydown={moveWithKey}
 	>
-		<div class="problem-strip__handle" style:top={topOf(screenMiddle.share)} style:height="{handleHeight}px"></div>
+		<div
+			class="problem-strip__handle"
+			style:top={topOf(screenMiddle.share)}
+			style:height="{handleHeight}px"
+		></div>
 	</div>
 
 	{#each placedMarks as mark (`${mark.stateId}-${mark.severity}-${mark.label}`)}

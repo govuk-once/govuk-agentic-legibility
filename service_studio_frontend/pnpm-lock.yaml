@@ -48,6 +48,12 @@ importers:
       globals:
         specifier: ^17.14.0
         version: 17.14.0
+      prettier:
+        specifier: ^3.10.2
+        version: 3.10.2
+      prettier-plugin-svelte:
+        specifier: ^4.2.0
+        version: 4.2.0(prettier@3.10.2)(svelte@5.57.0(@typescript-eslint/types@8.74.0))
       svelte:
         specifier: ^5.56.1
         version: 5.57.0(@typescript-eslint/types@8.74.0)
@@ -1573,6 +1579,18 @@ packages:
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
+
+  prettier-plugin-svelte@4.2.0:
+    resolution: {integrity: sha512-VgUFSR6+7/KLloVSIgKMwY/9OFxaixY/xsOBUCP95ZKaxSa6JBtLKzq6L1L/Tw6Jc1C7K+op7D1Yu5qD+YdPHA==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      prettier: ^3.0.0
+      svelte: ^5.0.0
+
+  prettier@3.10.2:
+    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
+    engines: {node: '>=14'}
+    hasBin: true
 
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
@@ -3399,6 +3417,13 @@ snapshots:
       source-map-js: 1.2.1
 
   prelude-ls@1.2.1: {}
+
+  prettier-plugin-svelte@4.2.0(prettier@3.10.2)(svelte@5.57.0(@typescript-eslint/types@8.74.0)):
+    dependencies:
+      prettier: 3.10.2
+      svelte: 5.57.0(@typescript-eslint/types@8.74.0)
+
+  prettier@3.10.2: {}
 
   punycode@2.3.1: {}
 

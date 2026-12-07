@@ -37,14 +37,21 @@
 		const settings = workflowSettingsFrom(fields);
 		const problems = workflowSettingsProblems(settings);
 		if (problems.length === 0) onApply(withWorkflowSettings(manifest, settings));
-		return problems.map((problem) => ({ field: workflowSettingsFieldIds[problem.field], message: problem.message }));
+		return problems.map((problem) => ({
+			field: workflowSettingsFieldIds[problem.field],
+			message: problem.message
+		}));
 	}
 </script>
 
 <DeveloperPanel icon="workflow_settings" label="Workflow settings" title="Workflow settings">
 	<StepValuesForm title="Workflow settings" onapply={apply} oncancel={onCancel}>
 		{#snippet children(problemFor)}
-			<WorkflowSettingsFields {saved} {process} problemFor={(field) => problemFor(workflowSettingsFieldIds[field])} />
+			<WorkflowSettingsFields
+				{saved}
+				{process}
+				problemFor={(field) => problemFor(workflowSettingsFieldIds[field])}
+			/>
 		{/snippet}
 	</StepValuesForm>
 </DeveloperPanel>

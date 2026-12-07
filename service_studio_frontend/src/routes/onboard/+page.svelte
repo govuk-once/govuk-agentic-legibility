@@ -33,7 +33,13 @@
 </svelte:head>
 
 <!-- One way to start something new. A start that cannot be used yet has no link, and its button is switched off. -->
-{#snippet startOption(id: string, heading: string, intro: string, next: string, href?: ResolvedPathname)}
+{#snippet startOption(
+	id: string,
+	heading: string,
+	intro: string,
+	next: string,
+	href?: ResolvedPathname
+)}
 	<section class="onboard-start" aria-labelledby="{id}-heading">
 		<div class="govuk-!-padding-5">
 			<h2 id="{id}-heading" class="govuk-heading-m govuk-!-margin-bottom-2">{heading}</h2>
@@ -99,32 +105,45 @@
 
 		<div class="onboard-page__supporting-content">
 			<!-- The summary sets expectations for automation, editing and policy review before any information is collected. -->
-			<section class="onboard-explanation govuk-!-padding-left-6" aria-labelledby="onboard-explanation-heading">
+			<section
+				class="onboard-explanation govuk-!-padding-left-6"
+				aria-labelledby="onboard-explanation-heading"
+			>
 				<h2 id="onboard-explanation-heading" class="govuk-heading-m">How it works</h2>
 
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-1">A first draft is created</h3>
 				<p class="govuk-body">
-					A service graph including steps, questions and branching is drafted using a manual or automated process.
+					A service graph including steps, questions and branching is drafted using a manual or
+					automated process.
 				</p>
 
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-1">You edit the journey graph</h3>
 				<p class="govuk-body">Reorder steps, change questions and adjust conditions visually.</p>
 
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Policy signs it off</h3>
-				<p class="govuk-body govuk-!-margin-bottom-0">Policy colleagues set what is required and authorise each step.</p>
+				<p class="govuk-body govuk-!-margin-bottom-0">
+					Policy colleagues set what is required and authorise each step.
+				</p>
 			</section>
 
 			<section aria-labelledby="drafts-heading">
 				<h2 id="drafts-heading" class="govuk-heading-m govuk-!-margin-bottom-2">Your drafts</h2>
 
 				{#if data.drafts.length === 0}
-					<p class="govuk-body govuk-!-margin-bottom-0">You have no saved drafts. Choose Save draft in the editor to keep a form you are working on.</p>
+					<p class="govuk-body govuk-!-margin-bottom-0">
+						You have no saved drafts. Choose Save draft in the editor to keep a form you are working
+						on.
+					</p>
 				{:else}
 					<div class="onboard-drafts">
 						{#each data.drafts as draft (draft.id)}
 							{@const tag = draftStageTags[draft.stage]}
 							<div class="onboard-drafts__item">
-								<a class="govuk-link govuk-!-font-size-19 onboard-drafts__name" href={resolve(stagePages[draft.stage])} onclick={(event) => openSavedDraft(event, draft)}>
+								<a
+									class="govuk-link govuk-!-font-size-19 onboard-drafts__name"
+									href={resolve(stagePages[draft.stage])}
+									onclick={(event) => openSavedDraft(event, draft)}
+								>
 									{draft.name}
 								</a>
 								<span class="govuk-body govuk-!-margin-bottom-0 onboard-drafts__detail">

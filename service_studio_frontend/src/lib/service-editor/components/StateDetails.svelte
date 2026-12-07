@@ -68,27 +68,33 @@
 	<div class="state-details__editing">
 		<h2 class="govuk-heading-s state-details__editing-title">{title}</h2>
 		<StateEditor
-				{currentState}
-				stateCode={description.code}
-				{targets}
-				{onApply}
-				{isStart}
-				{canEnd}
-				{onSetStart}
-				{onEndJourney}
-				{onRemove}
-				onClose={() => onEditingChange(false)}
-			/>
+			{currentState}
+			stateCode={description.code}
+			{targets}
+			{onApply}
+			{isStart}
+			{canEnd}
+			{onSetStart}
+			{onEndJourney}
+			{onRemove}
+			onClose={() => onEditingChange(false)}
+		/>
 	</div>
 {:else}
 	<div class="state-details">
 		<div class="state-details__header">
 			<h2 class="govuk-heading-s govuk-!-margin-bottom-0">{title}</h2>
 			<div class="state-details__actions">
-				<button type="button" class="govuk-link govuk-body state-details__link" onclick={() => onEditingChange(true)}>
+				<button
+					type="button"
+					class="govuk-link govuk-body state-details__link"
+					onclick={() => onEditingChange(true)}
+				>
 					Edit
 				</button>
-				<button type="button" class="govuk-link govuk-body state-details__link" onclick={onClose}>Close</button>
+				<button type="button" class="govuk-link govuk-body state-details__link" onclick={onClose}>
+					Close
+				</button>
 			</div>
 		</div>
 
@@ -97,10 +103,22 @@
 				<!-- Moving a step swaps it with its neighbour in the journey, so its number changes with it. -->
 				<div class="govuk-button-group">
 					{#if canMoveUp}
-						<button type="button" class="govuk-button govuk-button--secondary" onclick={() => onMove('up')}>Move up</button>
+						<button
+							type="button"
+							class="govuk-button govuk-button--secondary"
+							onclick={() => onMove('up')}
+						>
+							Move up
+						</button>
 					{/if}
 					{#if canMoveDown}
-						<button type="button" class="govuk-button govuk-button--secondary" onclick={() => onMove('down')}>Move down</button>
+						<button
+							type="button"
+							class="govuk-button govuk-button--secondary"
+							onclick={() => onMove('down')}
+						>
+							Move down
+						</button>
 					{/if}
 				</div>
 			{/if}

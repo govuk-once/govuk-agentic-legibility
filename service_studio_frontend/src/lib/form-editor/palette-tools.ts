@@ -12,5 +12,9 @@ export const formPaletteTools: PaletteTool[] = [
 	{ module: 'decision', value: 'condition', shape: 'condition' },
 	{ module: 'start', value: 'start', shape: 'start' },
 	{ module: 'end', value: 'end', shape: 'end' },
-	...(Object.keys(moduleDefinitions) as ModuleKey[]).map((key): PaletteTool => ({ module: key, value: key, shape: 'module' }))
+	...(Object.keys(moduleDefinitions) as ModuleKey[]).map((key): PaletteTool => ({
+		module: key,
+		value: key,
+		shape: 'module'
+	}))
 ];

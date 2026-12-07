@@ -58,11 +58,19 @@ export interface ModuleDefinition {
 // Placeholder options for a question where the person chooses. Each value is made once and never changes, and only
 // the label is written by the person, so a decision that tests a value keeps working while the label is edited.
 function placeholderOptions(count: number) {
-	return Array.from({ length: count }, (_, index) => ({ value: `option_${index + 1}`, label: `Option ${index + 1}` }));
+	return Array.from({ length: count }, (_, index) => ({
+		value: `option_${index + 1}`,
+		label: `Option ${index + 1}`
+	}));
 }
 
 // An input with a title and a placeholder question that saves its answer in a variable named after its code.
-function input(code: string, name: string, schema: InputState['schema'] = { kind: 'string' }, prompt = ''): LinkedState {
+function input(
+	code: string,
+	name: string,
+	schema: InputState['schema'] = { kind: 'string' },
+	prompt = ''
+): LinkedState {
 	return { state_type: 'input', name, ...placeholderInput(code, prompt), schema };
 }
 
@@ -91,7 +99,9 @@ function single(makeState: (code: string) => WorkingState): ModuleDefinition {
  * A module made of states that follow one after another, each continuing to the next. The last has nothing after
  * it yet. Each part is given with the state it makes, in the order they run.
  */
-function chain(parts: [part: string, makeState: (code: string) => LinkedState][]): ModuleDefinition {
+function chain(
+	parts: [part: string, makeState: (code: string) => LinkedState][]
+): ModuleDefinition {
 	return {
 		build: (code) => {
 			const codes = parts.map(([part]) => code(part));
@@ -112,13 +122,23 @@ function chain(parts: [part: string, makeState: (code: string) => LinkedState][]
  * last, which takes the default route, and every route is left loose for the person to join. The decision is given
  * a title, as every module state is, and the person can write over it.
  */
-function decideOn(questionName: string, schema: InputState['schema'], rulesFor: (answer: string) => WorkingState): ModuleDefinition {
+function decideOn(
+	questionName: string,
+	schema: InputState['schema'],
+	rulesFor: (answer: string) => WorkingState
+): ModuleDefinition {
 	return {
 		build: (code) => {
 			const ask = code('ask');
 			const decide = code('decide');
 			const question = input(ask, questionName, schema);
-			return { first: ask, states: { [ask]: { ...question, next: decide }, [decide]: { ...rulesFor(placeholderAnswerVariable(ask)), name: 'Question decision' } } };
+			return {
+				first: ask,
+				states: {
+					[ask]: { ...question, next: decide },
+					[decide]: { ...rulesFor(placeholderAnswerVariable(ask)), name: 'Question decision' }
+				}
+			};
 		}
 	};
 }
@@ -135,11 +155,13 @@ const startPageMessage = [
 
 // The payment link sits in the message, because there is no payment service to call. The address is on a reserved
 // example domain, so it can never reach a real page before the person replaces it.
-const paymentMessage = 'Pay for [what the person is paying for]: [Pay now](https://www.example.gov.uk/pay)';
+const paymentMessage =
+	'Pay for [what the person is paying for]: [Pay now](https://www.example.gov.uk/pay)';
 
 const phoneCallMessage = 'Call [team name] on [phone number]. Lines are open [days and times].';
 
-const letterMessage = 'Post your form to:\n\n[Team name]\n[Address line 1]\n[Town or city]\n[Postcode]';
+const letterMessage =
+	'Post your form to:\n\n[Team name]\n[Address line 1]\n[Town or city]\n[Postcode]';
 
 // The formats offered by the Formatted question, for contact details and dates, and by the ID questions, for
 // reference numbers.
@@ -164,11 +186,21 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 	message: single(() => output('Message')),
 
 	simple_question: single((code) => input(code, 'Question')),
-	formatted_question: { ...single((code) => input(code, 'Formatted question')), answerFormats: contactFormats },
+	formatted_question: {
+		...single((code) => input(code, 'Formatted question')),
+		answerFormats: contactFormats
+	},
 	boolean_question: single((code) => input(code, 'Yes or no question', { kind: 'boolean' })),
-	select_one: single((code) => input(code, 'Select one question', { kind: 'select_one', options: placeholderOptions(2) })),
-	select_many: single((code) => input(code, 'Select many question', { kind: 'select_many', options: placeholderOptions(3) })),
-	data_question: { ...single((code) => input(code, 'ID number question')), answerFormats: idNumberFormats },
+	select_one: single((code) =>
+		input(code, 'Select one question', { kind: 'select_one', options: placeholderOptions(2) })
+	),
+	select_many: single((code) =>
+		input(code, 'Select many question', { kind: 'select_many', options: placeholderOptions(3) })
+	),
+	data_question: {
+		...single((code) => input(code, 'ID number question')),
+		answerFormats: idNumberFormats
+	},
 
 	// The add another loop: the answer is added to a list, the person is asked whether there is another, and a yes
 	// goes back to the question. It is written the way the form files write it, as in the trainer example.
@@ -179,7 +211,13 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 			return {
 				first: ask,
 				states: {
-					[ask]: { state_type: 'input', name: 'Question', ...placeholderInput(ask), assign: `repeat.${list}.current`, next: keep },
+					[ask]: {
+						state_type: 'input',
+						name: 'Question',
+						...placeholderInput(ask),
+						assign: `repeat.${list}.current`,
+						next: keep
+					},
 					[keep]: {
 						state_type: 'assign',
 						name: 'Append answer',
@@ -194,17 +232,25 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 						assign: `repeat.${list}.more`,
 						next: again
 					},
-					[again]: { state_type: 'choice', name: 'Repeat question', rules: [{ when: { op: 'is_true', path: `repeat.${list}.more` }, next: ask }] }
+					[again]: {
+						state_type: 'choice',
+						name: 'Repeat question',
+						rules: [{ when: { op: 'is_true', path: `repeat.${list}.more` }, next: ask }]
+					}
 				}
 			};
 		}
 	},
 
 	choice_decision: {
-		...decideOn('Select one question', { kind: 'select_one', options: placeholderOptions(2) }, (answer) => ({
-			state_type: 'choice',
-			rules: [{ when: { op: 'eq', path: answer, value: 'option_1' } }]
-		})),
+		...decideOn(
+			'Select one question',
+			{ kind: 'select_one', options: placeholderOptions(2) },
+			(answer) => ({
+				state_type: 'choice',
+				rules: [{ when: { op: 'eq', path: answer, value: 'option_1' } }]
+			})
+		),
 		addsRoutesForOptions: true
 	},
 	boolean_decision: decideOn('Yes or no question', { kind: 'boolean' }, (answer) => ({
@@ -255,7 +301,15 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 	// submission is checked after a wait until it has been processed. Either call failing ends the journey.
 	submit: {
 		build: (code) => {
-			const [send, tell, pause, check, processed, done, failed] = ['send', 'tell', 'pause', 'check', 'processed', 'done', 'failed'].map(code);
+			const [send, tell, pause, check, processed, done, failed] = [
+				'send',
+				'tell',
+				'pause',
+				'check',
+				'processed',
+				'done',
+				'failed'
+			].map(code);
 			return {
 				first: send,
 				states: {
@@ -269,7 +323,12 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 						next: tell
 					},
 					[tell]: { ...output('What happens next', 'Your form has been submitted.'), next: pause },
-					[pause]: { state_type: 'wait', name: 'Wait for the form to be processed', duration: 'PT30M', next: check },
+					[pause]: {
+						state_type: 'wait',
+						name: 'Wait for the form to be processed',
+						duration: 'PT30M',
+						next: check
+					},
 					[check]: {
 						state_type: 'api_call',
 						name: 'Check submission',
@@ -281,7 +340,9 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 					[processed]: {
 						state_type: 'choice',
 						name: 'Submission processed',
-						rules: [{ when: { op: 'eq', path: 'submission_status', value: 'processed' }, next: done }],
+						rules: [
+							{ when: { op: 'eq', path: 'submission_status', value: 'processed' }, next: done }
+						],
 						default: pause
 					},
 					[done]: { state_type: 'end', name: 'Process complete', status: 'success' },
@@ -297,7 +358,13 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 	information: {
 		build: (code) => {
 			const [tell, leave] = ['tell', 'leave'].map(code);
-			return { first: tell, states: { [tell]: { ...output('Offline information'), next: leave }, [leave]: { state_type: 'end', name: 'Continue offline', status: 'offramp' } } };
+			return {
+				first: tell,
+				states: {
+					[tell]: { ...output('Offline information'), next: leave },
+					[leave]: { state_type: 'end', name: 'Continue offline', status: 'offramp' }
+				}
+			};
 		}
 	},
 	phone_call: chain([
@@ -309,7 +376,10 @@ export const moduleDefinitions: Record<ModuleKey, ModuleDefinition> = {
 	letter: chain([
 		['tell', () => output('Letter details', letterMessage)],
 		['pause', () => ({ state_type: 'wait', name: 'Wait for letter', duration: letterWait })],
-		['ask', (code) => input(code, 'Have you posted it', { kind: 'boolean' }, 'Have you posted it?')],
+		[
+			'ask',
+			(code) => input(code, 'Have you posted it', { kind: 'boolean' }, 'Have you posted it?')
+		],
 		['after', () => output('After the letter')]
 	])
 };

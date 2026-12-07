@@ -1,7 +1,12 @@
 import { apiCallStateSchema } from '$lib/schema/workflow/api-call-state';
 import { inputStateSchema } from '$lib/schema/workflow/input-state';
 import { textOf } from '$lib/schema/frontend/edit-state';
-import { placeholderInput, placeholderOutput, placeholderWaitDuration, unconnectedApiCallDetails } from '$lib/schema/frontend/placeholders';
+import {
+	placeholderInput,
+	placeholderOutput,
+	placeholderWaitDuration,
+	unconnectedApiCallDetails
+} from '$lib/schema/frontend/placeholders';
 import type { WorkingState } from '$lib/schema/frontend/working-process';
 import { assignStateSchema } from '$lib/schema/workflow/assign-state';
 import { outputStateSchema } from '$lib/schema/workflow/output-state';
@@ -90,7 +95,9 @@ const keyNames: Record<string, string> = {
  * Tells whether a state can be changed into another type. A decision and an end cannot, because each has
  * routes that the other types do not.
  */
-export function isConvertible(state: WorkingState): state is Extract<WorkingState, { state_type: ConvertibleType }> {
+export function isConvertible(
+	state: WorkingState
+): state is Extract<WorkingState, { state_type: ConvertibleType }> {
 	return state.state_type !== 'choice' && state.state_type !== 'end';
 }
 
@@ -117,10 +124,16 @@ export function lostByConversion(state: WorkingState, toType: ConvertTargetType)
  * used to name the variable of a new input. A state that cannot be changed, or is already the type asked
  * for, is returned as it is.
  */
-export function convertState(state: WorkingState, toType: ConvertTargetType, stateCode: string): WorkingState {
+export function convertState(
+	state: WorkingState,
+	toType: ConvertTargetType,
+	stateCode: string
+): WorkingState {
 	if (!isConvertible(state) || state.state_type === toType) return state;
 
-	const kept = Object.fromEntries(Object.entries(state).filter(([key]) => key !== 'state_type' && keysOfType[toType].has(key)));
+	const kept = Object.fromEntries(
+		Object.entries(state).filter(([key]) => key !== 'state_type' && keysOfType[toType].has(key))
+	);
 	const words = textOf(state);
 
 	const placeholders: Record<ConvertTargetType, Record<string, unknown>> = {

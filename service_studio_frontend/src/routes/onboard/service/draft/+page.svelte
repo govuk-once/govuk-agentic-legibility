@@ -9,13 +9,21 @@
 	let { form }: { form: ActionData } = $props();
 
 	// The process the draft opens on. The checks have already confirmed that the manifest's entry process exists.
-	const process = $derived(form?.success ? form.workflow.processes[form.workflow.manifest.entry] : undefined);
+	const process = $derived(
+		form?.success ? form.workflow.processes[form.workflow.manifest.entry] : undefined
+	);
 
 	// The steps are counted the way the editor counts them, so the number here matches the one on the editing page.
-	const stepTotal = $derived(process ? stepCount(visibleGraph(processToGraph(process), { showErrorRoutes: false })) : 0);
+	const stepTotal = $derived(
+		process ? stepCount(visibleGraph(processToGraph(process), { showErrorRoutes: false })) : 0
+	);
 
 	// A decision is a branch, so the count matches the diamonds the editor will show.
-	const branchCount = $derived(process ? Object.values(process.states).filter((state) => state.state_type === 'choice').length : 0);
+	const branchCount = $derived(
+		process
+			? Object.values(process.states).filter((state) => state.state_type === 'choice').length
+			: 0
+	);
 
 	/**
 	 * Holds the draft in this browser tab and opens it in the editor, which is a different page and so reads it

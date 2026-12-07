@@ -34,7 +34,12 @@ export function stagesAt(current: StageLabel, links: StageLinks = {}): Stage[] {
 	const at = stageLabels.indexOf(current);
 	return stageLabels.map((label, index) => {
 		const state: StageState = index < at ? 'complete' : index === at ? 'current' : 'upcoming';
-		return { number: index + 1, label, state, href: state === 'complete' ? links[label] : undefined };
+		return {
+			number: index + 1,
+			label,
+			state,
+			href: state === 'complete' ? links[label] : undefined
+		};
 	});
 }
 
@@ -45,4 +50,7 @@ export const startStages = stagesAt('Start');
 export const editStages = stagesAt('Edit');
 
 // The stages once a service or a form is signed off and published, with every stage complete.
-export const publishedStages = stagesAt('Sign off').map((stage) => ({ ...stage, state: 'complete' as const }));
+export const publishedStages = stagesAt('Sign off').map((stage) => ({
+	...stage,
+	state: 'complete' as const
+}));

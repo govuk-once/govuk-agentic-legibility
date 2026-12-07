@@ -24,7 +24,8 @@
 	// The problems found when the button was last pressed, shown only after that.
 	let problems = $state<StepValueProblem[]>([]);
 
-	const problemFor = (field: string) => problems.find((problem) => problem.field === field)?.message;
+	const problemFor = (field: string) =>
+		problems.find((problem) => problem.field === field)?.message;
 
 	/**
 	 * Reads the fields and shows any problems beside their fields. A panel is too small for a summary of the problems

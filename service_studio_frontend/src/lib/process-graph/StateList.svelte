@@ -30,10 +30,15 @@
 				title={row.title}
 				onclick={() => (selectedStateId = row.stateId === selectedStateId ? null : row.stateId)}
 			>
-				<span class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0 state-list__number secondary-text" aria-hidden="true">
+				<span
+					class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0 state-list__number secondary-text"
+					aria-hidden="true"
+				>
 					{row.number}
 				</span>
-				<span class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0 state-list__title">{row.title}</span>
+				<span class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0 state-list__title">
+					{row.title}
+				</span>
 			</button>
 		</li>
 	{/each}

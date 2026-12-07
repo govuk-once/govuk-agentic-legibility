@@ -28,7 +28,14 @@ const formRunTimeout = 'P7D';
  */
 export function statesNotForForms(process: Process): GenerationIssue[] {
 	return Object.entries(process.states).flatMap(([code, state]) =>
-		isEditableInForm(state) ? [] : [{ path: `states.${code}.state_type`, message: `A form cannot have a state of type "${state.state_type}"` }]
+		isEditableInForm(state)
+			? []
+			: [
+					{
+						path: `states.${code}.state_type`,
+						message: `A form cannot have a state of type "${state.state_type}"`
+					}
+				]
 	);
 }
 
@@ -49,7 +56,10 @@ function withAnswerTypes(process: Process): Process {
 	const states = Object.fromEntries(
 		Object.entries(process.states).map(([code, state]) => {
 			const type = typeFor(state);
-			return [code, type ? { ...state, metadata: { ...state.metadata, [answerTypeKey]: type } } : state];
+			return [
+				code,
+				type ? { ...state, metadata: { ...state.metadata, [answerTypeKey]: type } } : state
+			];
 		})
 	);
 	return { ...process, states };
@@ -63,7 +73,8 @@ function withFormatChecks(process: Process): Process {
 	const states = Object.fromEntries(
 		Object.entries(process.states).map(([code, state]) => {
 			const format = answerFormatOf(state);
-			if (state.state_type !== 'input' || state.schema.kind !== 'string' || format === undefined) return [code, state];
+			if (state.state_type !== 'input' || state.schema.kind !== 'string' || format === undefined)
+				return [code, state];
 			return [code, { ...state, schema: withFormatCheck(state.schema, format) }];
 		})
 	);
@@ -95,12 +106,19 @@ function withModuleGroupIds(process: Process): Process {
  */
 export function buildForm(generated: Process, details: OnboardDetails): Workflow {
 	const completed = withModuleGroupIds(withFormatChecks(withAnswerTypes(generated)));
-	const workflow = buildDraftWorkflow(completed, details, { defaults: {}, runTimeout: formRunTimeout });
+	const workflow = buildDraftWorkflow(completed, details, {
+		defaults: {},
+		runTimeout: formRunTimeout
+	});
 
 	// A note is only added when the person said what the form does, so an empty one is never saved.
 	const purpose = details.description.trim();
 	return {
 		...workflow,
-		manifest: { ...workflow.manifest, description: details.name, ...(purpose ? { metadata: { [descriptionKey]: purpose } } : {}) }
+		manifest: {
+			...workflow.manifest,
+			description: details.name,
+			...(purpose ? { metadata: { [descriptionKey]: purpose } } : {})
+		}
 	};
 }

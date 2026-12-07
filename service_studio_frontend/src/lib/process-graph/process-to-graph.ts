@@ -2,7 +2,12 @@ import { journeyOrder } from '$lib/schema/frontend/journey-order';
 import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 import { isErrorKind, routesOf } from '$lib/schema/frontend/routes';
 import { estimateStepNodeHeight, estimateStepNodeWidth } from '$lib/graph-kit/node-sizing';
-import type { ModuleGroup, ProcessEdge, ProcessGraphElements, ProcessNode } from '$lib/process-graph/process-graph-types';
+import type {
+	ModuleGroup,
+	ProcessEdge,
+	ProcessGraphElements,
+	ProcessNode
+} from '$lib/process-graph/process-graph-types';
 import { tidyCode } from '$lib/graph-kit/tidy-code';
 
 // A placeholder coordinate every node is created with. The layout replaces it, so this value is only
@@ -50,7 +55,10 @@ export type GraphVisibility = { showErrorRoutes: boolean };
  * Returns the part of a graph that is shown. With error routes on this is the whole graph, and with them off the
  * error routes and the states only they lead to are taken out.
  */
-export function visibleGraph(graph: ProcessGraphElements, { showErrorRoutes }: GraphVisibility): ProcessGraphElements {
+export function visibleGraph(
+	graph: ProcessGraphElements,
+	{ showErrorRoutes }: GraphVisibility
+): ProcessGraphElements {
 	return showErrorRoutes ? graph : withoutErrorRoutes(graph);
 }
 
@@ -66,14 +74,21 @@ function withoutErrorRoutes(graph: ProcessGraphElements): ProcessGraphElements {
 	// that has just been dropped and is not joined to the journey yet. Without these, the error end of that module
 	// could not be reached from the start at all, and would be kept as if nothing led to it.
 	const targets = new Set(graph.edges.map((edge) => edge.target));
-	const beginnings = graph.nodes.filter((node) => node.id === startNodeId || !targets.has(node.id)).map((node) => node.id);
+	const beginnings = graph.nodes
+		.filter((node) => node.id === startNodeId || !targets.has(node.id))
+		.map((node) => node.id);
 
 	const reachedWithErrorRoutes = reachableNodes(graph.edges, beginnings);
 	const reachedOnMainJourney = reachableNodes(mainEdges, beginnings);
-	const nodes = graph.nodes.filter((node) => !reachedWithErrorRoutes.has(node.id) || reachedOnMainJourney.has(node.id));
+	const nodes = graph.nodes.filter(
+		(node) => !reachedWithErrorRoutes.has(node.id) || reachedOnMainJourney.has(node.id)
+	);
 	const shown = new Set(nodes.map((node) => node.id));
 
-	return { nodes, edges: mainEdges.filter((edge) => shown.has(edge.source) && shown.has(edge.target)) };
+	return {
+		nodes,
+		edges: mainEdges.filter((edge) => shown.has(edge.source) && shown.has(edge.target))
+	};
 }
 
 /**
@@ -85,10 +100,13 @@ function withoutErrorRoutes(graph: ProcessGraphElements): ProcessGraphElements {
  */
 export function separateEndDots(graph: ProcessGraphElements): ProcessGraphElements {
 	const routesInto = new Map<string, ProcessEdge[]>();
-	for (const edge of graph.edges) routesInto.set(edge.target, [...(routesInto.get(edge.target) ?? []), edge]);
+	for (const edge of graph.edges)
+		routesInto.set(edge.target, [...(routesInto.get(edge.target) ?? []), edge]);
 
 	const isShared = (node: ProcessNode) =>
-		node.type === 'terminal' && node.data.appearance === 'end' && (routesInto.get(node.id)?.length ?? 0) > 1;
+		node.type === 'terminal' &&
+		node.data.appearance === 'end' &&
+		(routesInto.get(node.id)?.length ?? 0) > 1;
 
 	// A copy is named after the end state and the step it sits under. Two routes from one step to the same
 	// end state, such as a next route and an error route, share one dot.
@@ -185,7 +203,9 @@ export function processToGraph(process: WorkingProcess): ProcessGraphElements {
 			const width = estimateStepNodeWidth(label);
 			// An invoke state shows a second line that opens the process it runs, so its box is taller.
 			const opensProcess =
-				state.state_type === 'invoke' ? { id: state.process, title: tidyCode(state.process) } : undefined;
+				state.state_type === 'invoke'
+					? { id: state.process, title: tidyCode(state.process) }
+					: undefined;
 
 			nodes.push({
 				id: code,
@@ -210,7 +230,12 @@ export function processToGraph(process: WorkingProcess): ProcessGraphElements {
 
 	// The start dot has no line while the process has no start, or names a start that is not there.
 	if (process.start !== undefined && process.start in process.states) {
-		edges.push({ id: `${startNodeId}:start`, source: startNodeId, target: process.start, data: { kind: 'start' } });
+		edges.push({
+			id: `${startNodeId}:start`,
+			source: startNodeId,
+			target: process.start,
+			data: { kind: 'start' }
+		});
 	}
 
 	for (const code of order) {

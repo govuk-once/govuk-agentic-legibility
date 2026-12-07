@@ -27,16 +27,28 @@ export const waitDurationExamples = ['PT3M', 'PT1H', 'PT1D'];
  * saved value is written as a reference to it. A name must be one the journey saves, because the wait would find
  * nothing under a name no step saves, such as one that is spelt wrong.
  */
-export function waitWithDuration(state: WorkingWait, text: string, saved: Set<string>): StepValuesResult<WorkingWait> {
+export function waitWithDuration(
+	state: WorkingWait,
+	text: string,
+	saved: Set<string>
+): StepValuesResult<WorkingWait> {
 	const typed = text.trim();
-	const problem = (message: string): StepValuesResult<WorkingWait> => ({ ok: false, problems: [{ field: waitDurationField, message }] });
+	const problem = (message: string): StepValuesResult<WorkingWait> => ({
+		ok: false,
+		problems: [{ field: waitDurationField, message }]
+	});
 
-	if (durationSchema.safeParse(typed).success) return { ok: true, state: { ...state, duration: typed } };
+	if (durationSchema.safeParse(typed).success)
+		return { ok: true, state: { ...state, duration: typed } };
 	if (!variablePathSchema.safeParse(typed).success) {
-		return problem('Enter a duration such as PT30M, or the name of a saved value such as wait_time');
+		return problem(
+			'Enter a duration such as PT30M, or the name of a saved value such as wait_time'
+		);
 	}
 	if (!isSavedName(saved, typed)) {
-		return problem(`No step saves ${typed}. Enter a duration such as PT30M, or the name of a value a step saves`);
+		return problem(
+			`No step saves ${typed}. Enter a duration such as PT30M, or the name of a value a step saves`
+		);
 	}
 	return { ok: true, state: { ...state, duration: { $: typed } } };
 }

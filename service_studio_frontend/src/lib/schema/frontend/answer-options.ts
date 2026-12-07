@@ -17,7 +17,9 @@ import type { WorkingState } from '$lib/schema/frontend/working-process';
 export function editableOptions(state: WorkingState): AnswerChoice[] | undefined {
 	if (state.state_type !== 'input') return undefined;
 	const { schema } = state;
-	return (schema.kind === 'select_one' || schema.kind === 'select_many') && schema.options ? schema.options : undefined;
+	return (schema.kind === 'select_one' || schema.kind === 'select_many') && schema.options
+		? schema.options
+		: undefined;
 }
 
 /**
@@ -37,7 +39,8 @@ export function newOption(options: AnswerChoice[]): AnswerChoice {
 export function withOptions(state: WorkingState, options: AnswerChoice[]): WorkingState {
 	if (state.state_type !== 'input') return state;
 	const { schema } = state;
-	if ((schema.kind !== 'select_one' && schema.kind !== 'select_many') || !schema.options) return state;
+	if ((schema.kind !== 'select_one' && schema.kind !== 'select_many') || !schema.options)
+		return state;
 	const tidied = options.map((option) => ({ value: option.value, label: option.label.trim() }));
 	return { ...state, schema: { ...schema, options: tidied } };
 }

@@ -53,7 +53,11 @@ export type ProcessNode = ProcessStepNode | ProcessDecisionNode | ProcessTermina
 // start dot. Keeping them apart lets a timeout or an error route be drawn differently from a normal one. The
 // path says where the route sits in the state it leaves, so a line chosen on the canvas can be found in the
 // process. A draft line is drawn to or from a shape that is not in the process yet.
-export type ProcessEdgeData = { kind: Route['kind'] | 'start'; path?: Route['path']; draft?: boolean };
+export type ProcessEdgeData = {
+	kind: Route['kind'] | 'start';
+	path?: Route['path'];
+	draft?: boolean;
+};
 export type ProcessEdge = Edge<ProcessEdgeData>;
 
 // Where the person has dragged boxes to, by node id. A box that is not here stays where the layout put it.

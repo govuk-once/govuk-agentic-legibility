@@ -4,7 +4,12 @@
 	import ModuleNote from '$lib/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
-	import { descriptionOf, nothingYet, withChoiceTargets, withTitleAndDescription } from '$lib/schema/frontend/edit-state';
+	import {
+		descriptionOf,
+		nothingYet,
+		withChoiceTargets,
+		withTitleAndDescription
+	} from '$lib/schema/frontend/edit-state';
 	import type { WorkingChoice, WorkingState } from '$lib/schema/frontend/working-process';
 	import EditCardHeader from '$lib/form-editor/components/EditCardHeader.svelte';
 	import { stateHeading } from '$lib/form-editor/state-labels';
@@ -37,7 +42,10 @@
 	// A way out that leads nowhere yet is held as nothing yet.
 	let draftTitle = $state(untrack(() => currentState.name ?? ''));
 	let draftTargets = $state(
-		untrack(() => [...currentState.rules.map((rule) => rule.next ?? nothingYet), currentState.default ?? nothingYet])
+		untrack(() => [
+			...currentState.rules.map((rule) => rule.next ?? nothingYet),
+			currentState.default ?? nothingYet
+		])
 	);
 
 	// Removing asks first, in place of the buttons, so one stray click does not lose a decision. A decision that came
@@ -50,7 +58,11 @@
 	 * title are changed. The test of every rule is kept as it was.
 	 */
 	function applyChanges() {
-		const routed = withChoiceTargets(currentState, draftTargets.slice(0, -1), draftTargets[draftTargets.length - 1]);
+		const routed = withChoiceTargets(
+			currentState,
+			draftTargets.slice(0, -1),
+			draftTargets[draftTargets.length - 1]
+		);
 		onApply(withTitleAndDescription(routed, draftTitle, descriptionOf(currentState)));
 	}
 </script>
@@ -69,7 +81,13 @@
 	>
 		<div class="govuk-form-group decision-edit-card__form-group">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-title">Title</label>
-			<input class="govuk-input" id="{fieldId}-title" name="title" type="text" bind:value={draftTitle} />
+			<input
+				class="govuk-input"
+				id="{fieldId}-title"
+				name="title"
+				type="text"
+				bind:value={draftTitle}
+			/>
 		</div>
 
 		<!-- One row for every way out of the decision: the answer that leads that way, and the state it leads to. -->
@@ -77,7 +95,12 @@
 			<div class="govuk-form-group decision-edit-card__form-group edit-card-section">
 				<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{label}</p>
 				<label class="govuk-label" for="{fieldId}-target-{index}">Go to</label>
-				<select class="govuk-select" id="{fieldId}-target-{index}" name="target-{index}" bind:value={draftTargets[index]}>
+				<select
+					class="govuk-select"
+					id="{fieldId}-target-{index}"
+					name="target-{index}"
+					bind:value={draftTargets[index]}
+				>
 					<option value={nothingYet}>Nothing yet</option>
 					{#each targets as target (target.stateId)}
 						<option value={target.stateId}>{target.label}</option>
@@ -90,11 +113,23 @@
 		<div class="decision-edit-card__footer edit-card-section">
 			<ModuleNote {currentState} />
 			{#if confirmingRemoval}
-				<RemoveStepConfirm noun={removeNoun} {onRemove} onCancel={() => (confirmingRemoval = false)} />
+				<RemoveStepConfirm
+					noun={removeNoun}
+					{onRemove}
+					onCancel={() => (confirmingRemoval = false)}
+				/>
 			{:else}
 				<div class="decision-edit-card__actions">
-					<button class="govuk-button decision-edit-card__apply" type="submit">Apply changes</button>
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onCancel}>Cancel</button>
+					<button class="govuk-button decision-edit-card__apply" type="submit">
+						Apply changes
+					</button>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
+						onclick={onCancel}
+					>
+						Cancel
+					</button>
 					<button
 						type="button"
 						class="govuk-link govuk-body-s govuk-!-margin-bottom-0 decision-edit-card__remove"

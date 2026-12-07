@@ -5,7 +5,12 @@
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
 	import { stagesAt } from '$lib/components/progress-stages';
-	import { saveDraft, setOpenDraft, type DraftStage, type SavedDraft } from '$lib/drafts/draft-store';
+	import {
+		saveDraft,
+		setOpenDraft,
+		type DraftStage,
+		type SavedDraft
+	} from '$lib/drafts/draft-store';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import type { NodePositions } from '$lib/process-graph/process-graph-types';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
@@ -42,7 +47,10 @@
 
 	// Takes in the changed process and keeps it as the one on the graph.
 	function changeProcess(updated: WorkingProcess) {
-		workingWorkflow = { ...workingWorkflow, processes: { ...workingWorkflow.processes, [processId]: updated } };
+		workingWorkflow = {
+			...workingWorkflow,
+			processes: { ...workingWorkflow.processes, [processId]: updated }
+		};
 	}
 
 	// Takes in the changed manifest, such as new workflow settings from the developer view, so it is saved with the
@@ -139,7 +147,9 @@
 <main class="form-editor-page">
 	<div class="form-editor-page__toolbar">
 		<div class="form-editor-page__toolbar-summary">
-			<h2 class="govuk-heading-s govuk-!-margin-bottom-0 form-editor-page__toolbar-title">{workflow.manifest.description}</h2>
+			<h2 class="govuk-heading-s govuk-!-margin-bottom-0 form-editor-page__toolbar-title">
+				{workflow.manifest.description}
+			</h2>
 			<div class="form-editor-page__toolbar-stats">
 				<span class="govuk-body-s govuk-!-margin-bottom-0 form-editor-page__stat">
 					<strong>{counts.steps}</strong>
@@ -159,11 +169,30 @@
 					onclick={() => (showModules = !showModules)}
 				>
 					<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-						<path d="M7 2.5V11.5M2.5 7H11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+						<path
+							d="M7 2.5V11.5M2.5 7H11.5"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+						/>
 					</svg>
 					Add module
-					<svg class="form-editor-page__modules-arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-						<path d="M2.5 6.25L5 3.75L7.5 6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+					<svg
+						class="form-editor-page__modules-arrow"
+						width="10"
+						height="10"
+						viewBox="0 0 10 10"
+						aria-hidden="true"
+					>
+						<path
+							d="M2.5 6.25L5 3.75L7.5 6.25"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
 					</svg>
 				</button>
 			{/if}
@@ -174,7 +203,12 @@
 			<div class="form-editor-page__toolbar-controls">
 				<div class="govuk-checkboxes govuk-checkboxes--small">
 					<div class="govuk-checkboxes__item">
-						<input class="govuk-checkboxes__input" id="show-hints" type="checkbox" bind:checked={showHints} />
+						<input
+							class="govuk-checkboxes__input"
+							id="show-hints"
+							type="checkbox"
+							bind:checked={showHints}
+						/>
 						<label class="govuk-label govuk-checkboxes__label" for="show-hints">Show hints</label>
 					</div>
 				</div>
@@ -188,7 +222,9 @@
 							bind:checked={showErrorStates}
 							onchange={() => (positions = {})}
 						/>
-						<label class="govuk-label govuk-checkboxes__label" for="show-error-states">Show error states</label>
+						<label class="govuk-label govuk-checkboxes__label" for="show-error-states">
+							Show error states
+						</label>
 					</div>
 				</div>
 			</div>

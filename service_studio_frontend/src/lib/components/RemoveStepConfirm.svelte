@@ -13,7 +13,9 @@
 	surface. -->
 <span class="remove-step-confirm">
 	Remove this {noun}?
-	<button type="button" class="govuk-link remove-step-confirm__remove" onclick={onRemove}>Remove {noun}</button>
+	<button type="button" class="govuk-link remove-step-confirm__remove" onclick={onRemove}>
+		Remove {noun}
+	</button>
 	<button type="button" class="govuk-link" onclick={onCancel}>Keep {noun}</button>
 </span>
 

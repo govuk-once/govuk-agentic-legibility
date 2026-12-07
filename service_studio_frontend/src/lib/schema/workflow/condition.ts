@@ -22,7 +22,15 @@ export const dateComparisonOperators = ['date_before', 'date_diff_greater_than']
 
 // The operators that compare the value at a path with one operand. The date operators are included
 // because the document gives them the same path and operand shape.
-const comparisonOperators = ['eq', 'lt', 'lte', 'gt', 'gte', 'contains', ...dateComparisonOperators] as const;
+const comparisonOperators = [
+	'eq',
+	'lt',
+	'lte',
+	'gt',
+	'gte',
+	'contains',
+	...dateComparisonOperators
+] as const;
 
 // The operators that test the value at a path on its own, so they need no operand.
 const singleValueOperators = ['is_true', 'is_false', 'not_empty', 'before_now'] as const;

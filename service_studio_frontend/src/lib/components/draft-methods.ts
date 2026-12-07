@@ -16,8 +16,12 @@ export const draftMethodField = 'draft-method';
  * Sends the person on to the page for the choice they made on the method page. Nothing happens when no choice was
  * made, or the choice is not one this kind of draft offers, so the method page is shown again.
  */
-export function goToChosenMethod(url: URL, links: Partial<Record<DraftMethod, ResolvedPathname>>): void {
+export function goToChosenMethod(
+	url: URL,
+	links: Partial<Record<DraftMethod, ResolvedPathname>>
+): void {
 	const chosen = url.searchParams.get(draftMethodField);
-	const link = chosen !== null && Object.hasOwn(links, chosen) ? links[chosen as DraftMethod] : undefined;
+	const link =
+		chosen !== null && Object.hasOwn(links, chosen) ? links[chosen as DraftMethod] : undefined;
 	if (link) redirect(303, link);
 }

@@ -22,10 +22,21 @@
 	let { backHref, caption, automationHint, existingOption }: Props = $props();
 
 	// One choice on the page. A choice that is not available yet is shown switched off.
-	type MethodOption = { value: DraftMethod; label: string; hint: string; recommended?: boolean; disabled?: boolean };
+	type MethodOption = {
+		value: DraftMethod;
+		label: string;
+		hint: string;
+		recommended?: boolean;
+		disabled?: boolean;
+	};
 
 	const options = $derived<MethodOption[]>([
-		{ value: 'automation', label: 'Draft it with automation', hint: automationHint, recommended: true },
+		{
+			value: 'automation',
+			label: 'Draft it with automation',
+			hint: automationHint,
+			recommended: true
+		},
 		...(existingOption ? [{ value: 'existing' as const, ...existingOption }] : []),
 		{
 			value: 'blank',
@@ -73,7 +84,10 @@
 										{/if}
 									</span>
 								</label>
-								<div id="draft-method-{option.value}-hint" class="govuk-hint govuk-radios__hint govuk-!-margin-top-2">
+								<div
+									id="draft-method-{option.value}-hint"
+									class="govuk-hint govuk-radios__hint govuk-!-margin-top-2"
+								>
 									{option.hint}
 								</div>
 							</div>
@@ -136,14 +150,24 @@
 	}
 
 	/* Unfocused pointer hover remains plain so only an active focus state receives the GOV.UK yellow ring. */
-	.draft-method :global(.govuk-radios__item:hover .govuk-radios__input:not(:disabled):not(:focus) + .govuk-radios__label::before) {
+	.draft-method
+		:global(
+			.govuk-radios__item:hover
+				.govuk-radios__input:not(:disabled):not(:focus)
+				+ .govuk-radios__label::before
+		) {
 		box-shadow: none;
 		border-width: 2px;
 	}
 
 	/* This corrects an invalid focused hover shadow in gov.css so active focus remains yellow instead of reverting to grey. */
 	.draft-method :global(.govuk-radios__input:focus + .govuk-radios__label::before),
-	.draft-method :global(.govuk-radios__item:hover .govuk-radios__input:not(:disabled):focus + .govuk-radios__label::before) {
+	.draft-method
+		:global(
+			.govuk-radios__item:hover
+				.govuk-radios__input:not(:disabled):focus
+				+ .govuk-radios__label::before
+		) {
 		border-width: 4px;
 		box-shadow: 0 0 0 4px #ffdd00;
 	}

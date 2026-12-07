@@ -19,7 +19,6 @@ const durationUnits = [
 	['seconds', 'second']
 ] as const;
 
-
 /**
  * Writes a duration in words, so PT5S becomes "5 seconds" and P1DT12H becomes "1 day and 12 hours".
  * A duration held in a variable is described by the variable's name. Text that is not a duration is
@@ -84,7 +83,9 @@ export function describeCondition(condition: Condition): string {
 		default: {
 			// What remains compares the path with a value written in the file or held in another variable.
 			const operand =
-				condition.value_path !== undefined ? describePath(condition.value_path) : describeLiteral(condition.value);
+				condition.value_path !== undefined
+					? describePath(condition.value_path)
+					: describeLiteral(condition.value);
 			return `${describePath(condition.path)} ${comparisonWords[condition.op]} ${operand}`;
 		}
 	}
@@ -102,7 +103,8 @@ function describeGroupMember(condition: Condition): string {
  */
 export function describeExpression(expression: Expression): string {
 	if (expression === null || typeof expression !== 'object') return describeLiteral(expression);
-	if (Array.isArray(expression)) return `[${expression.map((item) => describeExpression(item)).join(', ')}]`;
+	if (Array.isArray(expression))
+		return `[${expression.map((item) => describeExpression(item)).join(', ')}]`;
 
 	// The schema has already checked these shapes, so the casts only tell the compiler which one it is.
 	if ('$' in expression) return (expression as { $: string }).$;
@@ -124,6 +126,8 @@ export function describeExpression(expression: Expression): string {
 		}
 	}
 
-	const entries = Object.entries(expression).map(([key, value]) => `${key}: ${describeExpression(value)}`);
+	const entries = Object.entries(expression).map(
+		([key, value]) => `${key}: ${describeExpression(value)}`
+	);
 	return `{ ${entries.join(', ')} }`;
 }

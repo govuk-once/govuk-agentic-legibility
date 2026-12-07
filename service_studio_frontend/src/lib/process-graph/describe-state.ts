@@ -1,6 +1,10 @@
 import type { WorkingState } from '$lib/schema/frontend/working-process';
 import { routesOf, type Route } from '$lib/schema/frontend/routes';
-import { describeCondition, describeDuration, describeExpression } from '$lib/process-graph/describe-value';
+import {
+	describeCondition,
+	describeDuration,
+	describeExpression
+} from '$lib/process-graph/describe-value';
 import { tidyCode } from '$lib/graph-kit/tidy-code';
 
 /**
@@ -15,7 +19,12 @@ export type StateFact = { label: string; value: string; main?: boolean };
  * "If the answer is not valid", and the target says where it leads. The kind is kept so the panel can
  * leave out error routes while the graph hides them.
  */
-export type StateRouteDescription = { label: string; kind: Route['kind']; targetId: string; targetTitle: string };
+export type StateRouteDescription = {
+	label: string;
+	kind: Route['kind'];
+	targetId: string;
+	targetTitle: string;
+};
 
 export type StateDescription = {
 	code: string;
@@ -34,11 +43,16 @@ export type StateDescription = {
 function factsOf(state: WorkingState): StateFact[] {
 	switch (state.state_type) {
 		case 'input': {
-			const options = state.schema.kind === 'select_one' || state.schema.kind === 'select_many' ? state.schema.options : undefined;
+			const options =
+				state.schema.kind === 'select_one' || state.schema.kind === 'select_many'
+					? state.schema.options
+					: undefined;
 			return [
 				{ label: 'Question', value: state.prompt, main: true },
 				{ label: 'Answer type', value: state.schema.kind },
-				...(options ? [{ label: 'Choices', value: options.map((option) => option.label).join(', ') }] : []),
+				...(options
+					? [{ label: 'Choices', value: options.map((option) => option.label).join(', ') }]
+					: []),
 				{ label: 'Saved as', value: state.assign }
 			];
 		}
@@ -46,8 +60,12 @@ function factsOf(state: WorkingState): StateFact[] {
 		case 'output':
 			return [
 				{ label: 'Channel', value: state.channel },
-				...(state.message !== undefined ? [{ label: 'Message', value: state.message, main: true }] : []),
-				...(state.template !== undefined ? [{ label: 'Template', value: state.template, main: true }] : [])
+				...(state.message !== undefined
+					? [{ label: 'Message', value: state.message, main: true }]
+					: []),
+				...(state.template !== undefined
+					? [{ label: 'Template', value: state.template, main: true }]
+					: [])
 			];
 
 		case 'api_call':
@@ -62,7 +80,11 @@ function factsOf(state: WorkingState): StateFact[] {
 			return [];
 
 		case 'assign':
-			return Object.entries(state.set).map(([path, expression]) => ({ label: `Sets ${path}`, value: describeExpression(expression), main: true }));
+			return Object.entries(state.set).map(([path, expression]) => ({
+				label: `Sets ${path}`,
+				value: describeExpression(expression),
+				main: true
+			}));
 
 		case 'invoke':
 			return [
@@ -81,7 +103,9 @@ function factsOf(state: WorkingState): StateFact[] {
 			return [
 				{ label: 'Finishes as', value: state.status, main: true },
 				...(state.outcome ? [{ label: 'Outcome', value: state.outcome }] : []),
-				...(state.return !== undefined ? [{ label: 'Returns', value: describeExpression(state.return) }] : [])
+				...(state.return !== undefined
+					? [{ label: 'Returns', value: describeExpression(state.return) }]
+					: [])
 			];
 	}
 }
@@ -99,14 +123,21 @@ function routeLabel(state: WorkingState, route: Route): string {
 		case 'on_invalid':
 			return 'If the answer is not valid';
 		case 'timeout':
-			return state.state_type === 'input' ? `If there is no answer after ${describeDuration(state.timeout?.after ?? '')}` : 'If it takes too long';
+			return state.state_type === 'input'
+				? `If there is no answer after ${describeDuration(state.timeout?.after ?? '')}`
+				: 'If it takes too long';
 		case 'rule':
-			return state.state_type === 'choice' ? `If ${describeCondition(state.rules[Number(route.path[1])].when)}` : 'If a rule matches';
+			return state.state_type === 'choice'
+				? `If ${describeCondition(state.rules[Number(route.path[1])].when)}`
+				: 'If a rule matches';
 		case 'catch': {
-			if (state.state_type !== 'api_call' && state.state_type !== 'invoke') return 'If it goes wrong';
+			if (state.state_type !== 'api_call' && state.state_type !== 'invoke')
+				return 'If it goes wrong';
 			const clause = state.catch?.[Number(route.path[1])];
 			if (!clause || clause.on === 'any') return 'If anything goes wrong';
-			return state.state_type === 'api_call' ? `If the call fails with ${clause.on}` : `If the process ends with ${clause.on}`;
+			return state.state_type === 'api_call'
+				? `If the call fails with ${clause.on}`
+				: `If the process ends with ${clause.on}`;
 		}
 	}
 }
@@ -116,7 +147,11 @@ function routeLabel(state: WorkingState, route: Route): string {
  * each target is looked up by the caller, because a title can come from a name, a question or a code and
  * the caller already works that out for the graph. A target that does not exist is named as missing.
  */
-export function describeState(state: WorkingState, code: string, titleOf: (code: string) => string | undefined): StateDescription {
+export function describeState(
+	state: WorkingState,
+	code: string,
+	titleOf: (code: string) => string | undefined
+): StateDescription {
 	return {
 		code,
 		stateType: state.state_type,
@@ -127,6 +162,9 @@ export function describeState(state: WorkingState, code: string, titleOf: (code:
 			targetId: route.target,
 			targetTitle: titleOf(route.target) ?? `${route.target} (missing)`
 		})),
-		opensProcess: state.state_type === 'invoke' ? { id: state.process, title: tidyCode(state.process) } : undefined
+		opensProcess:
+			state.state_type === 'invoke'
+				? { id: state.process, title: tidyCode(state.process) }
+				: undefined
 	};
 }

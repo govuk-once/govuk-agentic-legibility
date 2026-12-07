@@ -28,8 +28,11 @@ const answerLabelLength = 40;
  */
 function shortAnswerLabel(label: string): string {
 	const beforeDash = label.split(' - ')[0].trim();
-	const words = beforeDash.length > 0 && beforeDash.length < label.length ? beforeDash : label.trim();
-	return words.length > answerLabelLength ? `${words.slice(0, answerLabelLength).trimEnd()}...` : words;
+	const words =
+		beforeDash.length > 0 && beforeDash.length < label.length ? beforeDash : label.trim();
+	return words.length > answerLabelLength
+		? `${words.slice(0, answerLabelLength).trimEnd()}...`
+		: words;
 }
 
 /**
@@ -39,22 +42,37 @@ function shortAnswerLabel(label: string): string {
 function decisionRowLabels(choice: WorkingChoice, input: WorkingInput | undefined): string[] {
 	const [onlyRule, ...otherRules] = choice.rules;
 	const when = onlyRule?.when;
-	if (input && otherRules.length === 0 && when?.op === 'not_empty' && 'path' in when && when.path === input.assign) {
+	if (
+		input &&
+		otherRules.length === 0 &&
+		when?.op === 'not_empty' &&
+		'path' in when &&
+		when.path === input.assign
+	) {
 		return ['If answered', 'If left blank'];
 	}
 
 	const answers = input ? answerChoices(input) : [];
-	const labelOf = (value: string) => `If the answer is ${shortAnswerLabel(answers.find((answer) => answer.value === value)?.label ?? value)}`;
+	const labelOf = (value: string) =>
+		`If the answer is ${shortAnswerLabel(answers.find((answer) => answer.value === value)?.label ?? value)}`;
 
 	// The answer each rule is for, or nothing for a rule that is not about one of the input's answers.
-	const ruleAnswers = choice.rules.map((rule) => (input ? answerOfCondition(input, rule.when) : undefined));
-	const ruleLabels = ruleAnswers.map((answer, index) => (answer === undefined ? `Answer ${index + 1}` : labelOf(answer)));
+	const ruleAnswers = choice.rules.map((rule) =>
+		input ? answerOfCondition(input, rule.when) : undefined
+	);
+	const ruleLabels = ruleAnswers.map((answer, index) =>
+		answer === undefined ? `Answer ${index + 1}` : labelOf(answer)
+	);
 
 	// The last way out can only be named by an answer when every rule before it is.
-	if (ruleAnswers.some((answer) => answer === undefined)) return [...ruleLabels, `Answer ${choice.rules.length + 1}`];
+	if (ruleAnswers.some((answer) => answer === undefined))
+		return [...ruleLabels, `Answer ${choice.rules.length + 1}`];
 
 	const leftOver = answers.filter((answer) => !ruleAnswers.includes(answer.value));
-	return [...ruleLabels, leftOver.length === 1 ? labelOf(leftOver[0].value) : 'If the answer is anything else'];
+	return [
+		...ruleLabels,
+		leftOver.length === 1 ? labelOf(leftOver[0].value) : 'If the answer is anything else'
+	];
 }
 
 /**
@@ -70,6 +88,10 @@ function ruleRowLabels(choice: WorkingChoice): string[] {
  * step and no input names its ways out by their rules, and any other decision names them by the answers. The
  * decision card and its read only card in the developer view both name the ways out this way.
  */
-export function wayOutLabels(choice: WorkingChoice, input: WorkingInput | undefined, afterDeveloperStep: boolean): string[] {
+export function wayOutLabels(
+	choice: WorkingChoice,
+	input: WorkingInput | undefined,
+	afterDeveloperStep: boolean
+): string[] {
 	return afterDeveloperStep && !input ? ruleRowLabels(choice) : decisionRowLabels(choice, input);
 }

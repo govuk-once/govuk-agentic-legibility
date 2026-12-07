@@ -8,7 +8,11 @@
 </script>
 
 {#if data.opened.ok}
-	<FormEditorPage workflow={data.opened.draft.workflow} draft={data.opened.draft} startView={data.view} />
+	<FormEditorPage
+		workflow={data.opened.draft.workflow}
+		draft={data.opened.draft}
+		startView={data.view}
+	/>
 {:else}
 	<DraftProblemPage problem={data.opened} startHref={resolve('/onboard/form/method')} />
 {/if}

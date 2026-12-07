@@ -13,14 +13,23 @@ type EditorDraft = { ok: true; draft: SavedDraft } | Extract<DraftLoad, { ok: fa
 // Opens the draft that is open in this browser tab. Its form is not checked against the schema, because a draft may be
 // saved while the journey is unfinished. A draft that cannot be read is given an issue, so the problem page can say so.
 // The address can ask for the developer view, which the owner review links to so the API calls can be looked at.
-export const load: PageLoad = async ({ url }): Promise<{ opened: EditorDraft; view: EditorView }> => {
+export const load: PageLoad = async ({
+	url
+}): Promise<{ opened: EditorDraft; view: EditorView }> => {
 	const view: EditorView = url.searchParams.get('view') === 'developer' ? 'developer' : 'graph';
 	const id = readOpenDraft();
 	const opened = id ? await openDraft(id) : undefined;
 
 	if (opened?.ok) return { opened, view };
 	if (opened?.reason === 'unreadable') {
-		return { opened: { ok: false, reason: 'invalid', issues: [{ path: '(root)', message: 'The saved draft could not be read.' }] }, view };
+		return {
+			opened: {
+				ok: false,
+				reason: 'invalid',
+				issues: [{ path: '(root)', message: 'The saved draft could not be read.' }]
+			},
+			view
+		};
 	}
 	return { opened: { ok: false, reason: 'missing' }, view };
 };

@@ -71,7 +71,9 @@
 			<span class="module-menu__divider" aria-hidden="true"></span>
 		{/if}
 		<div class="module-menu__category">
-			<p class="module-menu__category-label secondary-text" id="module-menu-category-{index}">{category.label}</p>
+			<p class="module-menu__category-label secondary-text" id="module-menu-category-{index}">
+				{category.label}
+			</p>
 			<ul class="module-menu__tiles" aria-labelledby="module-menu-category-{index}">
 				{#each category.modules as module (module.key)}
 					{@const tool = toolFor(module.key)}
@@ -83,7 +85,9 @@
 							tabindex="0"
 							draggable={tool ? 'true' : 'false'}
 							aria-disabled={tool ? undefined : 'true'}
-							aria-label={tool ? `${module.label}, drag onto the canvas to add` : `${module.label}, not available yet`}
+							aria-label={tool
+								? `${module.label}, drag onto the canvas to add`
+								: `${module.label}, not available yet`}
 							aria-describedby={shown?.module === module ? 'module-menu-tooltip' : undefined}
 							onpointerenter={(event) => showTooltip(module, event.currentTarget)}
 							onpointerleave={hideTooltip}

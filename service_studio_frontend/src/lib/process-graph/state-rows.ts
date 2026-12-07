@@ -22,7 +22,14 @@ export type StateRow = {
 export function stateRows(nodes: ProcessNode[]): StateRow[] {
 	return nodes.flatMap((node): StateRow[] => {
 		if (node.type === 'step') {
-			return [{ stateId: node.data.stateId, title: node.data.title, number: node.data.stepNumber, stateType: node.data.stateType }];
+			return [
+				{
+					stateId: node.data.stateId,
+					title: node.data.title,
+					number: node.data.stepNumber,
+					stateType: node.data.stateType
+				}
+			];
 		}
 		if (node.type === 'condition') {
 			return [{ stateId: node.data.stateId, title: node.data.title, stateType: 'choice' }];
@@ -54,11 +61,15 @@ export function targetOptions(nodes: ProcessNode[]): TargetOption[] {
 	return nodes.flatMap((node): TargetOption[] => {
 		switch (node.type) {
 			case 'step':
-				return [{ stateId: node.data.stateId, label: `${node.data.stepNumber}. ${node.data.title}` }];
+				return [
+					{ stateId: node.data.stateId, label: `${node.data.stepNumber}. ${node.data.title}` }
+				];
 			case 'condition':
 				return [{ stateId: node.data.stateId, label: `Decision: ${node.data.title}` }];
 			case 'terminal':
-				return node.data.stateId ? [{ stateId: node.data.stateId, label: `End: ${node.data.title ?? node.data.label}` }] : [];
+				return node.data.stateId
+					? [{ stateId: node.data.stateId, label: `End: ${node.data.title ?? node.data.label}` }]
+					: [];
 		}
 	});
 }

@@ -43,6 +43,8 @@ export function withVersion(workflow: Workflow, version: string): Workflow {
 			version,
 			processes: workflow.manifest.processes.map((reference) => ({ ...reference, version }))
 		},
-		processes: Object.fromEntries(Object.entries(workflow.processes).map(([id, process]) => [id, { ...process, version }]))
+		processes: Object.fromEntries(
+			Object.entries(workflow.processes).map(([id, process]) => [id, { ...process, version }])
+		)
 	};
 }

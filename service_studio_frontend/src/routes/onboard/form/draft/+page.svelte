@@ -9,7 +9,9 @@
 	let { form }: { form: ActionData } = $props();
 
 	// The process the draft opens on. The checks have already confirmed that the manifest's entry process exists.
-	const process = $derived(form?.success ? form.workflow.processes[form.workflow.manifest.entry] : undefined);
+	const process = $derived(
+		form?.success ? form.workflow.processes[form.workflow.manifest.entry] : undefined
+	);
 
 	// Counted in the same way as the toolbar of the form editor, so the numbers here match the ones it shows.
 	const counts = $derived(process ? formCounts(process) : undefined);
@@ -23,7 +25,14 @@
 		const { workflow } = form;
 		const id = crypto.randomUUID();
 		try {
-			await saveDraft({ id, name: workflow.manifest.description, stage: 'Edit', steps: counts?.steps ?? 0, workflow, positions: {} });
+			await saveDraft({
+				id,
+				name: workflow.manifest.description,
+				stage: 'Edit',
+				steps: counts?.steps ?? 0,
+				workflow,
+				positions: {}
+			});
 		} catch {
 			return false;
 		}

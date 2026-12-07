@@ -27,7 +27,10 @@
 	const selectedProcess = $derived(workingWorkflow.processes[selectedProcessId]);
 	// Takes in a changed process and keeps it as the process on the graph. The other processes are the same objects as before.
 	function changeProcess(updated: WorkingProcess) {
-		workingWorkflow = { ...workingWorkflow, processes: { ...workingWorkflow.processes, [selectedProcessId]: updated } };
+		workingWorkflow = {
+			...workingWorkflow,
+			processes: { ...workingWorkflow.processes, [selectedProcessId]: updated }
+		};
 	}
 
 	// Where the person has dragged boxes to, kept for each process while the page is open. It is only how the
@@ -64,7 +67,9 @@
 
 	// The number of steps is the number of numbered boxes shown, so it matches the numbers on the graph and
 	// the list.
-	const steps = $derived(stepCount(visibleGraph(processToGraph(selectedProcess), { showErrorRoutes })));
+	const steps = $derived(
+		stepCount(visibleGraph(processToGraph(selectedProcess), { showErrorRoutes }))
+	);
 </script>
 
 <svelte:head>
@@ -79,7 +84,9 @@
 <main class="editor-page">
 	<div class="editor-page__toolbar">
 		<div class="editor-page__toolbar-summary">
-			<h2 class="govuk-heading-s govuk-!-margin-bottom-0 editor-page__toolbar-title">{tidyCode(slug)}</h2>
+			<h2 class="govuk-heading-s govuk-!-margin-bottom-0 editor-page__toolbar-title">
+				{tidyCode(slug)}
+			</h2>
 			<div class="editor-page__process-picker">
 				<label class="govuk-label govuk-!-margin-bottom-0" for="process-select">Process</label>
 				<select class="govuk-select" id="process-select" bind:value={selectedProcessId}>
@@ -104,12 +111,24 @@
 			<div class="govuk-checkboxes govuk-checkboxes--small">
 				<div class="govuk-checkboxes__item">
 					<!-- Showing or hiding the error routes arranges the graph again, so boxes dragged before are put back. -->
-					<input class="govuk-checkboxes__input" id="show-error-routes" type="checkbox" bind:checked={showErrorRoutes} onchange={tidyUp} />
-					<label class="govuk-label govuk-checkboxes__label" for="show-error-routes">Show error routes</label>
+					<input
+						class="govuk-checkboxes__input"
+						id="show-error-routes"
+						type="checkbox"
+						bind:checked={showErrorRoutes}
+						onchange={tidyUp}
+					/>
+					<label class="govuk-label govuk-checkboxes__label" for="show-error-routes">
+						Show error routes
+					</label>
 				</div>
 			</div>
 			{#if Object.keys(positions).length > 0}
-				<button type="button" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" onclick={tidyUp}>
+				<button
+					type="button"
+					class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+					onclick={tidyUp}
+				>
 					Tidy up
 				</button>
 			{/if}

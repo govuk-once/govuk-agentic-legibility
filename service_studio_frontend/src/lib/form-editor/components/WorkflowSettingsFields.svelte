@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { describeDuration } from '$lib/process-graph/describe-value';
 	import { stateTitle } from '$lib/process-graph/process-to-graph';
-	import { durationFrom, durationInSeconds, timeUnits, type TimeUnit } from '$lib/schema/workflow/durations';
+	import {
+		durationFrom,
+		durationInSeconds,
+		timeUnits,
+		type TimeUnit
+	} from '$lib/schema/workflow/durations';
 	import {
 		longestWait,
 		workflowSettingsFieldIds,
@@ -37,13 +42,20 @@
 		const found = longestWait(process);
 		if (!found) return undefined;
 		const state = process.states[found.code];
-		const duration = state.state_type === 'wait' && typeof state.duration === 'string' ? state.duration : '';
-		const runSeconds = /^\d+$/.test(runTimeout.trim()) ? durationInSeconds(durationFrom(Number(runTimeout), runTimeoutUnit)) : 0;
+		const duration =
+			state.state_type === 'wait' && typeof state.duration === 'string' ? state.duration : '';
+		const runSeconds = /^\d+$/.test(runTimeout.trim())
+			? durationInSeconds(durationFrom(Number(runTimeout), runTimeoutUnit))
+			: 0;
 		// A wait's title usually starts "Wait for", such as "Wait for the form to be processed". Those words are taken
 		// off so the line reads "Long enough for the form to be processed" rather than naming the kind of step. A title
 		// written another way is used as it is.
 		const subject = stateTitle(state, found.code).replace(/^wait for\s+/i, '');
-		return { subject, length: describeDuration(duration), enough: (runSeconds ?? 0) >= found.seconds };
+		return {
+			subject,
+			length: describeDuration(duration),
+			enough: (runSeconds ?? 0) >= found.seconds
+		};
 	});
 </script>
 
@@ -85,14 +97,20 @@
 	with one field does not move the others. -->
 <div
 	class="govuk-form-group govuk-!-margin-bottom-0"
-	class:govuk-form-group--error={problemFor('callTimeout') || problemFor('attempts') || problemFor('pauseBetween')}
+	class:govuk-form-group--error={problemFor('callTimeout') ||
+		problemFor('attempts') ||
+		problemFor('pauseBetween')}
 >
 	<fieldset class="govuk-fieldset" aria-describedby="api-call-defaults-hint">
 		<legend class="govuk-fieldset__legend govuk-fieldset__legend--s">
 			API Call defaults
-			<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">defaults.api_call</span>
+			<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">
+				defaults.api_call
+			</span>
 		</legend>
-		<div class="govuk-hint" id="api-call-defaults-hint">Every API Call step uses these unless that step sets its own.</div>
+		<div class="govuk-hint" id="api-call-defaults-hint">
+			Every API Call step uses these unless that step sets its own.
+		</div>
 		{@render errorMessage('callTimeout')}
 		{@render errorMessage('attempts')}
 		{@render errorMessage('pauseBetween')}
@@ -107,13 +125,20 @@
 <!-- The line sits on a wrapper and not on the fieldset, because a fieldset draws its legend across its own top
 	border. -->
 <div class="edit-card-section workflow-settings-fields__section">
-	<div class="govuk-form-group govuk-!-margin-bottom-0" class:govuk-form-group--error={problemFor('runTimeout')}>
+	<div
+		class="govuk-form-group govuk-!-margin-bottom-0"
+		class:govuk-form-group--error={problemFor('runTimeout')}
+	>
 		<fieldset class="govuk-fieldset" aria-describedby="run-timeout-hint">
 			<legend class="govuk-fieldset__legend govuk-fieldset__legend--s">
 				Run timeout
-				<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">executor.run_timeout</span>
+				<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">
+					executor.run_timeout
+				</span>
 			</legend>
-			<div class="govuk-hint" id="run-timeout-hint">How long a whole run may last. Forms use 7 days.</div>
+			<div class="govuk-hint" id="run-timeout-hint">
+				How long a whole run may last. Forms use 7 days.
+			</div>
 			{@render errorMessage('runTimeout')}
 			<div class="workflow-settings-fields__row">
 				<label class="govuk-visually-hidden" for={fieldIds.runTimeout}>Run timeout</label>
@@ -129,7 +154,9 @@
 					value={saved.runTimeout}
 					oninput={(event) => (runTimeout = event.currentTarget.value)}
 				/>
-				<label class="govuk-visually-hidden" for={fieldIds.runTimeoutUnit}>Unit of the run timeout</label>
+				<label class="govuk-visually-hidden" for={fieldIds.runTimeoutUnit}>
+					Unit of the run timeout
+				</label>
 				<select
 					class="govuk-select workflow-settings-fields__unit"
 					id={fieldIds.runTimeoutUnit}
@@ -143,7 +170,11 @@
 				</select>
 			</div>
 			{#if wait}
-				<p class="govuk-body govuk-!-margin-top-2 govuk-!-margin-bottom-0 {wait.enough ? 'status-text-done' : 'status-text-problem'}">
+				<p
+					class="govuk-body govuk-!-margin-top-2 govuk-!-margin-bottom-0 {wait.enough
+						? 'status-text-done'
+						: 'status-text-problem'}"
+				>
 					{wait.enough ? 'Long enough for' : 'Too short for'}
 					{wait.subject}, which waits {wait.length}.
 				</p>

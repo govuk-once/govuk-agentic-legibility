@@ -28,8 +28,21 @@
 		aria-label={cardOpen ? 'Close the card' : 'Open the card'}
 		onclick={cardOpen ? onCloseCard : onOpenCard}
 	>
-		<svg class:step-rail__arrow-down={!cardOpen} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-			<path d="M7.5 2.5L4 6L7.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+		<svg
+			class:step-rail__arrow-down={!cardOpen}
+			width="12"
+			height="12"
+			viewBox="0 0 12 12"
+			aria-hidden="true"
+		>
+			<path
+				d="M7.5 2.5L4 6L7.5 9.5"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			/>
 		</svg>
 	</button>
 
@@ -40,7 +53,9 @@
 					class="step-rail__square"
 					type="button"
 					aria-current={row.stateId === selectedStateId ? 'step' : undefined}
-					aria-label={row.number === undefined ? `Decision: ${row.title}` : `Step ${row.number}: ${row.title}`}
+					aria-label={row.number === undefined
+						? `Decision: ${row.title}`
+						: `Step ${row.number}: ${row.title}`}
 					onclick={() => onChoose(row.stateId)}
 				>
 					{#if row.number === undefined}

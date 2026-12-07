@@ -28,9 +28,20 @@
 	}
 </script>
 
-<button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" onclick={save}>Save draft</button>
+<button
+	class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+	type="button"
+	onclick={save}
+>
+	Save draft
+</button>
 {#if saveFailed}
-	<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0 save-draft__message" role="alert">The draft could not be saved in this browser</p>
+	<p
+		class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0 save-draft__message"
+		role="alert"
+	>
+		The draft could not be saved in this browser
+	</p>
 {:else if savedAt}
 	<p class="govuk-body-s govuk-!-margin-bottom-0 save-draft__message" role="status">
 		Draft saved at {savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}

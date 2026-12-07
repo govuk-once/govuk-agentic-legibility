@@ -32,11 +32,14 @@
 	title={data.title}
 >
 	<h3 class="govuk-heading-s govuk-!-margin-bottom-0 journey-step-node__title">
-		{#if data.stepNumber}{data.stepNumber} &middot; {/if}{data.title}
+		{#if data.stepNumber}{data.stepNumber} &middot;
+		{/if}{data.title}
 	</h3>
 	{#if data.opensProcess}
 		<!-- Clicking anywhere on the box opens the process, so this line only tells the person which one. -->
-		<p class="govuk-body govuk-!-margin-bottom-0 journey-step-node__action">Open {data.opensProcess.title}</p>
+		<p class="govuk-body govuk-!-margin-bottom-0 journey-step-node__action">
+			Open {data.opensProcess.title}
+		</p>
 	{/if}
 </div>
 

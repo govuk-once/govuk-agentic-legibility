@@ -1,5 +1,16 @@
 <script lang="ts">
-	import { SvelteFlow, Background, Controls, MarkerType, MiniMap, NodeToolbar, Position, useSvelteFlow, type Edge, type Node } from '@xyflow/svelte';
+	import {
+		SvelteFlow,
+		Background,
+		Controls,
+		MarkerType,
+		MiniMap,
+		NodeToolbar,
+		Position,
+		useSvelteFlow,
+		type Edge,
+		type Node
+	} from '@xyflow/svelte';
 	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
 	import { stateLabel, stateRows } from '$lib/process-graph/state-rows';
 	import StepNode from '$lib/graph-kit/StepNode.svelte';
@@ -91,12 +102,21 @@
 	// The node components for a step, a decision and the start and end dots are shared with the other graph editor,
 	// so a state looks the same in either. The border is drawn round the states of one copy of a module, and a hint
 	// beside the states it is about.
-	const nodeTypes = { step: StepNode, condition: ConditionNode, terminal: TerminalNode, [moduleBorderNodeType]: ModuleBorderNode, [hintNodeType]: HintNode };
+	const nodeTypes = {
+		step: StepNode,
+		condition: ConditionNode,
+		terminal: TerminalNode,
+		[moduleBorderNodeType]: ModuleBorderNode,
+		[hintNodeType]: HintNode
+	};
 
 	// Declared once so Svelte Flow receives the same object on every update. The arrow head shows the
 	// direction of a route, which matters when a route loops back to an earlier state.
 	const fitViewOptions = { padding: 0.15, maxZoom: 0.9 };
-	const defaultEdgeOptions = { type: 'smoothstep' as const, markerEnd: { type: MarkerType.ArrowClosed } };
+	const defaultEdgeOptions = {
+		type: 'smoothstep' as const,
+		markerEnd: { type: MarkerType.ArrowClosed }
+	};
 	const proOptions = { hideAttribution: true };
 	// Either key takes out what is selected, because a keyboard may have only one of them.
 	const deleteKeys = ['Delete', 'Backspace'];
@@ -115,7 +135,10 @@
 	const laidOut = $derived.by(() => {
 		if (arrangement?.round !== layoutRound) {
 			const nodes = arrangeProcessGraph(shown.nodes, shown.edges).nodes;
-			arrangement = { round: layoutRound, places: new Map(nodes.map((node) => [node.id, node.position])) };
+			arrangement = {
+				round: layoutRound,
+				places: new Map(nodes.map((node) => [node.id, node.position]))
+			};
 			return nodes;
 		}
 
@@ -125,7 +148,14 @@
 		const placeOf = (id: string) => positions[id] ?? places.get(id);
 		const beside = placeBesideNeighbours(shown.nodes, shown.edges, placeOf);
 		const unjoined = shown.nodes.some((node) => !placeOf(node.id) && !beside.has(node.id));
-		const arranged = unjoined ? new Map(arrangeProcessGraph(shown.nodes, shown.edges).nodes.map((node) => [node.id, node.position])) : undefined;
+		const arranged = unjoined
+			? new Map(
+					arrangeProcessGraph(shown.nodes, shown.edges).nodes.map((node) => [
+						node.id,
+						node.position
+					])
+				)
+			: undefined;
 
 		// The size is set on each node as the layout sets it, because Svelte Flow sizes the box and places its
 		// handles from it.
@@ -134,7 +164,10 @@
 			...nodeSize(node),
 			position: placeOf(node.id) ?? beside.get(node.id) ?? arranged?.get(node.id) ?? node.position
 		}));
-		arrangement = { round: layoutRound, places: new Map(nodes.map((node) => [node.id, node.position])) };
+		arrangement = {
+			round: layoutRound,
+			places: new Map(nodes.map((node) => [node.id, node.position]))
+		};
 		return nodes;
 	});
 
@@ -148,7 +181,11 @@
 	// The module being dragged by the move symbol on its border: its group id, where the border was when the drag began,
 	// and how far it has moved since. Every shape of that module is drawn moved by the same amount while the drag
 	// lasts, and the border follows them, because it is worked out from where they are.
-	let moduleDrag = $state<{ groupId: string; start: { x: number; y: number }; offset: { x: number; y: number } }>();
+	let moduleDrag = $state<{
+		groupId: string;
+		start: { x: number; y: number };
+		offset: { x: number; y: number };
+	}>();
 
 	/**
 	 * Gives where a shape is drawn: where the person dragged it to, or where it was placed, moved along with its
@@ -180,7 +217,15 @@
 			const source = nodeIdOf(line.source);
 			const target = nodeIdOf(line.target);
 			if (!source || !target) return [];
-			return [{ id: line.id, source, target, data: { kind: 'next', draft: true }, style: 'stroke-dasharray: 6 4' }];
+			return [
+				{
+					id: line.id,
+					source,
+					target,
+					data: { kind: 'next', draft: true },
+					style: 'stroke-dasharray: 6 4'
+				}
+			];
 		})
 	);
 
@@ -190,9 +235,13 @@
 	// dots never move, so they have no arrows.
 	const movable = $derived.by(() => {
 		if (!reorder || !selectedStateId) return undefined;
-		const node = laidOut.find((each) => each.type !== 'terminal' && each.data.stateId === selectedStateId);
+		const node = laidOut.find(
+			(each) => each.type !== 'terminal' && each.data.stateId === selectedStateId
+		);
 		const row = stateRows(laidOut).find((each) => each.stateId === selectedStateId);
-		return node && row ? { nodeId: node.id, stateId: row.stateId, label: stateLabel(row) } : undefined;
+		return node && row
+			? { nodeId: node.id, stateId: row.stateId, label: stateLabel(row) }
+			: undefined;
 	});
 
 	// The canvas's own helpers, which turn a point on the screen into a place on the canvas when a shape is dropped.
@@ -205,7 +254,8 @@
 	 * of a kind that has one. Every other node keeps the data it had.
 	 */
 	function withOutlineColour(node: ProcessNode): ProcessNode['data'] {
-		const outlineColour = node.type === 'step' ? stepOutlineColours[node.data.stateType] : undefined;
+		const outlineColour =
+			node.type === 'step' ? stepOutlineColours[node.data.stateType] : undefined;
 		return outlineColour ? { ...node.data, outlineColour } : node.data;
 	}
 
@@ -215,14 +265,24 @@
 	 */
 	function draftNode(draft: Draft): Node {
 		if (draft.kind === 'condition') {
-			return { id: draft.id, type: 'condition', position: draft.position, data: { ariaLabel: 'Draft decision, not yet joined', draft: true } };
+			return {
+				id: draft.id,
+				type: 'condition',
+				position: draft.position,
+				data: { ariaLabel: 'Draft decision, not yet joined', draft: true }
+			};
 		}
 		const label = draft.kind === 'start' ? 'Start' : 'End';
 		return {
 			id: draft.id,
 			type: 'terminal',
 			position: draft.position,
-			data: { label, appearance: draft.kind, ariaLabel: `Draft ${draft.kind}, not yet joined`, draft: true }
+			data: {
+				label,
+				appearance: draft.kind,
+				ariaLabel: `Draft ${draft.kind}, not yet joined`,
+				draft: true
+			}
 		};
 	}
 
@@ -232,7 +292,8 @@
 	 */
 	function endpointOf(nodeId: string | null | undefined): Endpoint | undefined {
 		if (nodeId === startNodeId) return { kind: 'start' };
-		if (drafts.drafts.some((draft) => draft.id === nodeId)) return { kind: 'draft', id: nodeId as string };
+		if (drafts.drafts.some((draft) => draft.id === nodeId))
+			return { kind: 'draft', id: nodeId as string };
 
 		const code = shown.nodes.find((node) => node.id === nodeId)?.data.stateId;
 		return code ? { kind: 'state', code } : undefined;
@@ -280,8 +341,16 @@
 	 * Works out what a press of the Delete key removes and hands it to the page. Svelte Flow's own removal is
 	 * always declined, because the page changes the process and the graph is then built again from it.
 	 */
-	async function handleBeforeDelete({ nodes: deletedNodes, edges: deletedEdges }: { nodes: Node[]; edges: Edge[] }) {
-		const draftIds = deletedNodes.filter((node) => drafts.drafts.some((draft) => draft.id === node.id)).map((node) => node.id);
+	async function handleBeforeDelete({
+		nodes: deletedNodes,
+		edges: deletedEdges
+	}: {
+		nodes: Node[];
+		edges: Edge[];
+	}) {
+		const draftIds = deletedNodes
+			.filter((node) => drafts.drafts.some((draft) => draft.id === node.id))
+			.map((node) => node.id);
 		const draftLineIds = deletedEdges.filter((edge) => edge.data?.draft).map((edge) => edge.id);
 
 		const stateCodes = [
@@ -299,7 +368,8 @@
 			const path = edge.data?.path as (string | number)[] | undefined;
 			const source = endpointOf(edge.source);
 			const target = endpointOf(edge.target);
-			if (edge.data?.draft || !path || source?.kind !== 'state' || target?.kind !== 'state') return [];
+			if (edge.data?.draft || !path || source?.kind !== 'state' || target?.kind !== 'state')
+				return [];
 			if (stateCodes.includes(source.code) || stateCodes.includes(target.code)) return [];
 			return [{ source: source.code, path, target: target.code }];
 		});
@@ -324,13 +394,17 @@
 		{proOptions}
 		nodesDraggable
 		onnodedragstart={({ targetNode }) => {
-			const groupId = targetNode?.type === moduleBorderNodeType ? targetNode.data.groupId : undefined;
+			const groupId =
+				targetNode?.type === moduleBorderNodeType ? targetNode.data.groupId : undefined;
 			if (!targetNode || typeof groupId !== 'string') return;
 			moduleDrag = { groupId, start: targetNode.position, offset: { x: 0, y: 0 } };
 		}}
 		onnodedrag={({ targetNode }) => {
 			if (!moduleDrag || targetNode?.type !== moduleBorderNodeType) return;
-			moduleDrag.offset = { x: targetNode.position.x - moduleDrag.start.x, y: targetNode.position.y - moduleDrag.start.y };
+			moduleDrag.offset = {
+				x: targetNode.position.x - moduleDrag.start.x,
+				y: targetNode.position.y - moduleDrag.start.y
+			};
 		}}
 		onnodedragstop={({ nodes: dragged }) => {
 			// A module dragged by its move symbol keeps every shape where it was let go. The border itself has no place of its

@@ -29,7 +29,12 @@
 	function layoutHalf(start: number, [first, second]: [FixShape, FixShape]) {
 		const lineStart = start + widths[first.shape] + gap;
 		const secondStart = lineStart + lineLength + gap;
-		return { first: start, lineStart, second: secondStart, end: secondStart + widths[second.shape] };
+		return {
+			first: start,
+			lineStart,
+			second: secondStart,
+			end: secondStart + widths[second.shape]
+		};
 	}
 
 	const before = $derived(layoutHalf(0, picture.before));
@@ -51,25 +56,72 @@
 <!-- One shape, drawn from its left edge and centred on the middle line. -->
 {#snippet drawShape(shape: FixShape, left: number, colour: string)}
 	{#if shape.shape === 'step'}
-		<rect x={left + 0.75} y={middle - 7} width={widths.step - 1.5} height="14" {...paint(shape, colour)} />
+		<rect
+			x={left + 0.75}
+			y={middle - 7}
+			width={widths.step - 1.5}
+			height="14"
+			{...paint(shape, colour)}
+		/>
 	{:else if shape.shape === 'decision'}
 		{@const centre = left + widths.decision / 2}
-		<polygon points="{centre},{middle - 7.5} {centre + 7.5},{middle} {centre},{middle + 7.5} {centre - 7.5},{middle}" {...paint(shape, colour)} />
+		<polygon
+			points="{centre},{middle - 7.5} {centre + 7.5},{middle} {centre},{middle + 7.5} {centre -
+				7.5},{middle}"
+			{...paint(shape, colour)}
+		/>
 	{:else}
 		<circle cx={left + widths.dot / 2} cy={middle} r="6.25" {...paint(shape, colour)} />
 	{/if}
 {/snippet}
 
-<svg class="how-to-fix-picture" width={after.end} {height} viewBox="0 0 {after.end} {height}" role="img" aria-label={picture.description}>
+<svg
+	class="how-to-fix-picture"
+	width={after.end}
+	{height}
+	viewBox="0 0 {after.end} {height}"
+	role="img"
+	aria-label={picture.description}
+>
 	{@render drawShape(picture.before[0], before.first, red)}
-	<line x1={before.lineStart} y1={middle} x2={before.lineStart + lineLength} y2={middle} stroke={red} stroke-width="2" stroke-dasharray="4 2" />
+	<line
+		x1={before.lineStart}
+		y1={middle}
+		x2={before.lineStart + lineLength}
+		y2={middle}
+		stroke={red}
+		stroke-width="2"
+		stroke-dasharray="4 2"
+	/>
 	{@render drawShape(picture.before[1], before.second, red)}
 
-	<line x1={arrowStart} y1={middle} x2={arrowStart + arrowLength} y2={middle} stroke="#505a5f" stroke-width="1.5" />
-	<polyline points="{arrowStart + arrowLength - 4},{middle - 4} {arrowStart + arrowLength},{middle} {arrowStart + arrowLength - 4},{middle + 4}" fill="none" stroke="#505a5f" stroke-width="1.5" />
+	<line
+		x1={arrowStart}
+		y1={middle}
+		x2={arrowStart + arrowLength}
+		y2={middle}
+		stroke="#505a5f"
+		stroke-width="1.5"
+	/>
+	<polyline
+		points="{arrowStart + arrowLength - 4},{middle - 4} {arrowStart +
+			arrowLength},{middle} {arrowStart + arrowLength - 4},{middle + 4}"
+		fill="none"
+		stroke="#505a5f"
+		stroke-width="1.5"
+	/>
 
 	{@render drawShape(picture.after[0], after.first, green)}
-	<line x1={after.lineStart} y1={middle} x2={after.lineStart + lineLength} y2={middle} stroke={green} stroke-width="2" stroke-linecap="round" stroke-dasharray="0 4" />
+	<line
+		x1={after.lineStart}
+		y1={middle}
+		x2={after.lineStart + lineLength}
+		y2={middle}
+		stroke={green}
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-dasharray="0 4"
+	/>
 	{@render drawShape(picture.after[1], after.second, green)}
 </svg>
 

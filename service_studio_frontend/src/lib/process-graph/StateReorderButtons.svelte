@@ -18,14 +18,32 @@
 	graph. Arrow buttons are used rather than drag handles so moving works the same way with a mouse and a keyboard.
 	An arrow that cannot be used is greyed out. The arrow shapes are the Carbon arrow up and arrow down icons. -->
 <div class={['state-reorder', `state-reorder--${layout}`]} role="group" aria-label="Move {label}">
-	<button type="button" class="state-reorder__button" disabled={!canMoveUp} aria-label="Move {label} up" onclick={onMoveUp}>
+	<button
+		type="button"
+		class="state-reorder__button"
+		disabled={!canMoveUp}
+		aria-label="Move {label} up"
+		onclick={onMoveUp}
+	>
 		<svg class="state-reorder__icon" viewBox="0 0 32 32" aria-hidden="true">
-			<polygon points="16 4 6 14 7.41 15.41 15 7.83 15 28 17 28 17 7.83 24.59 15.41 26 14 16 4" fill="currentColor" />
+			<polygon
+				points="16 4 6 14 7.41 15.41 15 7.83 15 28 17 28 17 7.83 24.59 15.41 26 14 16 4"
+				fill="currentColor"
+			/>
 		</svg>
 	</button>
-	<button type="button" class="state-reorder__button" disabled={!canMoveDown} aria-label="Move {label} down" onclick={onMoveDown}>
+	<button
+		type="button"
+		class="state-reorder__button"
+		disabled={!canMoveDown}
+		aria-label="Move {label} down"
+		onclick={onMoveDown}
+	>
 		<svg class="state-reorder__icon" viewBox="0 0 32 32" aria-hidden="true">
-			<polygon points="24.59 16.59 17 24.17 17 4 15 4 15 24.17 7.41 16.59 6 18 16 28 26 18 24.59 16.59" fill="currentColor" />
+			<polygon
+				points="24.59 16.59 17 24.17 17 4 15 4 15 24.17 7.41 16.59 6 18 16 28 26 18 24.59 16.59"
+				fill="currentColor"
+			/>
 		</svg>
 	</button>
 </div>

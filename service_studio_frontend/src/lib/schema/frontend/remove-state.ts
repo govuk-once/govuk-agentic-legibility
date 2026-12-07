@@ -1,7 +1,11 @@
 import { routesInto } from '$lib/schema/frontend/edit-process';
 import type { EditResult } from '$lib/schema/frontend/edit-journey';
 import { hasNext, replaceState, withoutNext } from '$lib/schema/frontend/edit-state';
-import type { WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+import type {
+	WorkingChoice,
+	WorkingProcess,
+	WorkingState
+} from '$lib/schema/frontend/working-process';
 
 /*
 	Taking steps and lines out of the journey. Only what the person chose is taken out. Nothing is joined up or
@@ -34,7 +38,10 @@ function isOptionalRoute(state: WorkingState, path: (string | number)[]): boolea
 		case 'timeout':
 			return state.state_type === 'input' && state.timeout !== undefined;
 		case 'catch':
-			return (state.state_type === 'api_call' || state.state_type === 'invoke') && state.catch?.[Number(path[1])] !== undefined;
+			return (
+				(state.state_type === 'api_call' || state.state_type === 'invoke') &&
+				state.catch?.[Number(path[1])] !== undefined
+			);
 		default:
 			return false;
 	}
@@ -84,7 +91,10 @@ function withoutWayOut(choice: WorkingChoice, path: (string | number)[]): Workin
  * Takes lines and states out of the process, and says why when nothing could
  * be taken out. The process that is given in is never changed.
  */
-export function deleteFromJourney(process: WorkingProcess, deleted: DeletedFromJourney): EditResult {
+export function deleteFromJourney(
+	process: WorkingProcess,
+	deleted: DeletedFromJourney
+): EditResult {
 	let current = process;
 	let changed = false;
 

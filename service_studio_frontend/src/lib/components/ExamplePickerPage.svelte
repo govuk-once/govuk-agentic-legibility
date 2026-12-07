@@ -22,12 +22,17 @@
 	// The slug of the example the person has chosen. Until they choose, the first example is the one shown, so the
 	// page never opens with nothing chosen.
 	let chosenSlug = $state<string>();
-	const selectedExample = $derived(examples.find((example) => example.slug === chosenSlug) ?? examples[0] ?? null);
+	const selectedExample = $derived(
+		examples.find((example) => example.slug === chosenSlug) ?? examples[0] ?? null
+	);
 
 	// The number of states in every process of the chosen workflow, shown so the size of an example is clear
 	// before it is opened.
 	const stateCount = $derived(
-		Object.values(selectedExample?.workflow?.processes ?? {}).reduce((total, process) => total + Object.keys(process.states).length, 0)
+		Object.values(selectedExample?.workflow?.processes ?? {}).reduce(
+			(total, process) => total + Object.keys(process.states).length,
+			0
+		)
 	);
 	const processCount = $derived(Object.keys(selectedExample?.workflow?.processes ?? {}).length);
 </script>
@@ -43,7 +48,11 @@
 
 		<div class="govuk-form-group picker-page__select">
 			<label class="govuk-label govuk-label--s" for="example-workflow">Choose a {subject}</label>
-			<select class="govuk-select" id="example-workflow" bind:value={() => selectedExample?.slug ?? '', (slug) => (chosenSlug = slug)}>
+			<select
+				class="govuk-select"
+				id="example-workflow"
+				bind:value={() => selectedExample?.slug ?? '', (slug) => (chosenSlug = slug)}
+			>
 				{#each examples as example (example.slug)}
 					<option value={example.slug}>{tidyCode(example.slug)}</option>
 				{/each}
@@ -65,11 +74,15 @@
 			<dl class="picker-page__stats">
 				<div class="picker-page__stat">
 					<dt class="govuk-heading-l govuk-!-margin-bottom-0">{processCount}</dt>
-					<dd class="govuk-body govuk-!-margin-bottom-0 secondary-text">{processCount === 1 ? 'process' : 'processes'}</dd>
+					<dd class="govuk-body govuk-!-margin-bottom-0 secondary-text">
+						{processCount === 1 ? 'process' : 'processes'}
+					</dd>
 				</div>
 				<div class="picker-page__stat">
 					<dt class="govuk-heading-l govuk-!-margin-bottom-0">{stateCount}</dt>
-					<dd class="govuk-body govuk-!-margin-bottom-0 secondary-text">{stateCount === 1 ? 'state' : 'states'}</dd>
+					<dd class="govuk-body govuk-!-margin-bottom-0 secondary-text">
+						{stateCount === 1 ? 'state' : 'states'}
+					</dd>
 				</div>
 			</dl>
 
@@ -92,10 +105,27 @@
 				<p class="govuk-body">This {subject} matches the schema with no warnings.</p>
 			{/if}
 
-			<a class="govuk-button govuk-button--blue picker-page__open" href={openHref(selectedExample.slug)}>
+			<a
+				class="govuk-button govuk-button--blue picker-page__open"
+				href={openHref(selectedExample.slug)}
+			>
 				Open the graph
-				<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-					<rect x="1" y="1" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" />
+				<svg
+					width="18"
+					height="18"
+					viewBox="0 0 18 18"
+					xmlns="http://www.w3.org/2000/svg"
+					aria-hidden="true"
+				>
+					<rect
+						x="1"
+						y="1"
+						width="16"
+						height="16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+					/>
 					<path d="M5 5 H13 V13" fill="none" stroke="currentColor" stroke-width="1.6" />
 				</svg>
 			</a>

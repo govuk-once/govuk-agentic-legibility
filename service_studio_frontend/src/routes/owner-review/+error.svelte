@@ -8,11 +8,16 @@
 	const issues = $derived(page.error?.issues);
 </script>
 
-<DraftProblemPage problem={issues ? { ok: false, reason: 'invalid', issues } : { ok: false, reason: 'missing' }} startHref={resolve('/edit-form')} title="Owner review">
+<DraftProblemPage
+	problem={issues ? { ok: false, reason: 'invalid', issues } : { ok: false, reason: 'missing' }}
+	startHref={resolve('/edit-form')}
+	title="Owner review"
+>
 	{#snippet missing()}
 		<h1 class="govuk-heading-xl">Nothing to review yet</h1>
 		<p class="govuk-body">
-			{page.error?.message}. <a class="govuk-link" href={resolve('/onboard')}>Go to the start page</a> to open one of your drafts,
+			{page.error?.message}.
+			<a class="govuk-link" href={resolve('/onboard')}>Go to the start page</a> to open one of your drafts,
 			then send it to review.
 		</p>
 	{/snippet}

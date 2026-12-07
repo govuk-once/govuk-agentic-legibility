@@ -31,7 +31,11 @@ const formStateAccess: Record<State['state_type'], FormStateAccess> = {
 
 // The kinds of state that are developer steps in a form, which are set up at the technical review. An assign saves a
 // repeated answer, an API call sends the form or checks on it, and a wait pauses before checking again.
-export const formDeveloperStateTypes: readonly State['state_type'][] = ['assign', 'api_call', 'wait'];
+export const formDeveloperStateTypes: readonly State['state_type'][] = [
+	'assign',
+	'api_call',
+	'wait'
+];
 
 /**
  * Tells whether a person can change a state in the form editor. A read only state is shown with its values as text.

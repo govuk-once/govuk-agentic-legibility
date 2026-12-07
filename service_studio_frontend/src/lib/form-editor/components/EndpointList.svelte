@@ -19,9 +19,13 @@
 	{#each placeholderEndpoints as endpoint (`${endpoint.method} ${endpoint.url}`)}
 		{@const isSelected = selected === endpoint}
 		<li class="endpoint-list__row" class:endpoint-list__row--selected={isSelected}>
-			<span class="schema-value govuk-!-font-weight-bold endpoint-list__method">{endpoint.method}</span>
+			<span class="schema-value govuk-!-font-weight-bold endpoint-list__method">
+				{endpoint.method}
+			</span>
 			<div class="endpoint-list__details">
-				<span class="schema-value govuk-!-font-weight-bold govuk-!-display-block">{endpoint.url}</span>
+				<span class="schema-value govuk-!-font-weight-bold govuk-!-display-block">
+					{endpoint.url}
+				</span>
 				<span class="govuk-body govuk-!-display-block govuk-!-margin-bottom-0 secondary-text">
 					{endpoint.description} · {endpoint.service}{endpoint.deprecated ? ' · deprecated' : ''}
 				</span>
@@ -29,7 +33,11 @@
 			{#if isSelected}
 				<span class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Selected</span>
 			{:else}
-				<button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" onclick={() => onSelect(endpoint)}>
+				<button
+					class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+					type="button"
+					onclick={() => onSelect(endpoint)}
+				>
 					Select<span class="govuk-visually-hidden"> {endpoint.method} {endpoint.url}</span>
 				</button>
 			{/if}

@@ -10,18 +10,32 @@
 	import StateCard from '$lib/process-graph/StateCard.svelte';
 	import StepRail from '$lib/process-graph/StepRail.svelte';
 	import type { DraftSet } from '$lib/process-graph/drafts';
-	import type { DeletedElements, NodePositions, StateReorder } from '$lib/process-graph/process-graph-types';
+	import type {
+		DeletedElements,
+		NodePositions,
+		StateReorder
+	} from '$lib/process-graph/process-graph-types';
 	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit } from '$lib/schema/frontend/edit-journey';
 	import { assignBefore } from '$lib/schema/frontend/edit-process';
 	import { hasNext, replaceState } from '$lib/schema/frontend/edit-state';
-	import { canMoveEarlier, canMoveLater, moveEarlier, moveLater } from '$lib/schema/frontend/move-state';
+	import {
+		canMoveEarlier,
+		canMoveLater,
+		moveEarlier,
+		moveLater
+	} from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
-	import type { WorkingApiCall, WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+	import type {
+		WorkingApiCall,
+		WorkingChoice,
+		WorkingProcess,
+		WorkingState
+	} from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
@@ -32,10 +46,17 @@
 	import { formStepBlock } from '$lib/form-editor/step-blocks';
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
-	import { answerKindLabels, stateHeading, stateLabels, stateOutlineColours, stateTagColours } from '$lib/form-editor/state-labels';
+	import {
+		answerKindLabels,
+		stateHeading,
+		stateLabels,
+		stateOutlineColours,
+		stateTagColours
+	} from '$lib/form-editor/state-labels';
 	import { stepValuesSummary } from '$lib/form-editor/step-values/step-values';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
-	import { callWithEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';	import { describeDuration } from '$lib/process-graph/describe-value';
+	import { callWithEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';
+	import { describeDuration } from '$lib/process-graph/describe-value';
 	import { durationFrom } from '$lib/schema/workflow/durations';
 	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
@@ -139,7 +160,9 @@
 	function placeOf(code: string): { label: string; linkText: string } {
 		const number = rows.find((row) => row.stateId === code)?.number;
 		const title = stateTitle(process.states[code], code);
-		return number === undefined ? { label: title, linkText: `Go to ${title}` } : { label: `Step ${number}`, linkText: `Go to step ${number}` };
+		return number === undefined
+			? { label: title, linkText: `Go to ${title}` }
+			: { label: `Step ${number}`, linkText: `Go to step ${number}` };
 	}
 
 	// Every problem with how serious it is, errors first, for the problems bar and the strip on the canvas.
@@ -149,19 +172,31 @@
 	]);
 
 	// The states with at least one error or warning, so the developer view can tint the steps that still need an edit.
-	const statesWithProblems = $derived(new Set(problems.flatMap(({ problem }) => (problem.state ? [problem.state] : []))));
+	const statesWithProblems = $derived(
+		new Set(problems.flatMap(({ problem }) => (problem.state ? [problem.state] : [])))
+	);
 
 	// The API Call steps in journey order, and those not connected to Flex yet, for the Flex banner in the developer
 	// view. Not connected is the same warning the problems bar shows, so the banner and the bar always agree.
 	const apiCallRows = $derived(rows.filter((row) => row.stateType === 'api_call'));
 	const unconnectedRows = $derived(
-		apiCallRows.filter((row) => warnings.some((problem) => problem.kind === 'not_connected' && problem.state === row.stateId))
+		apiCallRows.filter((row) =>
+			warnings.some((problem) => problem.kind === 'not_connected' && problem.state === row.stateId)
+		)
 	);
 
 	// A mark on the strip down the edge of the canvas for each problem that is about a state.
 	const problemMarks = $derived(
 		problems.flatMap(({ problem, severity }) =>
-			problem.state ? [{ stateId: problem.state, severity, label: `${severity === 'error' ? 'Error' : 'Warning'} at ${placeOf(problem.state).label}: ${problem.title}` }] : []
+			problem.state
+				? [
+						{
+							stateId: problem.state,
+							severity,
+							label: `${severity === 'error' ? 'Error' : 'Warning'} at ${placeOf(problem.state).label}: ${problem.title}`
+						}
+					]
+				: []
 		)
 	);
 
@@ -205,7 +240,8 @@
 	 */
 	function decisionLabels(code: string, state: WorkingChoice): string[] {
 		const found = stateBefore(process, code);
-		const afterDeveloperStep = found !== undefined && formDeveloperStateTypes.includes(found.state.state_type);
+		const afterDeveloperStep =
+			found !== undefined && formDeveloperStateTypes.includes(found.state.state_type);
 		return wayOutLabels(state, inputBefore(process, code)?.input, afterDeveloperStep);
 	}
 
@@ -213,7 +249,9 @@
 	 * Names the state a way out leads to, the same as the lists of choices name it.
 	 */
 	function nameOf(target: string | undefined): string {
-		return target === undefined ? 'Nothing yet' : (targets.find((option) => option.stateId === target)?.label ?? target);
+		return target === undefined
+			? 'Nothing yet'
+			: (targets.find((option) => option.stateId === target)?.label ?? target);
 	}
 
 	/**
@@ -259,7 +297,9 @@
 	}
 
 	// The state whose card is open.
-	const openState = $derived(selection.open && selection.code ? process.states[selection.code] : undefined);
+	const openState = $derived(
+		selection.open && selection.code ? process.states[selection.code] : undefined
+	);
 	// The row of the highlighted state, whether or not its card is open, for the step's edit card. An end has no row,
 	// and a decision has a row with no number.
 	const selectedRow = $derived(rows.find((row) => row.stateId === selection.code));
@@ -284,7 +324,8 @@
 	 */
 	function withAttachedAssign(code: string): string[] {
 		const state = process.states[code];
-		const attached = state && isEditableInForm(state) && hasNext(state) ? assignBefore(process, code) : undefined;
+		const attached =
+			state && isEditableInForm(state) && hasNext(state) ? assignBefore(process, code) : undefined;
 		return attached ? [attached, code] : [code];
 	}
 
@@ -330,7 +371,9 @@
 	// same change when the person chose that a step ends the journey. An option added to the input of a module such
 	// as the Choice decision also adds a way out to that module's decision.
 	function applyEdit(code: string, updated: WorkingState, endsJourney = false) {
-		applyChange(applyStateEdit(withRoutesForNewOptions(process, code, updated), code, updated, endsJourney));
+		applyChange(
+			applyStateEdit(withRoutesForNewOptions(process, code, updated), code, updated, endsJourney)
+		);
 		selection = { code, open: false };
 	}
 
@@ -346,8 +389,20 @@
 
 {#snippet viewToggle()}
 	<div class="view-toggle" role="group" aria-label="View">
-		<button class="view-toggle__button" type="button" aria-pressed={view === 'graph'} onclick={() => (view = 'graph')}>Graph</button>
-		<button class="view-toggle__button" type="button" aria-pressed={view === 'developer'} onclick={() => (view = 'developer')}>
+		<button
+			class="view-toggle__button"
+			type="button"
+			aria-pressed={view === 'graph'}
+			onclick={() => (view = 'graph')}
+		>
+			Graph
+		</button>
+		<button
+			class="view-toggle__button"
+			type="button"
+			aria-pressed={view === 'developer'}
+			onclick={() => (view = 'developer')}
+		>
 			Developer
 		</button>
 	</div>
@@ -399,11 +454,20 @@
 						rows, and a form with no API Calls has no banner. -->
 					{#if apiCallRows.length > 0}
 						{@const firstUnconnected = unconnectedRows[0]}
-						<div class={['form-workspace__flex-banner', firstUnconnected ? 'form-workspace__flex-banner--needs-fix' : 'form-workspace__flex-banner--ready']}>
+						<div
+							class={[
+								'form-workspace__flex-banner',
+								firstUnconnected
+									? 'form-workspace__flex-banner--needs-fix'
+									: 'form-workspace__flex-banner--ready'
+							]}
+						>
 							<span class="flex-connection-panel__mark" aria-hidden="true"></span>
 							<p class="govuk-body-s govuk-!-margin-bottom-0">
 								{#if firstUnconnected}
-									{unconnectedRows.length} unconnected Flex {unconnectedRows.length === 1 ? 'endpoint' : 'endpoints'}
+									{unconnectedRows.length} unconnected Flex {unconnectedRows.length === 1
+										? 'endpoint'
+										: 'endpoints'}
 								{:else}
 									All endpoints connected to Flex
 								{/if}
@@ -421,13 +485,24 @@
 					{/if}
 				</div>
 
-				<div class={['form-workspace__settings-row', settingsOpen && 'form-workspace__settings-row--open']}>
+				<div
+					class={[
+						'form-workspace__settings-row',
+						settingsOpen && 'form-workspace__settings-row--open'
+					]}
+				>
 					<span class="icon-tile"><ModuleIcon name="workflow_settings" /></span>
 					<div class="form-workspace__settings-text">
-						<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Workflow settings</p>
+						<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
+							Workflow settings
+						</p>
 						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{settingsSummary}</p>
 					</div>
-					<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0 form-workspace__settings-edit" onclick={openSettings}>
+					<button
+						type="button"
+						class="govuk-link govuk-body-s govuk-!-margin-bottom-0 form-workspace__settings-edit"
+						onclick={openSettings}
+					>
 						Edit<span class="govuk-visually-hidden"> workflow settings</span>
 					</button>
 				</div>
@@ -453,12 +528,21 @@
 						tagLabel={stateLabels[row.stateType]}
 						tagColour={stateTagColours[row.stateType]}
 						selected={row.stateId === selectedStateId}
-						tint={isDeveloperStep ? (statesWithProblems.has(row.stateId) ? 'needs-fix' : 'ready') : undefined}
+						tint={isDeveloperStep
+							? statesWithProblems.has(row.stateId)
+								? 'needs-fix'
+								: 'ready'
+							: undefined}
 						reorder={reorderFor(row.stateId)}
 						onSelect={highlight}
 						onEdit={openCard}
 					>
-						<p class={['govuk-body govuk-!-margin-bottom-0 form-workspace__cell', isDeveloperStep ? 'schema-value' : 'secondary-text']}>
+						<p
+							class={[
+								'govuk-body govuk-!-margin-bottom-0 form-workspace__cell',
+								isDeveloperStep ? 'schema-value' : 'secondary-text'
+							]}
+						>
 							{technicalDetail(state)}
 						</p>
 					</StateCard>
@@ -469,7 +553,10 @@
 		<!-- The card of the chosen state opens on the right, beside the graph or the developer view. The workflow settings open
 			there too, only from the developer view. -->
 		{#if settingsOpen && view === 'developer'}
-			<aside class="form-workspace__panel form-workspace__panel--wide" aria-label="Workflow settings">
+			<aside
+				class="form-workspace__panel form-workspace__panel--wide"
+				aria-label="Workflow settings"
+			>
 				<WorkflowSettingsPanel
 					{manifest}
 					{process}
@@ -485,13 +572,23 @@
 			<!-- In the developer view a step a developer sets up opens a wide panel where its values are changed, and an
 				input, a message or a decision opens a read only card of its schema values, because those are edited in the
 				graph. On the graph a developer step opens a card that only names it. -->
-			{@const developerPanel = view === 'developer' && formDeveloperStateTypes.includes(openState.state_type)}
-			<aside class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']} aria-label="Edit card">
+			{@const developerPanel =
+				view === 'developer' && formDeveloperStateTypes.includes(openState.state_type)}
+			<aside
+				class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']}
+				aria-label="Edit card"
+			>
 				{#if view === 'developer' && (openState.state_type === 'input' || openState.state_type === 'output' || openState.state_type === 'choice')}
-					<ReadOnlyStateCard currentState={openState} title={stateTitle(openState, code)} onClose={() => (selection = { code, open: false })}>
+					<ReadOnlyStateCard
+						currentState={openState}
+						title={stateTitle(openState, code)}
+						onClose={() => (selection = { code, open: false })}
+					>
 						<StepSchemaDetails
 							state={openState}
-							rowLabels={openState.state_type === 'choice' ? decisionLabels(code, openState) : undefined}
+							rowLabels={openState.state_type === 'choice'
+								? decisionLabels(code, openState)
+								: undefined}
 							{nameOf}
 						/>
 					</ReadOnlyStateCard>
@@ -557,8 +654,14 @@
 						</DeveloperPanel>
 					{/key}
 				{:else if !isEditableInForm(openState)}
-					<ReadOnlyStateCard currentState={openState} title={stateTitle(openState, code)} onClose={() => (selection = { code, open: false })}>
-						<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">This step is configured in developer view.</div>
+					<ReadOnlyStateCard
+						currentState={openState}
+						title={stateTitle(openState, code)}
+						onClose={() => (selection = { code, open: false })}
+					>
+						<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">
+							This step is configured in developer view.
+						</div>
 					</ReadOnlyStateCard>
 				{/if}
 			</aside>
@@ -584,15 +687,25 @@
 	<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
 		{#snippet actions()}
 			{#if sendRefused && problems.length > 0}
-				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">Fix the errors and warnings in problems before sending</p>
+				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">
+					Fix the errors and warnings in problems before sending
+				</p>
 			{/if}
 			{#if sendFailed}
-				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">The draft could not be saved in this browser, so it was not sent</p>
+				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">
+					The draft could not be saved in this browser, so it was not sent
+				</p>
 			{/if}
 			<!-- A draft can be saved with errors and warnings, because it is a way to stop part way through or to ask for
 				help before the form is finished. -->
 			<SaveDraftButton onSave={onSaveDraft} />
-			<button class="govuk-button govuk-!-margin-bottom-0" type="button" onclick={sendToOwnerReview}>Send to review</button>
+			<button
+				class="govuk-button govuk-!-margin-bottom-0"
+				type="button"
+				onclick={sendToOwnerReview}
+			>
+				Send to review
+			</button>
 		{/snippet}
 	</ProblemsDrawer>
 </div>

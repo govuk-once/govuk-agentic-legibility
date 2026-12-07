@@ -4,8 +4,7 @@ import dagre from '@dagrejs/dagre';
 // editor whose boxes, diamonds and dots have these fields can use it, so it does not depend on any one
 // editor's own node types.
 export type LayoutNode = { id: string; position: { x: number; y: number } } & (
-	| { type?: 'step'; data: { width: number; height: number } }
-	| { type?: 'condition' | 'terminal' }
+	{ type?: 'step'; data: { width: number; height: number } } | { type?: 'condition' | 'terminal' }
 );
 export type LayoutEdge = { source: string; target: string };
 
@@ -63,7 +62,14 @@ export function layoutJourneyGraph<Node extends LayoutNode>(
 	const graph = new dagre.graphlib.Graph();
 	// Dagre requires an edge label factory even though the graph does not attach layout metadata to connections.
 	graph.setDefaultEdgeLabel(() => ({}));
-	graph.setGraph({ rankdir: 'TB', nodesep: NODE_GAP, ranksep: RANK_GAP, marginx: MARGIN, marginy: MARGIN, ...options });
+	graph.setGraph({
+		rankdir: 'TB',
+		nodesep: NODE_GAP,
+		ranksep: RANK_GAP,
+		marginx: MARGIN,
+		marginy: MARGIN,
+		...options
+	});
 
 	for (const node of nodes) {
 		// Spread into a fresh object for every node, including nodes of the same type that would otherwise

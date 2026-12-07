@@ -42,24 +42,31 @@
 			A plain full page POST needs no client side script. -->
 		<form method="POST" action={actionHref}>
 			<div class="govuk-form-group">
-				<label class="govuk-label govuk-label--s" for="onboard-name">What is the {subject} called?</label>
+				<label class="govuk-label govuk-label--s" for="onboard-name">
+					What is the {subject} called?
+				</label>
 				<input class="govuk-input" id="onboard-name" name="name" type="text" value={initial.name} />
 			</div>
 
 			<div class="govuk-form-group">
-				<label class="govuk-label govuk-label--s" for="onboard-description">What does the {subject} do?</label>
+				<label class="govuk-label govuk-label--s" for="onboard-description">
+					What does the {subject} do?
+				</label>
 				<textarea
 					class="govuk-textarea govuk-!-margin-bottom-0"
 					id="onboard-description"
 					name="description"
 					rows="4"
-					value={initial.description}
-				></textarea>
+					value={initial.description}></textarea>
 			</div>
 
 			<fieldset class="govuk-fieldset govuk-form-group">
-				<legend class="govuk-fieldset__legend govuk-!-font-weight-bold">Links to the {subject}</legend>
-				<label class="govuk-visually-hidden" for="onboard-link-1">First link to the {subject}</label>
+				<legend class="govuk-fieldset__legend govuk-!-font-weight-bold">
+					Links to the {subject}
+				</legend>
+				<label class="govuk-visually-hidden" for="onboard-link-1">
+					First link to the {subject}
+				</label>
 				<input
 					class="govuk-input govuk-!-margin-bottom-2"
 					id="onboard-link-1"
@@ -67,7 +74,9 @@
 					type="url"
 					value={initial.link}
 				/>
-				<label class="govuk-visually-hidden" for="onboard-link-2">Second link to the {subject}</label>
+				<label class="govuk-visually-hidden" for="onboard-link-2">
+					Second link to the {subject}
+				</label>
 				<input
 					class="govuk-input govuk-!-margin-bottom-2"
 					id="onboard-link-2"
@@ -79,7 +88,9 @@
 			</fieldset>
 
 			<div class="govuk-form-group">
-				<label class="govuk-label govuk-label--s" for="onboard-document">Add a document (optional)</label>
+				<label class="govuk-label govuk-label--s" for="onboard-document">
+					Add a document (optional)
+				</label>
 				<!-- Not wired into generation yet, disabled so it does not suggest it does something it does not. -->
 				<div class="document-upload document-upload--disabled">
 					<input
@@ -91,12 +102,28 @@
 						aria-describedby="onboard-document-hint"
 						disabled
 					/>
-					<span id="onboard-document-hint" class="document-upload__prompt govuk-body govuk-!-margin-bottom-0">
-						<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-							<path d="M12 16 V4 M7 9 L12 4 L17 9 M5 15 V20 H19 V15" fill="none" stroke="currentColor" stroke-width="2" />
+					<span
+						id="onboard-document-hint"
+						class="document-upload__prompt govuk-body govuk-!-margin-bottom-0"
+					>
+						<svg
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							xmlns="http://www.w3.org/2000/svg"
+							aria-hidden="true"
+						>
+							<path
+								d="M12 16 V4 M7 9 L12 4 L17 9 M5 15 V20 H19 V15"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+							/>
 						</svg>
 						<span class="document-upload__status">
-							<span>Not available yet. The draft is generated from the description and links above.</span>
+							<span>
+								Not available yet. The draft is generated from the description and links above.
+							</span>
 						</span>
 					</span>
 				</div>
@@ -104,12 +131,20 @@
 
 			<div class="govuk-button-group">
 				<button class="govuk-button" type="submit" disabled={!actionHref}>
-					<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 18 18"
+						xmlns="http://www.w3.org/2000/svg"
+						aria-hidden="true"
+					>
 						<path d="M9 0 L11 7 L18 9 L11 11 L9 18 L7 11 L0 9 L7 7 Z" fill="currentColor" />
 					</svg>
 					Generate the first draft
 				</button>
-				<span class="govuk-body">{actionHref ? 'Usually under a minute' : 'Not available yet'}</span>
+				<span class="govuk-body">
+					{actionHref ? 'Usually under a minute' : 'Not available yet'}
+				</span>
 			</div>
 		</form>
 	</div>

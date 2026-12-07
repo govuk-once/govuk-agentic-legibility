@@ -8,5 +8,7 @@ import type { WorkingProcess } from '$lib/schema/frontend/working-process';
  * Any other step moves with the assign that saves an answer before it, when there is one.
  */
 export function formStepBlock(process: WorkingProcess, code: string): string[] {
-	return isInModule(process.states[code]) ? statesOfSameModule(process, code) : stepWithItsAssign(process, code);
+	return isInModule(process.states[code])
+		? statesOfSameModule(process, code)
+		: stepWithItsAssign(process, code);
 }

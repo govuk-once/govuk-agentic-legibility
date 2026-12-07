@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { expressionSchema } from '$lib/schema/workflow/expression';
 import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
-import { durationSchema, dynamicRefSchema, stateRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
+import {
+	durationSchema,
+	dynamicRefSchema,
+	stateRefSchema,
+	variablePathSchema
+} from '$lib/schema/workflow/primitives';
 
 /*
 	The api_call state from section 1.9 of the unified class structure document, with the timeouts (1.4),
@@ -29,7 +34,10 @@ export const retryPolicySchema = z.strictObject({
 	initial_interval: durationSchema.optional(),
 	backoff_coefficient: z.number().positive().optional(),
 	max_interval: durationSchema.optional(),
-	retry_on: z.array(z.enum(['5xx', '429', 'timeout', 'connection'])).min(1).optional()
+	retry_on: z
+		.array(z.enum(['5xx', '429', 'timeout', 'connection']))
+		.min(1)
+		.optional()
 });
 
 // Sends the workflow to another state when the call or sub process reports a named error. The name

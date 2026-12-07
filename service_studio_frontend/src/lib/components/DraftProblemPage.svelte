@@ -36,7 +36,9 @@
 	{:else if problem.reason === 'missing'}
 		<h1 class="govuk-heading-xl">Nothing to edit yet</h1>
 		<p class="govuk-body">
-			There is no draft in this browser tab. <a class="govuk-link" href={startHref}>Generate a first draft</a>
+			There is no draft in this browser tab. <a class="govuk-link" href={startHref}>
+				Generate a first draft
+			</a>
 			and choose Edit to open it here.
 		</p>
 	{:else}

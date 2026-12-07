@@ -1,6 +1,14 @@
 <script lang="ts">
 	import type { WorkingApiCall, WorkingState } from '$lib/schema/frontend/working-process';
-	import { apiCallFields, apiCallMethods, apiCallValuesOf, apiCallWithValues, replyPathExample, savedAnswerExample, type ApiCallValues } from '$lib/form-editor/step-values/api-call-values';
+	import {
+		apiCallFields,
+		apiCallMethods,
+		apiCallValuesOf,
+		apiCallWithValues,
+		replyPathExample,
+		savedAnswerExample,
+		type ApiCallValues
+	} from '$lib/form-editor/step-values/api-call-values';
 	import FieldError from '$lib/form-editor/components/FieldError.svelte';
 	import StepValuesForm from '$lib/form-editor/components/StepValuesForm.svelte';
 	import OptionButtons from '$lib/form-editor/components/OptionButtons.svelte';
@@ -59,7 +67,9 @@
 			<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">Connected to Flex</p>
 			<!-- The link is pushed to the right of the banner, as in the design. -->
 			<p class="govuk-body govuk-!-margin-bottom-0 api-call-values__find-endpoint">
-				<button class="govuk-link" type="button" onclick={onChooseEndpoint}>Find a different endpoint</button>
+				<button class="govuk-link" type="button" onclick={onChooseEndpoint}>
+					Find a different endpoint
+				</button>
 			</p>
 		</div>
 
@@ -87,12 +97,19 @@
 					note="filled from Flex"
 					id={apiCallFields.method}
 					name="method"
-					options={apiCallMethods.map((method) => ({ value: method, label: method, disabled: method !== values.method }))}
+					options={apiCallMethods.map((method) => ({
+						value: method,
+						label: method,
+						disabled: method !== values.method
+					}))}
 					value={values.method}
 				/>
 			</div>
 
-			<div class="govuk-form-group" class:govuk-form-group--error={problemFor(apiCallFields.service)}>
+			<div
+				class="govuk-form-group"
+				class:govuk-form-group--error={problemFor(apiCallFields.service)}
+			>
 				<label class="govuk-label govuk-label--s" for={apiCallFields.service}>Service</label>
 				<FieldError field={apiCallFields.service} message={problemFor(apiCallFields.service)} />
 				<input
@@ -102,7 +119,9 @@
 					name="service"
 					type="text"
 					spellcheck="false"
-					aria-describedby={problemFor(apiCallFields.service) ? `${apiCallFields.service}-error` : undefined}
+					aria-describedby={problemFor(apiCallFields.service)
+						? `${apiCallFields.service}-error`
+						: undefined}
 					value={values.service}
 				/>
 			</div>
@@ -126,15 +145,21 @@
 				name="body"
 				rows="10"
 				spellcheck="false"
-				aria-describedby="api-call-body-hint{problemFor(apiCallFields.body) ? ` ${apiCallFields.body}-error` : ''}"
-				value={values.body}
-			></textarea>
+				aria-describedby="api-call-body-hint{problemFor(apiCallFields.body)
+					? ` ${apiCallFields.body}-error`
+					: ''}"
+				value={values.body}></textarea>
 		</div>
 
-		<div class="govuk-form-group govuk-!-margin-bottom-0" class:govuk-form-group--error={problemFor(apiCallFields.assign)}>
+		<div
+			class="govuk-form-group govuk-!-margin-bottom-0"
+			class:govuk-form-group--error={problemFor(apiCallFields.assign)}
+		>
 			<label class="govuk-label govuk-label--s" for={apiCallFields.assign}>
 				Save the whole reply as
-				<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">assign</span>
+				<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">
+					assign
+				</span>
 			</label>
 			<div class="govuk-hint" id="api-call-reply-hint">
 				Later steps read the reply through this name, for example {replyPathExample(state)}.
@@ -147,7 +172,9 @@
 				name="assign"
 				type="text"
 				spellcheck="false"
-				aria-describedby="api-call-reply-hint{problemFor(apiCallFields.assign) ? ` ${apiCallFields.assign}-error` : ''}"
+				aria-describedby="api-call-reply-hint{problemFor(apiCallFields.assign)
+					? ` ${apiCallFields.assign}-error`
+					: ''}"
 				value={values.assign}
 			/>
 		</div>

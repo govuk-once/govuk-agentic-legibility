@@ -19,16 +19,22 @@ export async function openDraftForReview(): Promise<{ draft: SavedDraft; workflo
 	const id = readOpenDraft();
 	const opened = id ? await openDraft(id) : undefined;
 	if (!opened?.ok) {
-		if (opened?.reason === 'unreadable') error(422, { message: 'The saved draft could not be read' });
+		if (opened?.reason === 'unreadable')
+			error(422, { message: 'The saved draft could not be read' });
 		error(404, { message: 'There is no form in this browser tab' });
 	}
 	// Only Send to review leaves a draft at the owner review stage, and Send refuses a form with any problem. A draft
 	// still being edited, reached by typing the address, is treated as nothing to review, so the owner review only
 	// ever sees a form that passed every check.
-	if (opened.draft.stage !== 'Owner review') error(404, { message: 'The form in this browser tab is still being edited' });
+	if (opened.draft.stage !== 'Owner review')
+		error(404, { message: 'The form in this browser tab is still being edited' });
 
 	const parsed = parseWorkflow(opened.draft.workflow);
-	const form = checkLoadedForm(parsed.ok ? { ok: true, workflow: parsed.workflow } : { ok: false, reason: 'invalid', issues: parsed.issues });
+	const form = checkLoadedForm(
+		parsed.ok
+			? { ok: true, workflow: parsed.workflow }
+			: { ok: false, reason: 'invalid', issues: parsed.issues }
+	);
 	if (!form.ok) {
 		const issues = form.reason === 'invalid' ? form.issues : [];
 		error(422, { message: 'The form did not match the required format', issues });

@@ -1,5 +1,9 @@
 <script lang="ts">
-	import type { WorkingChoice, WorkingInput, WorkingState } from '$lib/schema/frontend/working-process';
+	import type {
+		WorkingChoice,
+		WorkingInput,
+		WorkingState
+	} from '$lib/schema/frontend/working-process';
 
 	/*
 		The schema values of an input, a message or a decision, for the developer view. These steps are edited on the
@@ -43,7 +47,9 @@
 		{/if}
 		<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">Params</dt>
 		{#each Object.entries(state.params ?? {}) as [name, value] (name)}
-			<dd class="govuk-body schema-value govuk-!-margin-left-0 govuk-!-margin-bottom-1">{name}: {JSON.stringify(value)}</dd>
+			<dd class="govuk-body schema-value govuk-!-margin-left-0 govuk-!-margin-bottom-1">
+				{name}: {JSON.stringify(value)}
+			</dd>
 		{:else}
 			<dd class="govuk-body govuk-!-margin-left-0 govuk-!-margin-bottom-0">No params</dd>
 		{/each}
@@ -52,13 +58,22 @@
 		{#each state.rules as rule, index (index)}
 			<!-- The rule sits on its own with space above and below, so it is not read as part of the heading or the line
 				under it. -->
-			<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-2">{rowLabels[index]}</dt>
+			<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-2">
+				{rowLabels[index]}
+			</dt>
 			<dd class="govuk-body govuk-!-margin-left-0 govuk-!-margin-bottom-4">
-				<pre class="schema-value step-schema-details__rule govuk-!-margin-top-0 govuk-!-margin-bottom-2">{JSON.stringify(rule.when, null, 2)}</pre>
+				<pre
+					class="schema-value step-schema-details__rule govuk-!-margin-top-0 govuk-!-margin-bottom-2">{JSON.stringify(
+						rule.when,
+						null,
+						2
+					)}</pre>
 				Goes to {nameOf(rule.next)}
 			</dd>
 		{/each}
-		<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{rowLabels[state.rules.length]}</dt>
+		<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
+			{rowLabels[state.rules.length]}
+		</dt>
 		<dd class="govuk-body govuk-!-margin-left-0 govuk-!-margin-bottom-0">
 			When no rule matches, goes to {nameOf(state.default)}
 		</dd>

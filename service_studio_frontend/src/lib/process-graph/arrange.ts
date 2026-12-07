@@ -64,7 +64,9 @@ function centreBranchesUnderParents(positionedNodes: ProcessNode[], edges: Layou
 
 	for (const [sourceId, childIds] of childrenBySource) {
 		const source = nodeById.get(sourceId);
-		const children = [...childIds].map((id) => nodeById.get(id)).filter((node): node is ProcessNode => !!node);
+		const children = [...childIds]
+			.map((id) => nodeById.get(id))
+			.filter((node): node is ProcessNode => !!node);
 		if (!source || children.length < 2) continue;
 
 		// Only moves boxes dagre already placed on the same row: anything else sharing one source but landing
@@ -88,7 +90,8 @@ function centreBranchesUnderParents(positionedNodes: ProcessNode[], edges: Layou
 				other.position.x + nodeSize(other).width > from
 		);
 		if (!crowded) {
-			for (const child of children) child.position = { ...child.position, x: child.position.x + shift };
+			for (const child of children)
+				child.position = { ...child.position, x: child.position.x + shift };
 		}
 	}
 }
@@ -165,7 +168,12 @@ export function placeBesideNeighbours(
 				const at = other.id === node.id ? undefined : knownPlace(other.id);
 				if (!at) return false;
 				const size = nodeSize(other);
-				return position.x < at.x + size.width && at.x < position.x + width && position.y < at.y + size.height && at.y < position.y + height;
+				return (
+					position.x < at.x + size.width &&
+					at.x < position.x + width &&
+					position.y < at.y + size.height &&
+					at.y < position.y + height
+				);
 			});
 			if (!covered) break;
 			position.x = knownPlace(covered.id)!.x + nodeSize(covered).width + NODE_GAP;
@@ -186,10 +194,19 @@ export function placeBesideNeighbours(
 				const source = knownPlace(leadsIn.source)!;
 				const sourceNode = nodeById.get(leadsIn.source);
 				const below = sourceNode ? nodeSize(sourceNode).height + RANK_GAP : RANK_GAP;
-				placed.set(node.id, clearOfOthers(node, { x: source.x + besideOffset, y: source.y + below }));
+				placed.set(
+					node.id,
+					clearOfOthers(node, { x: source.x + besideOffset, y: source.y + below })
+				);
 			} else if (leadsTo) {
 				const target = knownPlace(leadsTo.target)!;
-				placed.set(node.id, clearOfOthers(node, { x: target.x + besideOffset, y: target.y - nodeSize(node).height - RANK_GAP }));
+				placed.set(
+					node.id,
+					clearOfOthers(node, {
+						x: target.x + besideOffset,
+						y: target.y - nodeSize(node).height - RANK_GAP
+					})
+				);
 			} else {
 				continue;
 			}
@@ -200,4 +217,3 @@ export function placeBesideNeighbours(
 
 	return placed;
 }
-

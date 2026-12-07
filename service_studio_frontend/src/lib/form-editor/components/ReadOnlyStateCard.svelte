@@ -22,7 +22,9 @@
 <div class="read-only-state-card" role="group" aria-label="{title}, read only">
 	<div class="read-only-state-card__header">
 		<EditCardHeader {...stateHeading(currentState)} />
-		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onClose}>Close</button>
+		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={onClose}>
+			Close
+		</button>
 	</div>
 
 	<div class="read-only-state-card__body">

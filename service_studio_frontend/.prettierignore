@@ -1,0 +1,16 @@
+# Written by pnpm
+pnpm-lock.yaml
+
+# Example workflows from other teams, kept as they were given so they can be compared with the originals
+/src/lib/examples/**/*.json
+
+# The GOV.UK stylesheets and fonts
+/static/
+
+# Written by hand
+*.md
+/agent-resources/
+
+# Settings for one computer
+/.claude/
+/.vscode/

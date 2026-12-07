@@ -12,21 +12,33 @@
 	// When the form was published. Publishing does not send it anywhere yet, so this is when the page was opened, which
 	// is straight after Publish was chosen.
 	const publishedAt = new Date();
-	const publishedDate = publishedAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-	const publishedTime = publishedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+	const publishedDate = publishedAt.toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	});
+	const publishedTime = publishedAt.toLocaleTimeString('en-GB', {
+		hour: '2-digit',
+		minute: '2-digit'
+	});
 
 	// What has happened now the form is published. These describe how publishing will work once it sends the form to
 	// the workflow server, so for now they are what the design says.
 	const nextSteps = $derived([
 		{
 			key: 'The form is live',
-			value: 'People can start using it now. Anyone already part way through finishes on the version before.'
+			value:
+				'People can start using it now. Anyone already part way through finishes on the version before.'
 		},
-		{ key: 'You have been emailed', value: `A copy of this sign off went to ${published?.contact}.` },
+		{
+			key: 'You have been emailed',
+			value: `A copy of this sign off went to ${published?.contact}.`
+		},
 		{ key: 'The team has been told', value: 'The department team can see it is published.' },
 		{
 			key: 'Changing it later',
-			value: 'Any change creates a new version. It goes back through technical review and owner review before it is published.'
+			value:
+				'Any change creates a new version. It goes back through technical review and owner review before it is published.'
 		}
 	]);
 </script>
@@ -42,7 +54,12 @@
 		<div class="published__banner">
 			<h1 class="govuk-heading-xl">Form published</h1>
 			<p class="govuk-body">
-				This page shows a form straight after it is published. <a class="govuk-link" href={resolve('/onboard')}>Go to the start page</a>
+				This page shows a form straight after it is published. <a
+					class="govuk-link"
+					href={resolve('/onboard')}
+				>
+					Go to the start page
+				</a>
 				to start a new form or open one of your drafts.
 			</p>
 		</div>
@@ -51,12 +68,16 @@
 			<div class="govuk-panel govuk-panel--confirmation govuk-!-margin-bottom-0">
 				<h1 class="govuk-panel__title">Form published</h1>
 				<div class="govuk-panel__body govuk-!-font-size-19">
-					{published.description} is now live. Version {published.version}, published {publishedDate} at {publishedTime}.
+					{published.description} is now live. Version {published.version}, published {publishedDate}
+					at {publishedTime}.
 				</div>
 			</div>
 		</div>
 
-		<ReviewStep heading="What happens next" hint="Nothing more is needed from you. We have told the people involved.">
+		<ReviewStep
+			heading="What happens next"
+			hint="Nothing more is needed from you. We have told the people involved."
+		>
 			<dl class="govuk-summary-list published__list">
 				{#each nextSteps as step (step.key)}
 					<div class="govuk-summary-list__row">

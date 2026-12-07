@@ -46,14 +46,31 @@
 		onClose: () => void;
 	}
 
-	let { currentState, stateCode, targets, onApply, isStart, canEnd, onSetStart, onEndJourney, onRemove, onClose }: Props = $props();
+	let {
+		currentState,
+		stateCode,
+		targets,
+		onApply,
+		isStart,
+		canEnd,
+		onSetStart,
+		onEndJourney,
+		onRemove,
+		onClose
+	}: Props = $props();
 
 	// Whether the person has chosen Remove and is being asked to confirm. Removing a state cannot be undone, so
 	// nothing is removed until they agree.
 	let confirmingRemoval = $state(false);
 
 	// What the state is called on the graph, for the words of the confirmation.
-	const noun = $derived(currentState.state_type === 'choice' ? 'decision' : currentState.state_type === 'end' ? 'end' : 'step');
+	const noun = $derived(
+		currentState.state_type === 'choice'
+			? 'decision'
+			: currentState.state_type === 'end'
+				? 'end'
+				: 'step'
+	);
 
 	// Makes the id of each field unique, so the labels stay correct if two forms are ever on the page.
 	const fieldId = $props.id();
@@ -70,16 +87,32 @@
 	let draftNext = $state(untrack(() => (hasNext(currentState) ? (currentState.next ?? '') : '')));
 	// Where each rule of a choice leads, in the order of its rules, and where its default leads. A state that
 	// is not a choice has none, so these stay empty for it and are not used.
-	let draftRuleTargets = $state(untrack(() => (currentState.state_type === 'choice' ? currentState.rules.map((rule) => rule.next ?? nothingYet) : [])));
-	let draftDefault = $state(untrack(() => (currentState.state_type === 'choice' ? (currentState.default ?? nothingYet) : nothingYet)));
+	let draftRuleTargets = $state(
+		untrack(() =>
+			currentState.state_type === 'choice'
+				? currentState.rules.map((rule) => rule.next ?? nothingYet)
+				: []
+		)
+	);
+	let draftDefault = $state(
+		untrack(() =>
+			currentState.state_type === 'choice' ? (currentState.default ?? nothingYet) : nothingYet
+		)
+	);
 
 	// The types offered. Invoke is only listed on a step that already is one, because nothing can be changed
 	// into it.
-	const typeChoices = $derived<string[]>(currentState.state_type === 'invoke' ? [...convertTargetTypes, 'invoke'] : [...convertTargetTypes]);
+	const typeChoices = $derived<string[]>(
+		currentState.state_type === 'invoke'
+			? [...convertTargetTypes, 'invoke']
+			: [...convertTargetTypes]
+	);
 
 	// What changing to the chosen type would remove, in plain words, shown before the person applies.
 	const lost = $derived(
-		isConvertible(currentState) && isConvertTargetType(draftType) ? lostByConversion(currentState, draftType) : []
+		isConvertible(currentState) && isConvertTargetType(draftType)
+			? lostByConversion(currentState, draftType)
+			: []
 	);
 
 	// A state cannot continue to itself, so it is not offered as a choice.
@@ -91,10 +124,16 @@
 	function apply() {
 		// The type is changed first, and then what was typed in the form is put onto the result. The words are
 		// only put back if the form had a field for them and the new type has words to put them in.
-		const converted = isConvertTargetType(draftType) ? convertState(currentState, draftType, stateCode) : currentState;
-		const withWords = hasText(currentState) && hasText(converted) ? withText(converted, draftText) : converted;
+		const converted = isConvertTargetType(draftType)
+			? convertState(currentState, draftType, stateCode)
+			: currentState;
+		const withWords =
+			hasText(currentState) && hasText(converted) ? withText(converted, draftText) : converted;
 		const changed = withTitleAndDescription(withWords, draftTitle, draftDescription);
-		onApply(withChoiceTargets(withNextChoice(changed, draftNext), draftRuleTargets, draftDefault), draftNext === endsTheJourney);
+		onApply(
+			withChoiceTargets(withNextChoice(changed, draftNext), draftRuleTargets, draftDefault),
+			draftNext === endsTheJourney
+		);
 		onClose();
 	}
 </script>
@@ -140,13 +179,16 @@
 			<label class="govuk-label govuk-label--s" for="{fieldId}-text">
 				{draftType === 'input' ? 'Question' : 'Message'}
 			</label>
-			<textarea class="govuk-textarea" id="{fieldId}-text" rows="4" required bind:value={draftText}></textarea>
+			<textarea class="govuk-textarea" id="{fieldId}-text" rows="4" required bind:value={draftText}
+			></textarea>
 		</div>
 	{/if}
 
 	<div class="govuk-form-group">
 		<label class="govuk-label govuk-label--s" for="{fieldId}-title">Title</label>
-		<div id="{fieldId}-title-hint" class="govuk-hint">Leave blank to use the wording the step already has.</div>
+		<div id="{fieldId}-title-hint" class="govuk-hint">
+			Leave blank to use the wording the step already has.
+		</div>
 		<input
 			class="govuk-input"
 			id="{fieldId}-title"
@@ -158,7 +200,11 @@
 
 	<div class="govuk-form-group">
 		<label class="govuk-label govuk-label--s" for="{fieldId}-description">Description</label>
-		<textarea class="govuk-textarea" id="{fieldId}-description" rows="3" bind:value={draftDescription}></textarea>
+		<textarea
+			class="govuk-textarea"
+			id="{fieldId}-description"
+			rows="3"
+			bind:value={draftDescription}></textarea>
 	</div>
 
 	{#if hasNext(currentState)}
@@ -178,8 +224,14 @@
 		<!-- The conditions are shown as sentences and are not changed here. Only where each one leads can be. -->
 		{#each currentState.rules as rule, index (index)}
 			<div class="govuk-form-group">
-				<label class="govuk-label govuk-label--s" for="{fieldId}-rule-{index}">If {describeCondition(rule.when)}</label>
-				<select class="govuk-select state-editor__select" id="{fieldId}-rule-{index}" bind:value={draftRuleTargets[index]}>
+				<label class="govuk-label govuk-label--s" for="{fieldId}-rule-{index}">
+					If {describeCondition(rule.when)}
+				</label>
+				<select
+					class="govuk-select state-editor__select"
+					id="{fieldId}-rule-{index}"
+					bind:value={draftRuleTargets[index]}
+				>
 					<option value={nothingYet}>Nothing yet</option>
 					{#each nextChoices as target (target.stateId)}
 						<option value={target.stateId}>{target.label}</option>
@@ -190,7 +242,11 @@
 
 		<div class="govuk-form-group">
 			<label class="govuk-label govuk-label--s" for="{fieldId}-default">Otherwise</label>
-			<select class="govuk-select state-editor__select" id="{fieldId}-default" bind:value={draftDefault}>
+			<select
+				class="govuk-select state-editor__select"
+				id="{fieldId}-default"
+				bind:value={draftDefault}
+			>
 				<option value={nothingYet}>Nothing yet</option>
 				{#each nextChoices as target (target.stateId)}
 					<option value={target.stateId}>{target.label}</option>
@@ -235,10 +291,18 @@
 	{:else}
 		<div class="state-editor__buttons">
 			<button type="submit" class="govuk-button govuk-!-margin-bottom-0">Apply changes</button>
-			<button type="button" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" onclick={onClose}>
+			<button
+				type="button"
+				class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+				onclick={onClose}
+			>
 				Cancel
 			</button>
-			<button type="button" class="govuk-link govuk-body state-editor__remove" onclick={() => (confirmingRemoval = true)}>
+			<button
+				type="button"
+				class="govuk-link govuk-body state-editor__remove"
+				onclick={() => (confirmingRemoval = true)}
+			>
 				Remove {noun}
 			</button>
 		</div>

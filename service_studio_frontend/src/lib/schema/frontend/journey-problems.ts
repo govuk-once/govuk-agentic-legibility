@@ -1,4 +1,4 @@
-import { placeholderMessage, placeholderQuestion } from	'$lib/schema/frontend/placeholders';
+import { placeholderMessage, placeholderQuestion } from '$lib/schema/frontend/placeholders';
 
 /*
 	The words for each sort of problem a journey that is being edited can have. They are kept together here so they
@@ -33,7 +33,12 @@ export type JourneyProblemKind =
 // is.
 export type ProblemSeverity = 'error' | 'warning';
 
-type ProblemWords = { message: (count: number) => string; title: (count: number) => string; fix: string; howToFix?: string };
+type ProblemWords = {
+	message: (count: number) => string;
+	title: (count: number) => string;
+	fix: string;
+	howToFix?: string;
+};
 
 // The schema writes its own words for what is wrong, so a problem it finds only has a title here, and the schema's
 // words are its fix.
@@ -48,13 +53,22 @@ const journeyProblemWords: Record<WordedProblemKind, ProblemWords> = {
 		title: () => 'No start',
 		fix: 'Draw a line from the start dot to the first step.'
 	},
-	no_next: { message: () => 'has nothing after it', title: () => 'No next step', fix: 'Add a next step, or make this the last step.' },
+	no_next: {
+		message: () => 'has nothing after it',
+		title: () => 'No next step',
+		fix: 'Add a next step, or make this the last step.'
+	},
 	way_out_leads_nowhere: {
-		message: (count) => (count === 1 ? 'has a way out that leads nowhere' : `has ${count} ways out that lead nowhere`),
+		message: (count) =>
+			count === 1 ? 'has a way out that leads nowhere' : `has ${count} ways out that lead nowhere`,
 		title: (count) => (count === 1 ? 'A way out leads nowhere' : `${count} ways out lead nowhere`),
 		fix: 'Choose which step comes next for every answer.'
 	},
-	not_joined: { message: () => 'is not joined to the journey', title: () => 'Not joined to the journey', fix: 'Connect a step to it, or delete it.' },
+	not_joined: {
+		message: () => 'is not joined to the journey',
+		title: () => 'Not joined to the journey',
+		fix: 'Connect a step to it, or delete it.'
+	},
 	placeholder_question: {
 		message: () => `still has the placeholder question "${placeholderQuestion}"`,
 		title: () => 'Placeholder question',
@@ -68,7 +82,8 @@ const journeyProblemWords: Record<WordedProblemKind, ProblemWords> = {
 		howToFix: 'Update placeholder wording'
 	},
 	rule_to_confirm: {
-		message: (count) => (count === 1 ? 'has a rule still to be confirmed' : `has ${count} rules still to be confirmed`),
+		message: (count) =>
+			count === 1 ? 'has a rule still to be confirmed' : `has ${count} rules still to be confirmed`,
 		title: (count) => (count === 1 ? 'Rule to be confirmed' : `${count} rules to be confirmed`),
 		fix: 'Choose what the decision checks before each route.',
 		howToFix: 'Update the placeholder rule'
@@ -80,5 +95,11 @@ const journeyProblemWords: Record<WordedProblemKind, ProblemWords> = {
  */
 export function wordsFor(kind: WordedProblemKind, count = 1) {
 	const words = journeyProblemWords[kind];
-	return { kind, message: words.message(count), title: words.title(count), fix: words.fix, howToFix: words.howToFix };
+	return {
+		kind,
+		message: words.message(count),
+		title: words.title(count),
+		fix: words.fix,
+		howToFix: words.howToFix
+	};
 }

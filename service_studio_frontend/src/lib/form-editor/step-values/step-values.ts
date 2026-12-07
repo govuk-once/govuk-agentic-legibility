@@ -12,7 +12,11 @@ import type { WorkingState } from '$lib/schema/frontend/working-process';
 export function stepValuesSummary(state: WorkingState): string {
 	switch (state.state_type) {
 		case 'api_call':
-			return [state.method, state.service, ...(state.assign ? [`assign ${state.assign}`] : [])].join(' · ');
+			return [
+				state.method,
+				state.service,
+				...(state.assign ? [`assign ${state.assign}`] : [])
+			].join(' · ');
 		case 'assign': {
 			const variables = Object.keys(state.set);
 			return variables.length === 1 ? `sets ${variables[0]}` : `sets ${variables.length} values`;
@@ -34,4 +38,5 @@ export interface StepValueProblem {
 }
 
 // What reading a panel's fields gives: the step with its new values, or the problems that stop it being saved.
-export type StepValuesResult<State> = { ok: true; state: State } | { ok: false; problems: StepValueProblem[] };
+export type StepValuesResult<State> =
+	{ ok: true; state: State } | { ok: false; problems: StepValueProblem[] };

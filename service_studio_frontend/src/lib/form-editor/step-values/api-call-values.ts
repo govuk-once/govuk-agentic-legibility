@@ -53,11 +53,16 @@ export function apiCallValuesOf(state: WorkingApiCall): ApiCallValues {
  * a saved answer is written using a real field of the call rather than a made up one. A placeholder left to fill in is
  * not a saved answer, so it is passed over. A body with no saved answers gives nothing.
  */
-export function savedAnswerExample(body: WorkingApiCall['body']): { field: string; value: string } | undefined {
+export function savedAnswerExample(
+	body: WorkingApiCall['body']
+): { field: string; value: string } | undefined {
 	const found = Object.entries(body ?? {}).find(
-		([, value]) => typeof value === 'object' && value !== null && '$' in value && !isPlaceholderBodyValue(value)
+		([, value]) =>
+			typeof value === 'object' && value !== null && '$' in value && !isPlaceholderBodyValue(value)
 	);
-	return found && { field: JSON.stringify({ [found[0]]: found[1] }), value: JSON.stringify(found[1]) };
+	return (
+		found && { field: JSON.stringify({ [found[0]]: found[1] }), value: JSON.stringify(found[1]) }
+	);
 }
 
 /**
@@ -76,7 +81,10 @@ export function replyPathExample(state: WorkingApiCall): string {
  * journey only saves answers.vessel_name. A call like that would send nothing for the field, so the panel refuses it
  * and the check before sending refuses it again.
  */
-export function bodyNamesNotSaved(body: WorkingApiCall['body'], saved: Set<string>): { field: string; name: string }[] {
+export function bodyNamesNotSaved(
+	body: WorkingApiCall['body'],
+	saved: Set<string>
+): { field: string; name: string }[] {
 	return Object.entries(body ?? {}).flatMap(([field, value]) => {
 		const ref = dynamicRefSchema.safeParse(value);
 		return ref.success && !isSavedName(saved, ref.data.$) ? [{ field, name: ref.data.$ }] : [];
@@ -88,23 +96,36 @@ export function bodyNamesNotSaved(body: WorkingApiCall['body'], saved: Set<strin
  * schema accepts. None of them may still be the placeholder a connected endpoint left for a field to fill in, and
  * every saved answer it sends must be saved by a step of the journey.
  */
-function readBody(text: string, before: WorkingApiCall['body'], saved: Set<string>): { body?: WorkingApiCall['body']; problem?: string } {
+function readBody(
+	text: string,
+	before: WorkingApiCall['body'],
+	saved: Set<string>
+): { body?: WorkingApiCall['body']; problem?: string } {
 	if (text.trim() === '') return {};
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(text);
 	} catch {
 		const example = savedAnswerExample(before);
-		return { problem: example ? `Write the body as JSON, such as ${example.field}` : 'Write the body as JSON' };
+		return {
+			problem: example
+				? `Write the body as JSON, such as ${example.field}`
+				: 'Write the body as JSON'
+		};
 	}
 	const checked = apiCallStateSchema.shape.body.safeParse(parsed);
 	if (!checked.success || checked.data === undefined) {
-		return { problem: 'Write the body as a JSON object whose values are saved answers or fixed values' };
+		return {
+			problem: 'Write the body as a JSON object whose values are saved answers or fixed values'
+		};
 	}
 	const unfilled = Object.entries(checked.data).find(([, value]) => isPlaceholderBodyValue(value));
 	if (unfilled) return { problem: `Give ${unfilled[0]} a value in the body` };
 	const [notSaved] = bodyNamesNotSaved(checked.data, saved);
-	if (notSaved) return { problem: `No step saves ${notSaved.name}. Change ${notSaved.field} to the name of a value a step saves` };
+	if (notSaved)
+		return {
+			problem: `No step saves ${notSaved.name}. Change ${notSaved.field} to the name of a value a step saves`
+		};
 	return { body: checked.data };
 }
 
@@ -113,7 +134,11 @@ function readBody(text: string, before: WorkingApiCall['body'], saved: Set<strin
  * otherwise must be a name the schema accepts. The names the body sends are checked against the names the journey
  * saves. The rest of the call, such as what it captures from the reply, is kept as it was.
  */
-export function apiCallWithValues(state: WorkingApiCall, values: ApiCallValues, saved: Set<string>): StepValuesResult<WorkingApiCall> {
+export function apiCallWithValues(
+	state: WorkingApiCall,
+	values: ApiCallValues,
+	saved: Set<string>
+): StepValuesResult<WorkingApiCall> {
 	const problems: StepValueProblem[] = [];
 	const url = values.url.trim();
 	const service = values.service.trim();
@@ -124,7 +149,10 @@ export function apiCallWithValues(state: WorkingApiCall, values: ApiCallValues, 
 	if (!method.success) problems.push({ field: apiCallFields.method, message: 'Choose a method' });
 	if (service === '') problems.push({ field: apiCallFields.service, message: 'Enter the service' });
 	if (assign !== '' && !variablePathSchema.safeParse(assign).success) {
-		problems.push({ field: apiCallFields.assign, message: 'Enter where the reply is saved as a name such as submission, or leave it empty' });
+		problems.push({
+			field: apiCallFields.assign,
+			message: 'Enter where the reply is saved as a name such as submission, or leave it empty'
+		});
 	}
 	const { body, problem } = readBody(values.body, state.body, saved);
 	if (problem) problems.push({ field: apiCallFields.body, message: problem });
@@ -135,6 +163,13 @@ export function apiCallWithValues(state: WorkingApiCall, values: ApiCallValues, 
 	const { body: _oldBody, assign: _oldAssign, ...rest } = state;
 	return {
 		ok: true,
-		state: { ...rest, url, method: method.data, service, ...(assign && { assign }), ...(body && { body }) }
+		state: {
+			...rest,
+			url,
+			method: method.data,
+			service,
+			...(assign && { assign }),
+			...(body && { body })
+		}
 	};
 }

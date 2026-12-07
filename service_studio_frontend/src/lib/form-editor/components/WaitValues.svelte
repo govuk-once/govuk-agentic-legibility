@@ -47,7 +47,9 @@
 		{@const inWords = typedDurationInWords(duration)}
 		<div class="govuk-form-group" class:govuk-form-group--error={problem}>
 			<label class="govuk-label govuk-label--s" for={waitDurationField}>Duration</label>
-			<div class="govuk-hint" id="wait-duration-hint">Use the name of a saved value such as wait_time to set it from an earlier answer.</div>
+			<div class="govuk-hint" id="wait-duration-hint">
+				Use the name of a saved value such as wait_time to set it from an earlier answer.
+			</div>
 			<FieldError field={waitDurationField} message={problem} />
 			<div class="wait-values__row">
 				<input
@@ -57,12 +59,20 @@
 					name="duration"
 					type="text"
 					spellcheck="false"
-					aria-describedby="wait-duration-hint wait-duration-in-words{problem ? ` ${waitDurationField}-error` : ''}"
+					aria-describedby="wait-duration-hint wait-duration-in-words{problem
+						? ` ${waitDurationField}-error`
+						: ''}"
 					value={duration}
 					oninput={(event) => (duration = event.currentTarget.value)}
 				/>
 				<!-- Read out with the field, and updated as the duration is typed. -->
-				<span class="govuk-hint govuk-!-margin-bottom-0" id="wait-duration-in-words" aria-live="polite">{inWords ?? ''}</span>
+				<span
+					class="govuk-hint govuk-!-margin-bottom-0"
+					id="wait-duration-in-words"
+					aria-live="polite"
+				>
+					{inWords ?? ''}
+				</span>
 			</div>
 		</div>
 
@@ -81,7 +91,9 @@
 			{/each}
 		</div>
 
-		<div class="govuk-inset-text govuk-inset-text--orange govuk-!-margin-top-0 govuk-!-margin-bottom-0">
+		<div
+			class="govuk-inset-text govuk-inset-text--orange govuk-!-margin-top-0 govuk-!-margin-bottom-0"
+		>
 			A wait step accepts values such as PT3M (three minutes). Change it to what you need.
 		</div>
 	{/snippet}

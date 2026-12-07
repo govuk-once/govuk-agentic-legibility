@@ -33,7 +33,8 @@ const filledDot: FixShape = { shape: 'dot', outline: 'none', fill: 'full' };
 // The picture for each sort of problem that has one.
 export const fixPictures: Partial<Record<JourneyProblemKind, FixPicture>> = {
 	no_start: {
-		description: 'Before: the start dot is not joined to a step. After: a line joins the start dot to the step.',
+		description:
+			'Before: the start dot is not joined to a step. After: a line joins the start dot to the step.',
 		before: [filledDot, problemStep],
 		after: [filledDot, fixedStep]
 	},
@@ -43,12 +44,14 @@ export const fixPictures: Partial<Record<JourneyProblemKind, FixPicture>> = {
 		after: [fixedStep, filledDot]
 	},
 	not_joined: {
-		description: 'Before: no step leads to this step. After: a line joins a step before it to this step.',
+		description:
+			'Before: no step leads to this step. After: a line joins a step before it to this step.',
 		before: [missingStep, problemStep],
 		after: [addedStep, fixedStep]
 	},
 	way_out_leads_nowhere: {
-		description: 'Before: a way out of the decision leads nowhere. After: a line joins that way out to a step.',
+		description:
+			'Before: a way out of the decision leads nowhere. After: a line joins that way out to a step.',
 		before: [{ shape: 'decision', outline: 'solid', fill: 'faint' }, missingStep],
 		after: [{ shape: 'decision', outline: 'solid', fill: 'none' }, addedStep]
 	}

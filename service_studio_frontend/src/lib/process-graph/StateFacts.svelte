@@ -56,7 +56,11 @@
 		{#each description.routes as route, index (index)}
 			<li>
 				<span class="state-facts__route-label secondary-text">{route.label}</span>
-				<button type="button" class="govuk-link state-facts__link" onclick={() => onSelectState(route.targetId)}>
+				<button
+					type="button"
+					class="govuk-link state-facts__link"
+					onclick={() => onSelectState(route.targetId)}
+				>
 					{route.targetTitle}
 				</button>
 			</li>

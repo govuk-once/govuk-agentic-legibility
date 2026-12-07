@@ -1,7 +1,11 @@
 import type { Condition } from '$lib/schema/workflow/condition';
 import { routesInto } from '$lib/schema/frontend/edit-process';
 import type { InputState } from '$lib/schema/workflow/input-state';
-import type { WorkingInput, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+import type {
+	WorkingInput,
+	WorkingProcess,
+	WorkingState
+} from '$lib/schema/frontend/working-process';
 
 /*
 	How a decision is tied to the answers of the input before it. A decision sends the journey one way or
@@ -31,9 +35,13 @@ const yesOrNoChoices: AnswerChoice[] = [
  * Finds the state a decision follows, with its code. There is none when the decision is not reached by exactly one
  * route, when that route is not the next of a state, or when the decision is the start of the process.
  */
-export function stateBefore(process: WorkingProcess, choiceCode: string): { code: string; state: WorkingState } | undefined {
+export function stateBefore(
+	process: WorkingProcess,
+	choiceCode: string
+): { code: string; state: WorkingState } | undefined {
 	const into = routesInto(process, choiceCode);
-	if (into.length !== 1 || into[0].route.kind !== 'next' || process.start === choiceCode) return undefined;
+	if (into.length !== 1 || into[0].route.kind !== 'next' || process.start === choiceCode)
+		return undefined;
 
 	const state = process.states[into[0].source];
 	return state ? { code: into[0].source, state } : undefined;
@@ -43,9 +51,14 @@ export function stateBefore(process: WorkingProcess, choiceCode: string): { code
  * Finds the input a decision follows, with its code. There is none when the decision follows no single state, or
  * the state it follows is not an input.
  */
-export function inputBefore(process: WorkingProcess, choiceCode: string): { code: string; input: WorkingInput } | undefined {
+export function inputBefore(
+	process: WorkingProcess,
+	choiceCode: string
+): { code: string; input: WorkingInput } | undefined {
 	const before = stateBefore(process, choiceCode);
-	return before?.state.state_type === 'input' ? { code: before.code, input: before.state } : undefined;
+	return before?.state.state_type === 'input'
+		? { code: before.code, input: before.state }
+		: undefined;
 }
 
 /**
@@ -64,7 +77,10 @@ export function answerChoices(input: Pick<InputState, 'schema'>): AnswerChoice[]
  * Writes the rule that is true when an input was given one of its answers. Returns nothing when the answer is
  * not one the input offers, so a rule is never written for an answer that cannot be given.
  */
-export function conditionForAnswer(input: Pick<InputState, 'schema' | 'assign'>, answer: string): Condition | undefined {
+export function conditionForAnswer(
+	input: Pick<InputState, 'schema' | 'assign'>,
+	answer: string
+): Condition | undefined {
 	if (!answerChoices(input).some((choice) => choice.value === answer)) return undefined;
 
 	if (input.schema.kind === 'boolean') {
@@ -78,7 +94,10 @@ export function conditionForAnswer(input: Pick<InputState, 'schema' | 'assign'>,
  * when the rule tests something else, such as another variable, or is not a test this file writes, so an editor
  * can show such a rule as it is and not offer to change it.
  */
-export function answerOfCondition(input: Pick<InputState, 'schema' | 'assign'>, condition: Condition): string | undefined {
+export function answerOfCondition(
+	input: Pick<InputState, 'schema' | 'assign'>,
+	condition: Condition
+): string | undefined {
 	return answerChoices(input).find((choice) => {
 		const written = conditionForAnswer(input, choice.value);
 		return (
@@ -87,7 +106,9 @@ export function answerOfCondition(input: Pick<InputState, 'schema' | 'assign'>, 
 			'path' in condition &&
 			'path' in written &&
 			written.path === condition.path &&
-			('value' in written ? 'value' in condition && written.value === condition.value : !('value' in condition) && !('value_path' in condition))
+			('value' in written
+				? 'value' in condition && written.value === condition.value
+				: !('value' in condition) && !('value_path' in condition))
 		);
 	})?.value;
 }

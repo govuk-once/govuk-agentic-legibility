@@ -24,7 +24,9 @@ export const NOTE_MAX_LENGTH = 500;
  * and use http or https. Returns the trimmed address when it is fine, or a message in plain English for
  * the error shown beside the field when it is not.
  */
-export function parseContextUrl(input: string): { ok: true; url: string } | { ok: false; error: string } {
+export function parseContextUrl(
+	input: string
+): { ok: true; url: string } | { ok: false; error: string } {
 	const trimmed = input.trim();
 	if (!trimmed) return { ok: false, error: 'Enter a web address' };
 
@@ -32,7 +34,10 @@ export function parseContextUrl(input: string): { ok: true; url: string } | { ok
 	try {
 		parsed = new URL(trimmed);
 	} catch {
-		return { ok: false, error: 'Enter a web address in the correct format, like https://www.gov.uk' };
+		return {
+			ok: false,
+			error: 'Enter a web address in the correct format, like https://www.gov.uk'
+		};
 	}
 
 	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {

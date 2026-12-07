@@ -86,16 +86,27 @@ export function withOwnerDetails(manifest: Manifest, details: OwnerDetails): Man
  */
 export function ownerDetailsProblems(details: OwnerDetails): OwnerDetailsProblem[] {
 	const problems: OwnerDetailsProblem[] = [];
-	if (!details.firstName.trim()) problems.push({ field: 'firstName', message: 'Enter the first name of the owner' });
-	if (!details.lastName.trim()) problems.push({ field: 'lastName', message: 'Enter the last name of the owner' });
-	if (!details.department.trim()) problems.push({ field: 'department', message: 'Enter the department that owns the form' });
-	if (!details.team.trim()) problems.push({ field: 'team', message: 'Enter the team that owns the form' });
-	if (!details.email.trim()) problems.push({ field: 'email', message: 'Enter the email address of the owner' });
+	if (!details.firstName.trim())
+		problems.push({ field: 'firstName', message: 'Enter the first name of the owner' });
+	if (!details.lastName.trim())
+		problems.push({ field: 'lastName', message: 'Enter the last name of the owner' });
+	if (!details.department.trim())
+		problems.push({ field: 'department', message: 'Enter the department that owns the form' });
+	if (!details.team.trim())
+		problems.push({ field: 'team', message: 'Enter the team that owns the form' });
+	if (!details.email.trim())
+		problems.push({ field: 'email', message: 'Enter the email address of the owner' });
 	else if (!z.email().safeParse(details.email.trim()).success) {
-		problems.push({ field: 'email', message: 'Enter an email address in the correct format, like name@example.gov.uk' });
+		problems.push({
+			field: 'email',
+			message: 'Enter an email address in the correct format, like name@example.gov.uk'
+		});
 	}
 	if (details.agentNotes.length > agentNotesLimit) {
-		problems.push({ field: 'agentNotes', message: `Notes for the agent must be ${agentNotesLimit.toLocaleString('en-GB')} characters or fewer` });
+		problems.push({
+			field: 'agentNotes',
+			message: `Notes for the agent must be ${agentNotesLimit.toLocaleString('en-GB')} characters or fewer`
+		});
 	}
 	return problems;
 }

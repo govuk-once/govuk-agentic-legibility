@@ -3,7 +3,13 @@ import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
 import { expressionSchema } from '$lib/schema/workflow/expression';
 
 // How a process finished. The executor and the graph both read this to tell success from a failure.
-export const completionStatusSchema = z.enum(['success', 'cancelled', 'failed', 'offramp', 'needs_attention']);
+export const completionStatusSchema = z.enum([
+	'success',
+	'cancelled',
+	'failed',
+	'offramp',
+	'needs_attention'
+]);
 
 // Finishes the process. A sub process hands its return value back to the state that invoked it.
 export const endStateSchema = z.strictObject({

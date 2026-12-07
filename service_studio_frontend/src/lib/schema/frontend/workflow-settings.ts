@@ -1,4 +1,9 @@
-import { durationAsAmount, durationFrom, durationInSeconds, type TimeUnit } from '$lib/schema/workflow/durations';
+import {
+	durationAsAmount,
+	durationFrom,
+	durationInSeconds,
+	type TimeUnit
+} from '$lib/schema/workflow/durations';
 import { placeholderApiCallDefaults } from '$lib/schema/frontend/placeholders';
 import type { Manifest } from '$lib/schema/workflow/workflow';
 import type { WorkingProcess } from '$lib/schema/frontend/working-process';
@@ -42,7 +47,8 @@ export const workflowSettingsFieldIds: Record<WorkflowSettingsField, string> = {
  * one of them.
  */
 export function workflowSettingsFrom(fields: FormData): WorkflowSettings {
-	const read = (field: WorkflowSettingsField) => String(fields.get(workflowSettingsFieldIds[field]) ?? '');
+	const read = (field: WorkflowSettingsField) =>
+		String(fields.get(workflowSettingsFieldIds[field]) ?? '');
 	return {
 		runTimeout: read('runTimeout'),
 		runTimeoutUnit: read('runTimeoutUnit') as TimeUnit,
@@ -85,7 +91,10 @@ export function withWorkflowSettings(manifest: Manifest, settings: WorkflowSetti
 	const callDefaults = manifest.defaults.api_call;
 	return {
 		...manifest,
-		executor: { ...manifest.executor, run_timeout: durationFrom(Number(settings.runTimeout), settings.runTimeoutUnit) },
+		executor: {
+			...manifest.executor,
+			run_timeout: durationFrom(Number(settings.runTimeout), settings.runTimeoutUnit)
+		},
 		defaults: {
 			...manifest.defaults,
 			api_call: {
@@ -116,16 +125,28 @@ function isWholeNumber(text: string, smallest: number): boolean {
 export function workflowSettingsProblems(settings: WorkflowSettings): WorkflowSettingsProblem[] {
 	const problems: WorkflowSettingsProblem[] = [];
 	if (!isWholeNumber(settings.runTimeout, 1)) {
-		problems.push({ field: 'runTimeout', message: 'Enter how long a run can last, as a whole number of 1 or more' });
+		problems.push({
+			field: 'runTimeout',
+			message: 'Enter how long a run can last, as a whole number of 1 or more'
+		});
 	}
 	if (!isWholeNumber(settings.callTimeout, 1)) {
-		problems.push({ field: 'callTimeout', message: 'Enter the API Call timeout in seconds, as a whole number of 1 or more' });
+		problems.push({
+			field: 'callTimeout',
+			message: 'Enter the API Call timeout in seconds, as a whole number of 1 or more'
+		});
 	}
 	if (!isWholeNumber(settings.attempts, 1)) {
-		problems.push({ field: 'attempts', message: 'Enter how many times an API Call is tried, as a whole number of 1 or more' });
+		problems.push({
+			field: 'attempts',
+			message: 'Enter how many times an API Call is tried, as a whole number of 1 or more'
+		});
 	}
 	if (!isWholeNumber(settings.pauseBetween, 0)) {
-		problems.push({ field: 'pauseBetween', message: 'Enter the pause between tries in seconds, as a whole number' });
+		problems.push({
+			field: 'pauseBetween',
+			message: 'Enter the pause between tries in seconds, as a whole number'
+		});
 	}
 	return problems;
 }
@@ -134,7 +155,9 @@ export function workflowSettingsProblems(settings: WorkflowSettings): WorkflowSe
  * Finds the longest wait in a process whose time is written in the file, so a page can say whether a run is allowed
  * long enough for it. A wait whose time is held in a variable is only known when the journey runs, so it is left out.
  */
-export function longestWait(process: WorkingProcess): { code: string; seconds: number } | undefined {
+export function longestWait(
+	process: WorkingProcess
+): { code: string; seconds: number } | undefined {
 	let longest: { code: string; seconds: number } | undefined;
 	for (const [code, state] of Object.entries(process.states)) {
 		if (state.state_type !== 'wait' || typeof state.duration !== 'string') continue;

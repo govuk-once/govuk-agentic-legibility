@@ -8,7 +8,8 @@ const MAX_REDIRECTS = 5;
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 
 const NOT_ON_THE_LIST = 'That site is not on the list of sites the assistant can read';
-const REDIRECTED_OFF_THE_LIST = 'The link redirects to a site that is not on the list of sites the assistant can read';
+const REDIRECTED_OFF_THE_LIST =
+	'The link redirects to a site that is not on the list of sites the assistant can read';
 
 export type FetchedLink = { url: string; text: string } | { url: string; error: string };
 
@@ -22,7 +23,10 @@ async function fetchOnTheList(start: string): Promise<{ response: Response } | {
 	let address = start;
 
 	for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
-		const response = await fetch(address, { redirect: 'manual', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+		const response = await fetch(address, {
+			redirect: 'manual',
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+		});
 		const location = response.headers.get('location');
 		if (!REDIRECT_STATUSES.includes(response.status) || !location) return { response };
 

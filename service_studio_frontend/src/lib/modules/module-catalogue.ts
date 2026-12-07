@@ -51,7 +51,11 @@ export const moduleCategories: ModuleCategory[] = [
 	{
 		label: 'Feedback',
 		modules: [
-			{ key: 'start_page', label: 'Start info', description: 'Information before the journey begins' },
+			{
+				key: 'start_page',
+				label: 'Start info',
+				description: 'Information before the journey begins'
+			},
 			{ key: 'message', label: 'Message', description: 'Show information' }
 		]
 	},
@@ -59,7 +63,11 @@ export const moduleCategories: ModuleCategory[] = [
 		label: 'Ask',
 		modules: [
 			{ key: 'simple_question', label: 'Simple question', description: 'One typed answer' },
-			{ key: 'formatted_question', label: 'Formatted question', description: 'Email, phone, postcode' },
+			{
+				key: 'formatted_question',
+				label: 'Formatted question',
+				description: 'Email, phone, postcode'
+			},
 			{ key: 'boolean_question', label: 'Yes/No question', description: 'Ask yes or no' },
 			{ key: 'select_one', label: 'Select one', description: 'Ask a question with one option' },
 			{ key: 'select_many', label: 'Select many', description: 'Ask a question with many options' },
@@ -109,5 +117,7 @@ export const basicCategories: ModuleCategory[] = [basics];
  * nothing for a key that is not in the menu.
  */
 export function moduleTileFor(key: string): ModuleTile | undefined {
-	return moduleCategories.flatMap((category) => category.modules).find((module) => module.key === key);
+	return moduleCategories
+		.flatMap((category) => category.modules)
+		.find((module) => module.key === key);
 }

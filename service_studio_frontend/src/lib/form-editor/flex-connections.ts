@@ -1,5 +1,9 @@
 import type { ApiCallState } from '$lib/schema/workflow/api-call-state';
-import { isPlaceholderBodyValue, isUnconnectedApiCall, placeholderBodyValue } from '$lib/schema/frontend/placeholders';
+import {
+	isPlaceholderBodyValue,
+	isUnconnectedApiCall,
+	placeholderBodyValue
+} from '$lib/schema/frontend/placeholders';
 import type { WorkingApiCall, WorkingProcess } from '$lib/schema/frontend/working-process';
 
 /*
@@ -29,14 +33,18 @@ export interface FlexEndpoint {
  * both use this, so they always agree on which calls are connected.
  */
 export function isConnectedToFlex(call: WorkingApiCall): boolean {
-	return !isUnconnectedApiCall(call) && !Object.values(call.body ?? {}).some(isPlaceholderBodyValue);
+	return (
+		!isUnconnectedApiCall(call) && !Object.values(call.body ?? {}).some(isPlaceholderBodyValue)
+	);
 }
 
 /**
  * Counts the API call steps and how many of them are connected, for the owner review's summary.
  */
 export function flexConnections(process: WorkingProcess): { connected: number; total: number } {
-	const calls = Object.values(process.states).filter((state): state is WorkingApiCall => state.state_type === 'api_call');
+	const calls = Object.values(process.states).filter(
+		(state): state is WorkingApiCall => state.state_type === 'api_call'
+	);
 	return { connected: calls.filter(isConnectedToFlex).length, total: calls.length };
 }
 
@@ -44,8 +52,15 @@ export function flexConnections(process: WorkingProcess): { connected: number; t
  * Tells whether a call already holds an endpoint's details, so the endpoint it is connected to can be shown as
  * chosen when the page opens.
  */
-export function usesEndpoint(call: Pick<ApiCallState, 'method' | 'service' | 'url'>, endpoint: FlexEndpoint): boolean {
-	return call.method === endpoint.method && call.service === endpoint.service && call.url === endpoint.url;
+export function usesEndpoint(
+	call: Pick<ApiCallState, 'method' | 'service' | 'url'>,
+	endpoint: FlexEndpoint
+): boolean {
+	return (
+		call.method === endpoint.method &&
+		call.service === endpoint.service &&
+		call.url === endpoint.url
+	);
 }
 
 /**
@@ -56,7 +71,9 @@ export function usesEndpoint(call: Pick<ApiCallState, 'method' | 'service' | 'ur
  */
 function bodyForEndpoint(body: ApiCallState['body'], endpoint: FlexEndpoint): ApiCallState['body'] {
 	if (!endpoint.bodyFields) return undefined;
-	return Object.fromEntries(endpoint.bodyFields.map((field) => [field, body?.[field] ?? placeholderBodyValue]));
+	return Object.fromEntries(
+		endpoint.bodyFields.map((field) => [field, body?.[field] ?? placeholderBodyValue])
+	);
 }
 
 /**

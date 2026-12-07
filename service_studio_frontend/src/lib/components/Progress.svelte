@@ -38,22 +38,22 @@
 			</span>
 			{#if stage.state === 'complete'}
 				<span class="progress__marker progress__marker--complete">
-					<svg width="14" height="11" viewBox="0 0 14 11" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+					<svg
+						width="14"
+						height="11"
+						viewBox="0 0 14 11"
+						xmlns="http://www.w3.org/2000/svg"
+						aria-hidden="true"
+					>
 						<path d="M1 5.5 L5 9.5 L13 1.5" fill="none" stroke="#ffffff" stroke-width="2.5" />
 					</svg>
 				</span>
 			{:else}
-				<span
-					class="progress__marker"
-					class:progress__marker--current={stage.state === 'current'}
-				>
+				<span class="progress__marker" class:progress__marker--current={stage.state === 'current'}>
 					<span class="progress__number">{stage.number}</span>
 				</span>
 			{/if}
-			<span
-				class="progress__label"
-				class:progress__label--current={stage.state === 'current'}
-			>
+			<span class="progress__label" class:progress__label--current={stage.state === 'current'}>
 				{stage.label}
 			</span>
 		</svelte:element>

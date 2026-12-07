@@ -25,18 +25,39 @@
 		children: Snippet;
 	}
 
-	let { stateId, number, title, tagLabel, tagColour, selected, tint, reorder, onSelect, onEdit, children }: Props = $props();
+	let {
+		stateId,
+		number,
+		title,
+		tagLabel,
+		tagColour,
+		selected,
+		tint,
+		reorder,
+		onSelect,
+		onEdit,
+		children
+	}: Props = $props();
 
 	const label = $derived(stateLabel({ number, title }));
 </script>
 
 <!-- One row of the list of steps. Each part of the row is a column of the grid of the list it sits in, so the
 	columns line up from row to row. -->
-<div class={['state-card', tint && `state-card--${tint}`, selected && 'state-card--selected']} role="group" aria-label={label}>
+<div
+	class={['state-card', tint && `state-card--${tint}`, selected && 'state-card--selected']}
+	role="group"
+	aria-label={label}
+>
 	<!-- The click target that highlights the state, here and on the graph. It lies over the whole row and is empty,
 		so the title stays a real heading, which HTML does not allow inside a button. It never opens the card, which is
 		what Edit does. The arrows and Edit sit above it. -->
-	<button type="button" class="state-card__select-target" aria-label="Select {label}" onclick={() => onSelect(stateId)}></button>
+	<button
+		type="button"
+		class="state-card__select-target"
+		aria-label="Select {label}"
+		onclick={() => onSelect(stateId)}
+	></button>
 
 	<div class="state-card__control">
 		<StateReorderButtons
@@ -48,7 +69,10 @@
 			onMoveDown={() => reorder.onMoveDown(stateId)}
 		/>
 	</div>
-	<span class="govuk-body-s govuk-!-margin-bottom-0 state-card__number secondary-text" aria-hidden="true">
+	<span
+		class="govuk-body-s govuk-!-margin-bottom-0 state-card__number secondary-text"
+		aria-hidden="true"
+	>
 		{#if number === undefined}
 			<svg width="14" height="14" viewBox="0 0 22 22" aria-hidden="true">
 				<path d="M11 1.5L20.5 11L11 20.5L1.5 11Z" fill="#ffdd00" />
@@ -59,14 +83,22 @@
 	</span>
 	<div class="state-card__step">
 		<!-- The title is bold only while the row is selected, so the selected row stands out from the rest. -->
-		<h3 class={['govuk-body govuk-!-margin-bottom-0', selected && 'govuk-!-font-weight-bold']}>{title}</h3>
+		<h3 class={['govuk-body govuk-!-margin-bottom-0', selected && 'govuk-!-font-weight-bold']}>
+			{title}
+		</h3>
 	</div>
 	<div>
 		<strong class="govuk-tag govuk-tag--{tagColour}">{tagLabel}</strong>
 	</div>
 	{@render children()}
 	<div class="state-card__control">
-		<button type="button" class="govuk-link govuk-body-s govuk-!-margin-bottom-0" onclick={() => onEdit(stateId)}>Edit</button>
+		<button
+			type="button"
+			class="govuk-link govuk-body-s govuk-!-margin-bottom-0"
+			onclick={() => onEdit(stateId)}
+		>
+			Edit
+		</button>
 	</div>
 </div>
 
