@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ListedProblem, ProblemPlace } from '$lib/process-graph/problem-list';
+	import { tidyCode } from '$lib/graph-kit/tidy-code';
 	import { fixPictures } from '$lib/form-editor/fix-pictures';
 	import HowToFixPicture from '$lib/form-editor/components/HowToFixPicture.svelte';
 
@@ -15,14 +16,17 @@
 		// Every problem with how serious it is, errors first.
 		problems: ListedProblem[];
 		// The words that name a state: a label for the Step column, such as "Step 8", and the words of the link to it.
-		placeOf: (code: string) => ProblemPlace;
-		onSelect: (code: string) => void;
+		placeOf: (processId: string, code: string) => ProblemPlace;
+		// Names the process of each problem, for a service with more than one.
+		showProcess: boolean;
+		// Called with the process of the problem, and the state it is about when it is about one.
+		onSelect: (processId: string, code: string | null) => void;
 		// What the editor puts at the far end of the bar, such as the button that sends the form on, so it sits next to
 		// the counts that decide whether it can be used.
 		actions?: Snippet;
 	}
 
-	let { problems, placeOf, onSelect, actions }: Props = $props();
+	let { problems, placeOf, showProcess, onSelect, actions }: Props = $props();
 
 	const drawerId = $props.id();
 	let open = $state(false);
@@ -148,8 +152,10 @@
 						</tr>
 					</thead>
 					<tbody class="govuk-table__body">
-						{#each problems as { problem, severity }, index (index)}
-							{@const place = problem.state ? placeOf(problem.state) : undefined}
+						{#each problems as { problem, severity, processId }, index (index)}
+							{@const place = problem.state ? placeOf(processId, problem.state) : undefined}
+							{@const linkText =
+								place?.linkText ?? (showProcess ? `Go to ${tidyCode(processId)}` : undefined)}
 							{@const picture = fixPictures[problem.kind]}
 							<tr class="govuk-table__row problems-drawer__row">
 								<td class="govuk-table__cell">
@@ -160,6 +166,13 @@
 								</td>
 								<td class="govuk-table__cell govuk-!-font-weight-bold problems-drawer__text-cell">
 									{place?.label ?? ''}
+									{#if showProcess}
+										<span
+											class="govuk-!-font-weight-regular problems-drawer__process secondary-text"
+										>
+											{tidyCode(processId)}
+										</span>
+									{/if}
 								</td>
 								<td class="govuk-table__cell problems-drawer__text-cell">
 									<span class="govuk-!-font-weight-bold">{problem.title}</span>
@@ -173,17 +186,16 @@
 									{/if}
 								</td>
 								<td class="govuk-table__cell problems-drawer__text-cell problems-drawer__go-to">
-									{#if problem.state && place}
-										{@const code = problem.state}
+									{#if linkText}
 										<a
 											class="govuk-link govuk-!-font-weight-bold"
-											href="#{code}"
+											href="#{problem.state ?? processId}"
 											onclick={(event) => {
 												event.preventDefault();
-												onSelect(code);
+												onSelect(processId, problem.state ?? null);
 											}}
 										>
-											{place.linkText}
+											{linkText}
 										</a>
 									{/if}
 								</td>
@@ -337,6 +349,7 @@
 		background-color: #ffffff;
 	}
 
+	.problems-drawer__process,
 	.problems-drawer__fix {
 		display: block;
 	}

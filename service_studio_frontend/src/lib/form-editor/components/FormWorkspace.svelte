@@ -4,11 +4,12 @@
 	import StepRail from '$lib/process-graph/StepRail.svelte';
 	import type { DraftSet } from '$lib/process-graph/drafts';
 	import type {
+		ArrangementMemory,
 		DeletedElements,
 		NodePositions,
 		StateReorder
 	} from '$lib/process-graph/process-graph-types';
-	import { listProblems, problemMarks, problemPlace } from '$lib/process-graph/problem-list';
+	import { problemMarks, problemPlace, type ListedProblem } from '$lib/process-graph/problem-list';
 	import { processToGraph, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
 	import { applyStateEdit } from '$lib/schema/frontend/edit-journey';
@@ -21,8 +22,6 @@
 	} from '$lib/schema/frontend/move-state';
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
-	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
-	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
 	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
@@ -34,8 +33,6 @@
 	import { stateOutlineColours } from '$lib/form-editor/state-labels';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import DeveloperView from '$lib/form-editor/components/DeveloperView.svelte';
-	import DraftActions from '$lib/form-editor/components/DraftActions.svelte';
-	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
 	import StatePanel from '$lib/form-editor/components/StatePanel.svelte';
 	import ViewToggle, { type EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 	import WorkflowSettingsPanel from '$lib/form-editor/components/WorkflowSettingsPanel.svelte';
@@ -65,6 +62,9 @@
 		// How many times the graph has been arranged again, and the call that arranges it again.
 		layoutRound: number;
 		onRearrange: () => void;
+		// Where every box was last placed. The page holds it, so the graph looks the same after another process or the
+		// developer view has been shown.
+		arrangementMemory: ArrangementMemory;
 		// The shapes placed from the palette that are not in the process yet, and the call that records a change to
 		// them. The page holds them for the same reason as the positions.
 		drafts: DraftSet;
@@ -77,12 +77,8 @@
 		// change to the context of one step. The page holds it for the same reason as the positions.
 		stepContext: Record<string, ContextItem[]>;
 		onChangeStepContext: (code: string, items: ContextItem[]) => void;
-		// Saves the form as a draft, so it can be opened again later, and gives true once it is saved. The promise is
-		// rejected when the browser will not store it. The page holds the whole form, so it is the page that saves it.
-		onSaveDraft: () => Promise<boolean>;
-		// Called when the form has passed its check and goes on to owner review. Says whether it went, because the
-		// form is saved first and the browser may refuse to store it.
-		onSendToOwnerReview: () => Promise<boolean>;
+		// The problems with this process, to mark on the graph and in the developer view.
+		problems: ListedProblem[];
 	}
 
 	let {
@@ -98,14 +94,14 @@
 		onMoveNodes,
 		layoutRound,
 		onRearrange,
+		arrangementMemory,
 		drafts,
 		onChangeDrafts,
 		onChangeProcess,
 		onOpenProcess,
 		stepContext,
 		onChangeStepContext,
-		onSaveDraft,
-		onSendToOwnerReview
+		problems
 	}: Props = $props();
 
 	// The graph is built once here and shared, so the canvas and the developer view always show the same titles and
@@ -121,20 +117,10 @@
 	// and not only what is shown, because a step can continue to a state that is hidden with the error states.
 	const targets = $derived(targetOptions(graph.nodes));
 
-	// The names the process can read values from. The problems and the panels of the developer steps both check them.
+	// The names the process can read values from, which the panels of the developer steps check.
 	const saved = $derived(savedNames(process, processes));
 
-	// The problems with the form, worked out again with every change, so the bar along the bottom always shows what
-	// is wrong now and a problem that is fixed leaves it. The developer steps are checked as well as how the journey
-	// connects.
-	const problems = $derived(
-		listProblems(
-			[...journeyErrors(process), ...developerErrors(process, saved)],
-			[...journeyWarnings(process), ...developerWarnings(process)]
-		)
-	);
-
-	// The problems bar, the strip on the canvas and the Flex banner all use this, so they name a state in the same words.
+	// The strip on the canvas and the Flex banner both use this, so they name a state in the same words.
 	const placeOf = (code: string) => problemPlace(process, rows, code);
 
 	// The sample hints for this form, while they are shown. They are not worked out from the form yet.
@@ -158,8 +144,9 @@
 	// choosing a state closes it and opening it closes the card.
 	let settingsOpen = $state(false);
 
-	// Highlights a state without opening its card, which is what choosing a row in the developer view does.
-	function highlight(code: string | null) {
+	// Highlights a state without opening its card, which is what choosing a row in the developer view does. The page
+	// calls it too, when a problem is chosen in the bar along the bottom.
+	export function highlight(code: string | null) {
 		settingsOpen = false;
 		if (code !== selection.code) selection = { code, open: false };
 	}
@@ -258,6 +245,7 @@
 				stepOutlineColours={stateOutlineColours}
 				{positions}
 				{layoutRound}
+				{arrangementMemory}
 				{onMoveNodes}
 				{drafts}
 				{onChangeDrafts}
@@ -351,23 +339,11 @@
 			/>
 		{/if}
 	</div>
-
-	<!-- The problems bar runs along the bottom of the whole editor, under the canvas and the side panel, so the edit
-		card ends above it. Opened, its list lies over the bottom of the canvas and the card. -->
-	<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
-		{#snippet actions()}
-			<DraftActions
-				hasProblems={problems.length > 0}
-				onSave={onSaveDraft}
-				onSend={onSendToOwnerReview}
-			/>
-		{/snippet}
-	</ProblemsDrawer>
 </div>
 
 <style>
-	/* The module menu, while it is shown, runs across the top and the problems bar along the bottom. Between them sit
-		the graph or the developer view, then the card when one is open, then the rail with the graph. */
+	/* The module menu, while it is shown, runs across the top. Under it sit the graph or the developer view, then the
+		card when one is open, then the rail with the graph. */
 	.form-workspace {
 		display: flex;
 		flex-direction: column;

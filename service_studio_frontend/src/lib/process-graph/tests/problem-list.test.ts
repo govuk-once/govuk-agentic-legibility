@@ -8,12 +8,15 @@ const noStart = { path: 'start', ...wordsFor('no_start') };
 const noNext = { path: 'states.ask.next', state: 'ask', ...wordsFor('no_next') };
 
 describe('listProblems', () => {
-	it('puts errors before warnings', () => {
-		const listed = listProblems([noStart], [noNext]);
+	it('puts the errors of every process before any warning', () => {
+		const listed = listProblems([
+			{ processId: 'main', errors: [], warnings: [noNext] },
+			{ processId: 'about_you', errors: [noStart], warnings: [] }
+		]);
 
 		expect(listed).toEqual([
-			{ problem: noStart, severity: 'error' },
-			{ problem: noNext, severity: 'warning' }
+			{ problem: noStart, severity: 'error', processId: 'about_you' },
+			{ problem: noNext, severity: 'warning', processId: 'main' }
 		]);
 	});
 });
@@ -38,10 +41,8 @@ describe('problemPlace', () => {
 
 describe('problemMarks', () => {
 	it('marks only the problems that are about a state', () => {
-		const marks = problemMarks(listProblems([noStart, noNext], []), (code) => ({
-			label: code,
-			linkText: code
-		}));
+		const problems = listProblems([{ processId: 'main', errors: [noStart, noNext], warnings: [] }]);
+		const marks = problemMarks(problems, (code) => ({ label: code, linkText: code }));
 
 		expect(marks.map((mark) => mark.stateId)).toEqual(['ask']);
 	});

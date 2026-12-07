@@ -10,22 +10,35 @@ import type { JourneyProblem } from '$lib/schema/workflow/validate';
 	them over, so nothing here depends on whether the journey is a form or a service.
 */
 
-// A problem with how serious it is.
-export type ListedProblem = { problem: JourneyProblem; severity: ProblemSeverity };
+// A problem with how serious it is and the id of the process it is in. Two processes can each have a state with the
+// same code, so the code alone does not say which state is meant.
+export type ListedProblem = {
+	problem: JourneyProblem;
+	severity: ProblemSeverity;
+	processId: string;
+};
 
 // The words that name the state a problem is about: a label such as "Step 8", and the words of a link to it.
 export type ProblemPlace = { label: string; linkText: string };
 
+// The errors and the warnings found in one process.
+export type ProcessProblems = {
+	processId: string;
+	errors: JourneyProblem[];
+	warnings: JourneyProblem[];
+};
+
 /**
- * Joins the errors and the warnings into one list, errors first.
+ * Joins the problems of every process into one list, with the errors of all of them before any warning.
  */
-export function listProblems(
-	errors: JourneyProblem[],
-	warnings: JourneyProblem[]
-): ListedProblem[] {
+export function listProblems(found: ProcessProblems[]): ListedProblem[] {
 	return [
-		...errors.map((problem) => ({ problem, severity: 'error' as const })),
-		...warnings.map((problem) => ({ problem, severity: 'warning' as const }))
+		...found.flatMap(({ processId, errors }) =>
+			errors.map((problem) => ({ problem, severity: 'error' as const, processId }))
+		),
+		...found.flatMap(({ processId, warnings }) =>
+			warnings.map((problem) => ({ problem, severity: 'warning' as const, processId }))
+		)
 	];
 }
 

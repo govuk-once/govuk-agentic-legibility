@@ -25,6 +25,7 @@
 	import ProcessGraph from '$lib/process-graph/ProcessGraph.svelte';
 	import type { CanvasHint } from '$lib/hints/hint-nodes';
 	import type {
+		ArrangementMemory,
 		DeletedElements,
 		NodePositions,
 		ProblemMark,
@@ -58,6 +59,8 @@
 		positions: NodePositions;
 		// Changing this number arranges the whole graph again.
 		layoutRound?: number;
+		// Where every box was last placed, so the graph looks the same when it is shown again.
+		arrangementMemory?: ArrangementMemory;
 		onMoveNodes: (moved: NodePositions) => void;
 		// The shapes placed from the palette that are not in the process yet, and the call that records a change to them.
 		drafts: DraftSet;
@@ -93,6 +96,7 @@
 		stepOutlineColours,
 		positions,
 		layoutRound = 0,
+		arrangementMemory,
 		onMoveNodes,
 		drafts,
 		onChangeDrafts,
@@ -241,6 +245,7 @@
 			{stepOutlineColours}
 			{positions}
 			{layoutRound}
+			{arrangementMemory}
 			{onMoveNodes}
 			{drafts}
 			bind:selectedStateId

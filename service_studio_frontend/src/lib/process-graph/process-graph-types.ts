@@ -64,6 +64,13 @@ export type ProcessEdge = Edge<ProcessEdgeData>;
 // These positions only describe how the graph is drawn, so they are not part of the workflow and are not saved.
 export type NodePositions = Record<string, { x: number; y: number }>;
 
+// Where every box of a graph was last placed, and the round of arranging that placed them. It is empty until the graph
+// is first drawn. The graph writes to it, so an editor that holds on to it gets the same graph back after showing
+// something else.
+export type ArrangementMemory = {
+	latest?: { round: number; places: Map<string, { x: number; y: number }> };
+};
+
 export type ProcessGraphElements = {
 	nodes: ProcessNode[];
 	edges: ProcessEdge[];

@@ -26,6 +26,7 @@
 	import type { Draft, DraftSet, Endpoint } from '$lib/process-graph/drafts';
 	import { separateEndDots, startNodeId, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import type {
+		ArrangementMemory,
 		DeletedElements,
 		NodePositions,
 		ProblemMark,
@@ -50,6 +51,9 @@
 		positions?: NodePositions;
 		// Changing this number arranges the whole graph again, for example after a step is moved in the journey.
 		layoutRound?: number;
+		// Where every box was last placed. An editor that holds on to it gets the same graph back when the graph is shown
+		// again, and one that gives none has the graph arranged afresh each time.
+		arrangementMemory?: ArrangementMemory;
 		// Called with the new position of every box that was just dragged, when the drag ends.
 		onMoveNodes?: (moved: NodePositions) => void;
 		// Called with the id of the process an invoke box runs, when the box is clicked.
@@ -86,6 +90,7 @@
 		stepOutlineColours = {},
 		positions = {},
 		layoutRound = 0,
+		arrangementMemory = {},
 		onMoveNodes,
 		onOpenProcess,
 		drafts = { drafts: [], lines: [] },
@@ -129,13 +134,11 @@
 
 	// Where each box sits, and the round of arranging that placed them. The whole graph is arranged when it is first
 	// drawn and again when layoutRound changes. Between those a box keeps its place, so adding or removing one box
-	// or line never moves the others. This is plain bookkeeping and not state, because nothing needs to react to it.
-	let arrangement: { round: number; places: Map<string, { x: number; y: number }> } | undefined;
-
+	// or line never moves the others. The memory is plain bookkeeping and not state, because nothing needs to react to it.
 	const laidOut = $derived.by(() => {
-		if (arrangement?.round !== layoutRound) {
+		if (arrangementMemory.latest?.round !== layoutRound) {
 			const nodes = arrangeProcessGraph(shown.nodes, shown.edges).nodes;
-			arrangement = {
+			arrangementMemory.latest = {
 				round: layoutRound,
 				places: new Map(nodes.map((node) => [node.id, node.position]))
 			};
@@ -144,7 +147,7 @@
 
 		// A box that is new since the graph was arranged goes where it was dropped, or beside a box it is joined to. A
 		// box joined to nothing that has a place, which is rare, takes the place a full arrangement would give it.
-		const { places } = arrangement;
+		const { places } = arrangementMemory.latest;
 		const placeOf = (id: string) => positions[id] ?? places.get(id);
 		const beside = placeBesideNeighbours(shown.nodes, shown.edges, placeOf);
 		const unjoined = shown.nodes.some((node) => !placeOf(node.id) && !beside.has(node.id));
@@ -164,7 +167,7 @@
 			...nodeSize(node),
 			position: placeOf(node.id) ?? beside.get(node.id) ?? arranged?.get(node.id) ?? node.position
 		}));
-		arrangement = {
+		arrangementMemory.latest = {
 			round: layoutRound,
 			places: new Map(nodes.map((node) => [node.id, node.position]))
 		};

@@ -2,6 +2,7 @@
 	import { goto, pushState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import type { ContextItem } from '$lib/components/context';
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
@@ -14,12 +15,20 @@
 	} from '$lib/drafts/draft-store';
 	import { tidyCode } from '$lib/graph-kit/tidy-code';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
-	import type { NodePositions } from '$lib/process-graph/process-graph-types';
+	import { listProblems, problemPlace, type ProblemPlace } from '$lib/process-graph/problem-list';
+	import type { ArrangementMemory, NodePositions } from '$lib/process-graph/process-graph-types';
+	import { processToGraph, visibleGraph } from '$lib/process-graph/process-to-graph';
+	import { stateRows } from '$lib/process-graph/state-rows';
+	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
+	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
+	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
 	import { formCounts } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
+	import DraftActions from '$lib/form-editor/components/DraftActions.svelte';
 	import FormWorkspace from '$lib/form-editor/components/FormWorkspace.svelte';
+	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
 	import type { EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 
 	interface Props {
@@ -115,15 +124,33 @@
 		positionsByProcess = { ...positionsByProcess, [processId]: { ...positions, ...moved } };
 	}
 
-	// Counts how many times the whole graph has been arranged again since it was first drawn. Between arrangements
-	// every box keeps its place.
-	let layoutRound = $state(0);
+	// Counts how many times the graph of each process has been arranged again since it was first drawn. Between
+	// arrangements every box keeps its place.
+	let layoutRounds = $state.raw<Record<string, number>>({});
+	const layoutRound = $derived(layoutRounds[processId] ?? 0);
 
 	// Arranges the whole graph again and forgets where boxes were dragged to. Moving a step in the journey does this,
 	// so the graph follows the new order of the steps.
 	function rearrange() {
 		positionsByProcess = { ...positionsByProcess, [processId]: {} };
-		layoutRound += 1;
+		layoutRounds = { ...layoutRounds, [processId]: layoutRound + 1 };
+	}
+
+	// Where every box was last placed, so a process looks the same after another process or the developer view has been
+	// shown. Arranging it afresh would move a step that is not joined to the journey away from where it was left. It is
+	// not state, because the graph writes to it while it is being drawn.
+	let arrangementMemories: Record<string, ArrangementMemory> = {};
+
+	function arrangementMemoryOf(id: string): ArrangementMemory {
+		return (arrangementMemories[id] ??= {});
+	}
+
+	// Shows or hides the error states. Every graph is arranged again, because there are more or fewer boxes to place, so
+	// boxes dragged before are put back.
+	function changeShowErrorStates(show: boolean) {
+		positionsByProcess = {};
+		arrangementMemories = {};
+		showErrorStates = show;
 	}
 
 	// The shapes placed from the palette that are not in the process yet. They are held here and not beside the
@@ -164,6 +191,45 @@
 			0
 		)
 	);
+
+	// The problems with every process, worked out again with every change, so the bar along the bottom always shows
+	// what is wrong now and a problem that is fixed leaves it. The developer steps are checked as well as how each
+	// journey connects.
+	const problems = $derived(
+		listProblems(
+			Object.entries(workingWorkflow.processes).map(([id, each]) => ({
+				processId: id,
+				errors: [
+					...journeyErrors(each),
+					...developerErrors(each, savedNames(each, workingWorkflow.processes))
+				],
+				warnings: [...journeyWarnings(each), ...developerWarnings(each)]
+			}))
+		)
+	);
+
+	/**
+	 * Names the state a problem is about, by the number it has on the graph of its own process.
+	 */
+	function placeOf(id: string, code: string): ProblemPlace {
+		const each = workingWorkflow.processes[id];
+		const shown = visibleGraph(processToGraph(each), { showErrorRoutes: showErrorStates });
+		return problemPlace(each, stateRows(shown.nodes), code);
+	}
+
+	let workspace = $state<FormWorkspace>();
+
+	/**
+	 * Highlights the state a problem is about, opening its process first when it is not the one on the graph. The
+	 * workspace is shown afresh for another process, so the new one has to be in place before it is called.
+	 */
+	async function goToProblem(id: string, code: string | null) {
+		if (id !== processId) {
+			openProcess(id);
+			await tick();
+		}
+		workspace?.highlight(code);
+	}
 </script>
 
 <svelte:head>
@@ -182,23 +248,16 @@
 			</h2>
 			<!-- A form has one process, so there is nothing to choose between. -->
 			{#if workingWorkflow.manifest.processes.length > 1}
-				<div class="form-editor-page__process-picker">
-					<label
-						class="govuk-label govuk-!-font-size-16 govuk-!-margin-bottom-0"
-						for="process-select"
-					>
-						Process
-					</label>
-					<select
-						class="govuk-select govuk-!-font-size-16 form-editor-page__process-select"
-						id="process-select"
-						bind:value={() => processId, openProcess}
-					>
-						{#each workingWorkflow.manifest.processes as listed (listed.process_id)}
-							<option value={listed.process_id}>{tidyCode(listed.process_id)}</option>
-						{/each}
-					</select>
-				</div>
+				<label class="govuk-visually-hidden" for="process-select">Process</label>
+				<select
+					class="govuk-select govuk-!-font-size-16 form-editor-page__process-select"
+					id="process-select"
+					bind:value={() => processId, openProcess}
+				>
+					{#each workingWorkflow.manifest.processes as listed (listed.process_id)}
+						<option value={listed.process_id}>{tidyCode(listed.process_id)}</option>
+					{/each}
+				</select>
 			{/if}
 			<div class="form-editor-page__toolbar-stats">
 				<span class="govuk-body-s govuk-!-margin-bottom-0 form-editor-page__stat">
@@ -264,13 +323,11 @@
 				</div>
 				<div class="govuk-checkboxes govuk-checkboxes--small">
 					<div class="govuk-checkboxes__item">
-						<!-- Showing or hiding the error states arranges the graph again, so boxes dragged before are put back. -->
 						<input
 							class="govuk-checkboxes__input"
 							id="show-error-states"
 							type="checkbox"
-							bind:checked={showErrorStates}
-							onchange={() => (positionsByProcess = {})}
+							bind:checked={() => showErrorStates, changeShowErrorStates}
 						/>
 						<label class="govuk-label govuk-checkboxes__label" for="show-error-states">
 							Show error states
@@ -285,6 +342,7 @@
 		again then. Each time the view fits to the new graph and no state stays selected from the one before. -->
 	{#key `${processId}:${showErrorStates}`}
 		<FormWorkspace
+			bind:this={workspace}
 			{process}
 			processes={workingWorkflow.processes}
 			manifest={workingWorkflow.manifest}
@@ -295,6 +353,7 @@
 			bind:view
 			{positions}
 			{layoutRound}
+			arrangementMemory={arrangementMemoryOf(processId)}
 			onMoveNodes={moveNodes}
 			onRearrange={rearrange}
 			{drafts}
@@ -303,13 +362,30 @@
 			onOpenProcess={openProcess}
 			{stepContext}
 			onChangeStepContext={changeStepContext}
-			onSaveDraft={async () => {
-				await keepDraft('Edit');
-				return true;
-			}}
-			onSendToOwnerReview={sendToOwnerReview}
+			problems={problems.filter((each) => each.processId === processId)}
 		/>
 	{/key}
+
+	<!-- The problems bar runs along the bottom of the whole editor, under the canvas and the side panel, so the edit
+		card ends above it. Opened, its list lies over the bottom of the canvas and the card, and it stays open when
+		another process is shown. -->
+	<ProblemsDrawer
+		{problems}
+		{placeOf}
+		showProcess={workingWorkflow.manifest.processes.length > 1}
+		onSelect={goToProblem}
+	>
+		{#snippet actions()}
+			<DraftActions
+				hasProblems={problems.length > 0}
+				onSave={async () => {
+					await keepDraft('Edit');
+					return true;
+				}}
+				onSend={sendToOwnerReview}
+			/>
+		{/snippet}
+	</ProblemsDrawer>
 </main>
 
 <style>
@@ -349,15 +425,9 @@
 		text-overflow: ellipsis;
 	}
 
-	.form-editor-page__process-picker {
-		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
 	/* The same height as the counts beside it. The GOV.UK select is too tall for the toolbar. */
 	.form-editor-page__process-select {
+		flex-shrink: 0;
 		height: 32px;
 		padding: 0 5px;
 	}
