@@ -11,7 +11,7 @@ export const outputInputSchema = z.array(stateSchema).superRefine((items, ctx) =
 			ctx.addIssue({
 				code: z.ZodIssueCode.custom,
 				path: [i],
-				mesage: `${current.state_type} should be preceeded by an output`,
+				message: `${current.state_type} should be preceeded by an output`,
 			});
 		}
 	}

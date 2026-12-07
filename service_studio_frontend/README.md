@@ -8,7 +8,7 @@ The user testing of the MVP will inform design decisions in the more complex uni
 
 ## Prerequisites
 
-* A current version of Node
+* Node, at the version in `.nvmrc`
 * pnpm
 * An Amazon Bedrock Anthropic API key, only needed to generate a draft with the assistant. Bedrock keys made in the AWS console often expire after a few hours, so a new key may be needed for each session.
 
