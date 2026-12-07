@@ -25,7 +25,9 @@
 	/*
 		Chooses what the panel on the right shows for a state. In the developer view a step a developer sets up opens a
 		panel where its values are changed, and an input, a message or a decision opens a read only card of its schema
-		values, because those are edited in the graph. On the graph a developer step opens a card that only names it.
+		values, because those are edited in the graph. An invoke is a developer step, but its values connect two processes
+		and are not edited yet, so it opens the read only card too. On the graph a developer step opens a card that only
+		names it.
 	*/
 
 	interface Props {
@@ -94,7 +96,7 @@
 	}
 </script>
 
-{#if view === 'developer' && (state.state_type === 'input' || state.state_type === 'output' || state.state_type === 'choice')}
+{#if view === 'developer' && (state.state_type === 'input' || state.state_type === 'output' || state.state_type === 'choice' || state.state_type === 'invoke')}
 	<ReadOnlyStateCard currentState={state} {title} {onClose}>
 		<StepSchemaDetails
 			{state}

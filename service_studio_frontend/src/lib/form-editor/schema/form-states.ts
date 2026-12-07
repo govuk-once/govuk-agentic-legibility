@@ -29,12 +29,14 @@ const formStateAccess: Record<State['state_type'], FormStateAccess> = {
 	api_call: 'read only'
 };
 
-// The kinds of state that are developer steps in a form, which are set up at the technical review. An assign saves a
-// repeated answer, an API call sends the form or checks on it, and a wait pauses before checking again.
+// The kinds of state that are developer steps, which are set up in the developer view. An assign saves a repeated
+// answer, an API call sends the form or checks on it, a wait pauses before checking again, and an invoke runs another
+// process of a service.
 export const formDeveloperStateTypes: readonly State['state_type'][] = [
 	'assign',
 	'api_call',
-	'wait'
+	'wait',
+	'invoke'
 ];
 
 /**

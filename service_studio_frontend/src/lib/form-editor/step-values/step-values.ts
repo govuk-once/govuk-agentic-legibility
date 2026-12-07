@@ -23,6 +23,8 @@ export function stepValuesSummary(state: WorkingState): string {
 		}
 		case 'wait':
 			return typeof state.duration === 'string' ? state.duration : state.duration.$;
+		case 'invoke':
+			return [state.process, ...(state.assign ? [`assign ${state.assign}`] : [])].join(' · ');
 		default:
 			return '';
 	}

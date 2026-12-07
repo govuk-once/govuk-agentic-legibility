@@ -6,12 +6,13 @@
 	} from '$lib/schema/frontend/working-process';
 
 	/*
-		The schema values of an input, a message or a decision, for the developer view. These steps are edited on the
-		graph, so here they are read only. The values are shown as the schema holds them, so a developer
-		setting up an API call or an assign can see the names these steps save and read.
+		The schema values of an input, a message, a decision or an invoke, for the developer view. They are read only
+		here. The values are shown as the schema holds them, so a developer setting up an API call or an assign can see
+		the names these steps save and read.
 	*/
 	interface Props {
-		state: WorkingInput | WorkingChoice | Extract<WorkingState, { state_type: 'output' }>;
+		state:
+			WorkingInput | WorkingChoice | Extract<WorkingState, { state_type: 'output' | 'invoke' }>;
 		// The words beside each way out of a decision, one for each rule and then one for the way taken when no rule
 		// matches, the same as on its edit card.
 		rowLabels?: string[];
@@ -52,6 +53,30 @@
 			</dd>
 		{:else}
 			<dd class="govuk-body govuk-!-margin-left-0 govuk-!-margin-bottom-0">No params</dd>
+		{/each}
+	{:else if state.state_type === 'invoke'}
+		{@render item('Process', state.process)}
+		{#if state.assign}
+			{@render item('Saves', state.assign)}
+		{/if}
+		{#if state.catch}
+			<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">Catch</dt>
+			{#each state.catch as clause, index (index)}
+				<dd class="govuk-body govuk-!-margin-left-0 govuk-!-margin-bottom-1">
+					<span class="schema-value">{clause.on}</span>
+					<span class="secondary-text govuk-!-margin-left-2">Goes to {nameOf(clause.next)}</span>
+				</dd>
+			{/each}
+		{/if}
+		<dt class="govuk-body govuk-!-font-weight-bold govuk-!-margin-top-4 govuk-!-margin-bottom-1">
+			Input
+		</dt>
+		{#each Object.entries(state.input ?? {}) as [name, value] (name)}
+			<dd class="govuk-body schema-value govuk-!-margin-left-0 govuk-!-margin-bottom-1">
+				{name}: {JSON.stringify(value)}
+			</dd>
+		{:else}
+			<dd class="govuk-body govuk-!-margin-left-0 govuk-!-margin-bottom-0">No input</dd>
 		{/each}
 	{:else}
 		<!-- Each rule is shown as its condition, then where it leads. The last way out is taken when no rule matches. -->

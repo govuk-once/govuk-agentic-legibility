@@ -33,19 +33,19 @@ export const stateTagColours: Record<State['state_type'], string> = {
 	assign: 'grey',
 	end: 'green',
 	wait: 'orange',
-	invoke: 'magenta',
+	invoke: 'grey',
 	api_call: 'teal'
 };
 
 // The colour of the outline of each kind of box on the graph, so the kinds can be told apart there as they are by
-// their tags. They are the GOV.UK palette colours that match each tag. A kind with no colour here, such as an
-// invoke, keeps the usual light grey outline.
+// their tags. They are the GOV.UK palette colours that match each tag.
 export const stateOutlineColours: StepOutlineColours = {
 	input: '#1d70b8',
 	output: '#4c2c92',
 	api_call: '#28a197',
 	wait: '#f47738',
-	assign: '#505a5f'
+	assign: '#505a5f',
+	invoke: '#505a5f'
 };
 
 // The icon of the basic shape for each kind of state that has one in the module menu, shown on the edit card of a
