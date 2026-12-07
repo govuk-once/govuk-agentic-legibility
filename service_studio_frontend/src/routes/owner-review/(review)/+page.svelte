@@ -127,10 +127,10 @@
 			return;
 		}
 
-		const { description, version: publishedVersion, contact } = liveWorkflow.manifest;
+		const { description, version: publishedVersion } = liveWorkflow.manifest;
 		await deleteDraft(data.draft.id);
 		await goto(resolve('/owner-review/published'), {
-			state: { published: { description, version: publishedVersion, contact } }
+			state: { published: { description, version: publishedVersion } }
 		});
 	}
 </script>
@@ -197,7 +197,7 @@
 <main>
 	<ReviewPageTitle
 		heading="Owner review"
-		intro="Check what changed, confirm who owns this form and add any context for the agent. Then sign off."
+		intro="Check what changed, confirm who owns this journey and add any context for the agent. Then sign off."
 	/>
 
 	<div class="owner-review">
@@ -221,7 +221,7 @@
 							{changes.unchanged} of {stateCount} states are unchanged
 						</p>
 					{:else}
-						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">New form</h3>
+						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">New journey</h3>
 						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">
 							There is no live version to compare with, so every state is new.
 						</p>
@@ -288,7 +288,7 @@
 						Agent context <span class="govuk-!-font-weight-regular">(optional)</span>
 					</h3>
 					<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
-						Information the agent can use every time the form is used.
+						Information the agent can use every time the journey is used.
 					</p>
 					<div
 						class="govuk-form-group govuk-!-margin-bottom-0"
@@ -338,14 +338,14 @@
 					onsubmit={signOffAndPublish}
 				>
 					<div class="owner-review__panel owner-review__fill">
-						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Form</h3>
+						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Journey</h3>
 						<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">
 							{data.workflow.manifest.description}
 						</p>
 						<hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Owner</h3>
 						<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
-							Accountable for this form once it is live.
+							Accountable for this journey once it is live.
 						</p>
 						<!-- Two fields to a row, as the details are short and full width fields would look as if they needed more.
 							An email address is often long, such as a team inbox, so it has a row of its own. -->

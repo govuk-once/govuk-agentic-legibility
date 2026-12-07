@@ -91,9 +91,9 @@ export function ownerDetailsProblems(details: OwnerDetails): OwnerDetailsProblem
 	if (!details.lastName.trim())
 		problems.push({ field: 'lastName', message: 'Enter the last name of the owner' });
 	if (!details.department.trim())
-		problems.push({ field: 'department', message: 'Enter the department that owns the form' });
+		problems.push({ field: 'department', message: 'Enter the department that owns the journey' });
 	if (!details.team.trim())
-		problems.push({ field: 'team', message: 'Enter the team that owns the form' });
+		problems.push({ field: 'team', message: 'Enter the team that owns the journey' });
 	if (!details.email.trim())
 		problems.push({ field: 'email', message: 'Enter the email address of the owner' });
 	else if (!z.email().safeParse(details.email.trim()).success) {

@@ -13,9 +13,9 @@ declare global {
 		interface PageState {
 			// The process open in the editor, so the Back button goes back to the one before.
 			processId?: string;
-			// What Publish passes to the page after it, because the draft the form came from is deleted when it is
+			// What Publish passes to the page after it, because the draft the journey came from is deleted when it is
 			// published.
-			published?: Pick<Manifest, 'description' | 'version' | 'contact'>;
+			published?: Pick<Manifest, 'description' | 'version'>;
 		}
 	}
 }

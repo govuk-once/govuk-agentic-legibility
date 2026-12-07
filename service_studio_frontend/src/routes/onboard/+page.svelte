@@ -120,7 +120,7 @@
 
 				{#if data.drafts.length === 0}
 					<p class="govuk-body govuk-!-margin-bottom-0">
-						You have no saved drafts. Choose Save draft in the editor to keep a form you are working
+						You have no saved drafts. Choose Save draft in the editor to keep what you are working
 						on.
 					</p>
 				{:else}

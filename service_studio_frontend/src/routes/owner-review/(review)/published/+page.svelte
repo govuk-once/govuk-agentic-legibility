@@ -5,12 +5,12 @@
 	import ReviewStep from '$lib/components/ReviewStep.svelte';
 	import { publishedStages } from '$lib/components/progress-stages';
 
-	// What Publish passed on about the form. Its draft has been deleted, so this is the only place it is held. It is
+	// What Publish passed on about the journey. Its draft has been deleted, so this is the only place it is held. It is
 	// not there when the page is reloaded or opened directly, because it comes with the navigation from Publish.
 	const published = $derived(page.state.published);
 
-	// When the form was published. Publishing does not send it anywhere yet, so this is when the page was opened, which
-	// is straight after Publish was chosen.
+	// When the journey was published. Publishing does not send it anywhere yet, so this is when the page was opened,
+	// which is straight after Publish was chosen.
 	const publishedAt = new Date();
 	const publishedDate = publishedAt.toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -22,29 +22,26 @@
 		minute: '2-digit'
 	});
 
-	// What has happened now the form is published. These describe how publishing will work once it sends the form to
-	// the workflow server, so for now they are what the design says.
-	const nextSteps = $derived([
+	// What has happened now the journey is published. These change when publishing sends it to the workflow server.
+	const nextSteps = [
 		{
-			key: 'The form is live',
+			key: 'Your files',
 			value:
-				'People can start using it now. Anyone already part way through finishes on the version before.'
+				'A zip file has been downloaded. It holds the workflow manifest and a file for each process.'
 		},
 		{
-			key: 'You have been emailed',
-			value: `A copy of this sign off went to ${published?.contact}.`
+			key: 'Your draft',
+			value: 'The draft has been deleted, so keep the zip file.'
 		},
-		{ key: 'The team has been told', value: 'The department team can see it is published.' },
 		{
-			key: 'Changing it later',
-			value:
-				'Any change creates a new version. It goes back through technical review and owner review before it is published.'
+			key: 'Going live',
+			value: 'People cannot use the journey yet, because it is not sent to the workflow server.'
 		}
-	]);
+	];
 </script>
 
 <svelte:head>
-	<title>Form published | Service Studio</title>
+	<title>Journey published | Service Studio</title>
 </svelte:head>
 
 <Progress stages={publishedStages} />
@@ -52,31 +49,31 @@
 <main>
 	{#if !published}
 		<div class="published__banner">
-			<h1 class="govuk-heading-xl">Form published</h1>
+			<h1 class="govuk-heading-xl">Journey published</h1>
 			<p class="govuk-body">
-				This page shows a form straight after it is published. <a
+				This page shows a journey straight after it is published. <a
 					class="govuk-link"
 					href={resolve('/onboard')}
 				>
 					Go to the start page
 				</a>
-				to start a new form or open one of your drafts.
+				to start a new journey or open one of your drafts.
 			</p>
 		</div>
 	{:else}
 		<div class="published__banner">
 			<div class="govuk-panel govuk-panel--confirmation govuk-!-margin-bottom-0">
-				<h1 class="govuk-panel__title">Form published</h1>
+				<h1 class="govuk-panel__title">Journey published</h1>
 				<div class="govuk-panel__body govuk-!-font-size-19">
-					{published.description} is now live. Version {published.version}, published {publishedDate}
-					at {publishedTime}.
+					{published.description}<br />
+					Version {published.version}, published {publishedDate} at {publishedTime}
 				</div>
 			</div>
 		</div>
 
 		<ReviewStep
 			heading="What happens next"
-			hint="Nothing more is needed from you. We have told the people involved."
+			hint="Nothing more is needed from you. Developers can test the files."
 		>
 			<dl class="govuk-summary-list published__list">
 				{#each nextSteps as step (step.key)}

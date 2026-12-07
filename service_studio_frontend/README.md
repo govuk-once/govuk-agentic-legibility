@@ -80,7 +80,7 @@ After editing, a form goes to its owner to review and sign off. The technical si
 
 * `/edit?view=developer` opens the editor in its developer view.
 * `/owner-review` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
-* `/owner-review/published` confirms the form is published. Publishing downloads the workflow as a zip and deletes the draft, but does not send it anywhere yet. Start a new journey goes back to the start page.
+* `/owner-review/published` confirms the form or service is published. Publishing downloads the workflow as a zip and deletes the draft, but does not send it anywhere yet. Start a new journey goes back to the start page.
 
 The editor and the owner review both work on the saved draft that is open in the browser tab, described under Saved drafts below. The owner review says there is nothing to review when no draft is open, or when the draft has not been sent to review.
 
