@@ -20,9 +20,7 @@ import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 	2. A draft end is promoted once a line leads to it from a state, which then ends the journey there.
 	3. A draft decision is promoted once a state leads to it and it leads to two or more states, which become
 	   ways on from that state. A draft end that the decision leads to counts as one of them, and is made into an
-	   end state in the same change, because otherwise each would wait for the other to be promoted first.
-	4. Promoting one draft can make another ready, so promotion repeats until nothing more changes.
-*/
+	   end state in the same change, because otherwise each would wait for the other to be promoted first.*/
 
 export type DraftKind = 'condition' | 'start' | 'end';
 
@@ -147,22 +145,30 @@ export function drawRealLine(
 	return { ok: false, reason: 'A line must join two steps.' };
 }
 
-// The codes of the states a list of lines leads to, or comes from, without repeats and in the order drawn.
-function stateCodes(ends: Endpoint[]): string[] {
-	return [...new Set(ends.flatMap((end) => (end.kind === 'state' ? [end.code] : [])))];
+// The change made by promoting one draft, and the state each draft end became in the same change, by the id of the
+// draft, so they can be taken off the canvas with the decision that leads to them.
+type DraftPromotion = { result: EditResult; endStates: Record<string, string> };
+
+// Tells whether an end of a line is the draft with the given id.
+function isDraft(end: Endpoint, id: string): boolean {
+	return end.kind === 'draft' && end.id === id;
+}
+
+// The code of the first state among the ends of some lines, in the order drawn.
+function firstState(ends: Endpoint[]): string | undefined {
+	return ends.find((end) => end.kind === 'state')?.code;
 }
 
 /**
  * Promotes a draft decision together with the draft ends it leads to. Each end is added to the process first, so
- * the decision can lead to it, and the ways on keep the order the lines were drawn in. The result also carries the
- * state each draft end became, by the id of the draft, so they can be taken off the canvas with the decision.
+ * the decision can lead to it, and the ways on keep the order the lines were drawn in.
  */
 function promoteDecision(
 	process: WorkingProcess,
 	set: DraftSet,
 	source: string,
 	outgoing: DraftLine[]
-): { result: EditResult; endStates: Record<string, string> } | undefined {
+): DraftPromotion | undefined {
 	const isDraftEnd = (end: Endpoint) =>
 		end.kind === 'draft' && set.drafts.some((draft) => draft.id === end.id && draft.kind === 'end');
 	const ways = outgoing
@@ -189,10 +195,31 @@ function promoteDecision(
 }
 
 /**
+ * Makes one draft part of the process, or gives nothing back when it does not have enough joined to it yet.
+ */
+function promoteDraft(
+	process: WorkingProcess,
+	set: DraftSet,
+	draft: Draft
+): DraftPromotion | undefined {
+	const outgoing = set.lines.filter((line) => isDraft(line.source, draft.id));
+	const incoming = set.lines.filter((line) => isDraft(line.target, draft.id));
+	const target = firstState(outgoing.map((line) => line.target));
+	const source = firstState(incoming.map((line) => line.source));
+
+	if (draft.kind === 'start') {
+		if (target === undefined) return undefined;
+		return { result: { ok: true, process: setStart(process, target) }, endStates: {} };
+	}
+	if (source === undefined) return undefined;
+	if (draft.kind === 'end') return { result: endJourneyAt(process, source), endStates: {} };
+	return promoteDecision(process, set, source, outgoing);
+}
+
+/**
  * Makes every draft that has enough joined to it part of the process, and replaces each with the real
- * thing. Lines that led to a draft that has become a state now lead to that state, so the drafts they came
- * from can be promoted next. A draft that cannot be promoted because the process refuses the change keeps its
- * place, loses the lines that were refused, and the reason is returned.
+ * thing. A draft that cannot be promoted because the process refuses the change keeps its place, loses the lines
+ * that were refused, and the reason is returned.
  */
 export function promoteDrafts(process: WorkingProcess, set: DraftSet): Promotion {
 	let current = process;
@@ -201,55 +228,35 @@ export function promoteDrafts(process: WorkingProcess, set: DraftSet): Promotion
 	const becameStates: Record<string, string> = {};
 	const reasons: string[] = [];
 
-	// Promoting one draft can make another ready, so each pass starts again from the first draft.
-	let changed = true;
-	while (changed) {
-		changed = false;
+	// A draft end that a decision made real has no lines left when its own turn comes, so it is not promoted twice.
+	for (const draft of set.drafts) {
+		const promoted = promoteDraft(current, remaining, draft);
+		if (!promoted) continue;
+		const { result, endStates } = promoted;
 
-		for (const draft of remaining.drafts) {
-			const outgoing = remaining.lines.filter(
-				(line) => line.source.kind === 'draft' && line.source.id === draft.id
+		if (!result.ok) {
+			// The refused lines are dropped so the same reason is not given again. The draft stays for another try.
+			reasons.push(result.reason);
+			const refused = remaining.lines.filter(
+				(line) => isDraft(line.source, draft.id) || isDraft(line.target, draft.id)
 			);
-			const incoming = remaining.lines.filter(
-				(line) => line.target.kind === 'draft' && line.target.id === draft.id
+			remaining = removeFromDrafts(
+				remaining,
+				[],
+				refused.map((line) => line.id)
 			);
-			const targets = stateCodes(outgoing.map((line) => line.target));
-			const sources = stateCodes(incoming.map((line) => line.source));
-
-			let result: EditResult | undefined;
-			// The draft ends that a decision made real in the same change, which leave the canvas with it.
-			let promotedEnds: Record<string, string> = {};
-			if (draft.kind === 'start' && targets.length > 0)
-				result = { ok: true, process: setStart(current, targets[0]) };
-			if (draft.kind === 'end' && sources.length > 0) result = endJourneyAt(current, sources[0]);
-			if (draft.kind === 'condition' && sources.length > 0) {
-				const decision = promoteDecision(current, remaining, sources[0], outgoing);
-				result = decision?.result;
-				promotedEnds = decision?.endStates ?? {};
-			}
-			if (!result) continue;
-
-			if (!result.ok) {
-				// The refused lines are dropped so the same reason is not given again. The draft stays for another try.
-				reasons.push(result.reason);
-				const refused = new Set([...incoming, ...outgoing].map((line) => line.id));
-				remaining = removeFromDrafts(remaining, [], [...refused]);
-				changed = true;
-				break;
-			}
-
-			current = result.process;
-			// A start leads to a state that is already drawn. An end or a decision is a new state, drawn where its draft was.
-			if (draft.kind !== 'start' && result.code) becameStates[draft.id] = result.code;
-			Object.assign(becameStates, promotedEnds);
-			// A decision that has just been made is shown, so its ways on can be set straight away.
-			if (draft.kind === 'condition') selectCode = result.code;
-
-			// The draft is replaced by the real thing, so it goes with every line that touched it.
-			remaining = removeFromDrafts(remaining, [draft.id, ...Object.keys(promotedEnds)], []);
-			changed = true;
-			break;
+			continue;
 		}
+
+		current = result.process;
+		// A start leads to a state that is already drawn. An end or a decision is a new state, drawn where its draft was.
+		if (draft.kind !== 'start' && result.code) becameStates[draft.id] = result.code;
+		Object.assign(becameStates, endStates);
+		// A decision that has just been made is shown, so its ways on can be set straight away.
+		if (draft.kind === 'condition') selectCode = result.code;
+
+		// The draft is replaced by the real thing, so it goes with every line that touched it.
+		remaining = removeFromDrafts(remaining, [draft.id, ...Object.keys(endStates)], []);
 	}
 
 	return { process: current, set: remaining, selectCode, becameStates, reasons };
