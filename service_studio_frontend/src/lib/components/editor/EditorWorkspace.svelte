@@ -144,11 +144,19 @@
 	// choosing a state closes it and opening it closes the card.
 	let settingsOpen = $state(false);
 
-	// Highlights a state without opening its card, which is what choosing a row in the developer view does. The page
-	// calls it too, when a problem is chosen in the bar along the bottom.
-	export function highlight(code: string | null) {
+	// Highlights a state without opening its card, which is what choosing a row in the developer view does.
+	function highlight(code: string | null) {
 		settingsOpen = false;
 		if (code !== selection.code) selection = { code, open: false };
+	}
+
+	let canvas = $state<ProcessCanvas>();
+
+	// Highlights a state and moves the graph to it, which the page calls when a problem is chosen in the bar along the
+	// bottom. A problem about the whole process has no state, so it only clears the highlight.
+	export function goToState(code: string | null) {
+		highlight(code);
+		if (code) canvas?.goToState(code);
 	}
 
 	// Highlights a state and opens its card when it has one, which is what choosing a box on the graph, the Edit
@@ -237,6 +245,7 @@
 			<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its
 				card too, ready for its words to be typed. -->
 			<ProcessCanvas
+				bind:this={canvas}
 				{process}
 				{graph}
 				{paletteTools}

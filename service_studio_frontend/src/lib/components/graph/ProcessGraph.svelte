@@ -312,6 +312,23 @@
 	}
 
 	/**
+	 * Moves the canvas to a state, zoomed so its words can be read. A state hidden with the error states is not on the
+	 * graph, so the canvas stays where it is. The state is kept in the upper part of the canvas, because the open list
+	 * of problems lies over the lower part.
+	 */
+	export function goToState(code: string) {
+		const id = nodeIdOf({ kind: 'state', code });
+		if (id) {
+			flow.fitView({
+				...fitViewOptions,
+				padding: { bottom: '60%' },
+				nodes: [{ id }],
+				duration: 300
+			});
+		}
+	}
+
+	/**
 	 * Tells Svelte Flow whether a line being dragged may land where it is. It only does when both ends are
 	 * something the page can draw a line for and the page agrees, so a refused line never snaps on.
 	 */

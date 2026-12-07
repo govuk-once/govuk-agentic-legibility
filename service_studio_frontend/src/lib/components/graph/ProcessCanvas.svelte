@@ -111,6 +111,13 @@
 		reorder
 	}: Props = $props();
 
+	let processGraph = $state<ProcessGraph>();
+
+	// Moves the canvas to a state, for the editor, which has no hold on the graph itself.
+	export function goToState(code: string) {
+		processGraph?.goToState(code);
+	}
+
 	/**
 	 * Makes drafts that now have enough joined to them part of the process. The process to start from is given
 	 * when it has just been changed and the editor has not caught up yet.
@@ -240,6 +247,7 @@
 		screen falls on the canvas when a shape is dropped from the palette. -->
 	<SvelteFlowProvider>
 		<ProcessGraph
+			bind:this={processGraph}
 			{graph}
 			{showErrorRoutes}
 			{stepOutlineColours}

@@ -214,7 +214,7 @@
 	let workspace = $state<EditorWorkspace>();
 
 	/**
-	 * Highlights the state a problem is about, opening its process first when it is not the one on the graph. The
+	 * Goes to the state a problem is about, opening its process first when it is not the one on the graph. The
 	 * workspace is shown afresh for another process, so the new one has to be in place before it is called.
 	 */
 	async function goToProblem(id: string, code: string | null) {
@@ -222,7 +222,7 @@
 			openProcess(id);
 			await tick();
 		}
-		workspace?.highlight(code);
+		workspace?.goToState(code);
 	}
 </script>
 
