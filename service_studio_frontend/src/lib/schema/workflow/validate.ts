@@ -5,6 +5,7 @@ import {
 	placeholderMessage,
 	placeholderQuestion
 } from '$lib/schema/frontend/placeholders';
+import { exceptionStatus } from '$lib/schema/workflow/end-state';
 import { processSchema, type Process } from '$lib/schema/workflow/process';
 import { journeyOrder, reachableInOrder } from '$lib/schema/frontend/journey-order';
 import {
@@ -356,6 +357,8 @@ function findJourneyErrors(process: WorkingProcess): {
 	}
 
 	for (const code of firstStatesOfLoosePieces(process)) {
+		const state = process.states[code];
+		if (state.state_type === 'end' && state.status === exceptionStatus) continue;
 		problems.push({ path: `states.${code}`, state: code, ...wordsFor('not_joined') });
 	}
 

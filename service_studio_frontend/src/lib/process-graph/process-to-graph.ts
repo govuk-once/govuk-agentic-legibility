@@ -1,6 +1,7 @@
 import { journeyOrder } from '$lib/schema/frontend/journey-order';
 import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 import { isErrorKind, routesOf } from '$lib/schema/frontend/routes';
+import { exceptionStatus } from '$lib/schema/workflow/end-state';
 import { estimateStepNodeHeight, estimateStepNodeWidth } from '$lib/graph-kit/node-sizing';
 import type {
 	ModuleGroup,
@@ -52,14 +53,29 @@ function reachableNodes(edges: ProcessEdge[], from: string[]): Set<string> {
 export type GraphVisibility = { showErrorRoutes: boolean };
 
 /**
- * Returns the part of a graph that is shown. With error routes on this is the whole graph, and with them off the
- * error routes and the states only they lead to are taken out.
+ * Returns the part of a graph that is shown. An exception end that nothing leads to is never shown. With error routes
+ * on the rest of the graph is shown, and with them off the error routes and the states only they lead to are taken
+ * out.
  */
 export function visibleGraph(
 	graph: ProcessGraphElements,
 	{ showErrorRoutes }: GraphVisibility
 ): ProcessGraphElements {
-	return showErrorRoutes ? graph : withoutErrorRoutes(graph);
+	const shown = withoutLooseExceptionEnds(graph);
+	return showErrorRoutes ? shown : withoutErrorRoutes(shown);
+}
+
+/**
+ * Takes out each exception end that nothing leads to. It is kept in the process for the executor, and is allowed to
+ * be joined to nothing, so a dot floating on the canvas would look like a mistake.
+ */
+function withoutLooseExceptionEnds(graph: ProcessGraphElements): ProcessGraphElements {
+	const targets = new Set(graph.edges.map((edge) => edge.target));
+	const nodes = graph.nodes.filter(
+		(node) =>
+			node.type !== 'terminal' || node.data.status !== exceptionStatus || targets.has(node.id)
+	);
+	return { ...graph, nodes };
 }
 
 /**

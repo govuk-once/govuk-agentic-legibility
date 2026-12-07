@@ -11,6 +11,10 @@ export const completionStatusSchema = z.enum([
 	'needs_attention'
 ]);
 
+// The status of an end for a system problem. The executor may go to it without a route, so it is the only end that
+// can be joined to nothing.
+export const exceptionStatus: CompletionStatus = 'needs_attention';
+
 // Finishes the process. A sub process hands its return value back to the state that invoked it.
 export const endStateSchema = z.strictObject({
 	state_type: z.literal('end'),
