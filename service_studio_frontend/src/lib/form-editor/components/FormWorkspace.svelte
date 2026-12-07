@@ -1,13 +1,6 @@
-<script module lang="ts">
-	// The ways the form can be shown: as a graph, or as the list a developer uses to set up the technical steps and the
-	// settings of the whole workflow.
-	export type EditorView = 'graph' | 'developer';
-</script>
-
 <script lang="ts">
 	import type { ContextItem } from '$lib/components/context';
 	import ProcessCanvas from '$lib/process-graph/ProcessCanvas.svelte';
-	import StateCard from '$lib/process-graph/StateCard.svelte';
 	import StepRail from '$lib/process-graph/StepRail.svelte';
 	import type { DraftSet } from '$lib/process-graph/drafts';
 	import type {
@@ -37,7 +30,6 @@
 		WorkingState
 	} from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
-	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
 	import { withRoutesForNewOptions } from '$lib/modules/option-routes';
@@ -45,19 +37,9 @@
 	import { formStepBlock, statesRemovedWith } from '$lib/form-editor/step-blocks';
 	import { wayOutLabels } from '$lib/form-editor/decision-rows';
 	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
-	import {
-		answerKindLabels,
-		stateHeading,
-		stateLabels,
-		stateOutlineColours,
-		stateTagColours
-	} from '$lib/form-editor/state-labels';
-	import { stepValuesSummary } from '$lib/form-editor/step-values/step-values';
+	import { stateHeading, stateOutlineColours } from '$lib/form-editor/state-labels';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import { callWithEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';
-	import { describeDuration } from '$lib/process-graph/describe-value';
-	import { durationFrom } from '$lib/schema/workflow/durations';
-	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
 	import ApiCallPanel from '$lib/form-editor/components/ApiCallPanel.svelte';
@@ -69,6 +51,8 @@
 	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
 	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
 	import StateEditCard from '$lib/form-editor/components/StateEditCard.svelte';
+	import DeveloperView from '$lib/form-editor/components/DeveloperView.svelte';
+	import ViewToggle, { type EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 	import WorkflowSettingsPanel from '$lib/form-editor/components/WorkflowSettingsPanel.svelte';
 
 	interface Props {
@@ -149,27 +133,15 @@
 	// The problems with the form, worked out again with every change, so the bar along the bottom always shows what
 	// is wrong now and a problem that is fixed leaves it. The developer steps are checked as well as how the journey
 	// connects.
-	const errors = $derived([...journeyErrors(process), ...developerErrors(process)]);
-	const warnings = $derived([...journeyWarnings(process), ...developerWarnings(process)]);
-
-	const problems = $derived(listProblems(errors, warnings));
-
-	// The problems bar and the strip on the canvas both use this, so they name a state in the same words.
-	const placeOf = (code: string) => problemPlace(process, rows, code);
-
-	// The states with at least one error or warning, so the developer view can tint the steps that still need an edit.
-	const statesWithProblems = $derived(
-		new Set(problems.flatMap(({ problem }) => (problem.state ? [problem.state] : [])))
-	);
-
-	// The API Call steps in journey order, and those not connected to Flex yet, for the Flex banner in the developer
-	// view. Not connected is the same warning the problems bar shows, so the banner and the bar always agree.
-	const apiCallRows = $derived(rows.filter((row) => row.stateType === 'api_call'));
-	const unconnectedRows = $derived(
-		apiCallRows.filter((row) =>
-			warnings.some((problem) => problem.kind === 'not_connected' && problem.state === row.stateId)
+	const problems = $derived(
+		listProblems(
+			[...journeyErrors(process), ...developerErrors(process)],
+			[...journeyWarnings(process), ...developerWarnings(process)]
 		)
 	);
+
+	// The problems bar, the strip on the canvas and the Flex banner all use this, so they name a state in the same words.
+	const placeOf = (code: string) => problemPlace(process, rows, code);
 
 	// The sample hints for this form, while they are shown. They are not worked out from the form yet.
 	const hints = $derived(showHints ? (sampleHints[process.process_id] ?? []) : []);
@@ -224,25 +196,6 @@
 			? 'Nothing yet'
 			: (targets.find((option) => option.stateId === target)?.label ?? target);
 	}
-
-	/**
-	 * Says in a few words what a state does technically, for the developer view. A developer step shows its main
-	 * values as the schema holds them, an input the kind of answer it takes, and a decision how many routes leave it.
-	 */
-	function technicalDetail(state: WorkingState): string {
-		if (state.state_type === 'input') return answerKindLabels[state.schema.kind];
-		if (state.state_type === 'choice') return `${state.rules.length + 1} routes`;
-		return stepValuesSummary(state);
-	}
-
-	// The settings of the whole workflow in a line, for the row at the top of the developer view. A call is tried as
-	// many times as max_attempts says, the first try included.
-	const settingsSummary = $derived.by(() => {
-		const settings = workflowSettingsOf(manifest);
-		const callTimeout = describeDuration(durationFrom(Number(settings.callTimeout), 'seconds'));
-		const tries = settings.attempts === '1' ? 'once' : `${settings.attempts} times`;
-		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API Calls time out after ${callTimeout} and are tried ${tries}.`;
-	});
 
 	// Whether the panel of the workflow settings is open on the right. It takes the place of a state's card, so
 	// choosing a state closes it and opening it closes the card.
@@ -343,27 +296,6 @@
 	}
 </script>
 
-{#snippet viewToggle()}
-	<div class="view-toggle" role="group" aria-label="View">
-		<button
-			class="view-toggle__button"
-			type="button"
-			aria-pressed={view === 'graph'}
-			onclick={() => (view = 'graph')}
-		>
-			Graph
-		</button>
-		<button
-			class="view-toggle__button"
-			type="button"
-			aria-pressed={view === 'developer'}
-			onclick={() => (view = 'developer')}
-		>
-			Developer
-		</button>
-	</div>
-{/snippet}
-
 <div class="form-workspace">
 	<!-- The module menu adds shapes to the graph, so it is only shown with the graph. -->
 	{#if showModules && view === 'graph'}
@@ -373,7 +305,7 @@
 	<div class="form-workspace__body">
 		{#if view === 'graph'}
 			<!-- The toggle lies over the top left corner of the graph, so the graph keeps its full height. -->
-			<div class="form-workspace__graph-toggle">{@render viewToggle()}</div>
+			<div class="form-workspace__graph-toggle"><ViewToggle bind:view /></div>
 
 			<!-- Choosing a box or a diamond on the graph opens its card, and a step that has just been added opens its
 				card too, ready for its words to be typed. -->
@@ -399,111 +331,20 @@
 				reorder={reorderFor}
 			/>
 		{:else}
-			<!-- The developer view lists the steps of the graph, which move up and down in the same way as on the graph.
-				Each row says what the step does technically. The steps a developer sets up are tinted green when ready and yellow
-				when they need a fix, and the others can still be opened. -->
-			<div class="form-workspace__list">
-				<div class="form-workspace__list-toggle form-workspace__developer-toolbar">
-					{@render viewToggle()}
-					<!-- The Flex banner says how many API Call steps still need connecting and opens the first of them. It is
-						yellow while any need connecting and green once every one is, in the same colours as the developer
-						rows, and a form with no API Calls has no banner. -->
-					{#if apiCallRows.length > 0}
-						{@const firstUnconnected = unconnectedRows[0]}
-						<div
-							class={[
-								'form-workspace__flex-banner',
-								firstUnconnected
-									? 'form-workspace__flex-banner--needs-fix'
-									: 'form-workspace__flex-banner--ready'
-							]}
-						>
-							<span class="flex-connection-panel__mark" aria-hidden="true"></span>
-							<p class="govuk-body-s govuk-!-margin-bottom-0">
-								{#if firstUnconnected}
-									{unconnectedRows.length} unconnected Flex {unconnectedRows.length === 1
-										? 'endpoint'
-										: 'endpoints'}
-								{:else}
-									All endpoints connected to Flex
-								{/if}
-							</p>
-							{#if firstUnconnected}
-								<button
-									type="button"
-									class="govuk-link govuk-body-s govuk-!-margin-bottom-0 form-workspace__flex-banner-link"
-									onclick={() => openCard(firstUnconnected.stateId)}
-								>
-									{placeOf(firstUnconnected.stateId).linkText}
-								</button>
-							{/if}
-						</div>
-					{/if}
-				</div>
-
-				<div
-					class={[
-						'form-workspace__settings-row',
-						settingsOpen && 'form-workspace__settings-row--open'
-					]}
-				>
-					<span class="icon-tile"><ModuleIcon name="workflow_settings" /></span>
-					<div class="form-workspace__settings-text">
-						<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
-							Workflow settings
-						</p>
-						<p class="govuk-body-s govuk-!-margin-bottom-0 secondary-text">{settingsSummary}</p>
-					</div>
-					<button
-						type="button"
-						class="govuk-link govuk-body-s govuk-!-margin-bottom-0 form-workspace__settings-edit"
-						onclick={openSettings}
-					>
-						Edit<span class="govuk-visually-hidden"> workflow settings</span>
-					</button>
-				</div>
-
-				<!-- The headings name the columns for a sighted person. Each row is named in full to a screen reader, so the
-					headings are hidden from it. -->
-				<div class="form-workspace__list-headings" aria-hidden="true">
-					<span></span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">No.</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Step</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Type</span>
-					<span class="govuk-body-s govuk-!-margin-bottom-0">Technical detail</span>
-					<span></span>
-				</div>
-
-				{#each rows as row (row.stateId)}
-					{@const state = process.states[row.stateId]}
-					{@const isDeveloperStep = formDeveloperStateTypes.includes(state.state_type)}
-					<StateCard
-						stateId={row.stateId}
-						number={row.number}
-						title={row.title}
-						tagLabel={stateLabels[row.stateType]}
-						tagColour={stateTagColours[row.stateType]}
-						selected={row.stateId === selectedStateId}
-						tint={isDeveloperStep
-							? statesWithProblems.has(row.stateId)
-								? 'needs-fix'
-								: 'ready'
-							: undefined}
-						reorder={reorderFor(row.stateId)}
-						onSelect={highlight}
-						onEdit={openCard}
-					>
-						<p
-							class={[
-								'govuk-body govuk-!-margin-bottom-0 form-workspace__cell',
-								isDeveloperStep ? 'schema-value' : 'secondary-text'
-							]}
-						>
-							{technicalDetail(state)}
-						</p>
-					</StateCard>
-				{/each}
-			</div>
+			<DeveloperView
+				{process}
+				{manifest}
+				{rows}
+				{problems}
+				{placeOf}
+				bind:view
+				{selectedStateId}
+				onSelect={highlight}
+				onEdit={openCard}
+				{reorderFor}
+				{settingsOpen}
+				onEditSettings={openSettings}
+			/>
 		{/if}
 
 		<!-- The card of the chosen state opens on the right, beside the graph or the developer view. The workflow settings open
@@ -709,116 +550,6 @@
 		narrower than 620px. */
 	.form-workspace__panel--wide {
 		flex-basis: max(620px, 43%);
-	}
-
-	/* The developer view's list takes the width the graph had, and scrolls on its own. It is a grid whose columns are
-		the arrows, the number, the step, the type, the technical detail and Edit. Each row takes these columns from it,
-		so the columns line up. The type column is wider than its longest tag, which leaves a gap before the technical
-		detail, and the step column takes two parts of the space left to the three parts the technical detail takes. Its
-		panel is wide, so on a smaller screen the step and its technical detail keep a readable width and the list
-		scrolls sideways instead of squeezing them over each other. */
-	.form-workspace__list {
-		flex: 1 1 auto;
-		min-width: 0;
-		overflow: auto;
-		display: grid;
-		grid-template-columns: auto auto minmax(150px, 2fr) 150px minmax(150px, 3fr) auto;
-		align-content: start;
-		column-gap: 15px;
-	}
-
-	/* The toggle stays at the top while the list scrolls under it, so the graph is always one click away. It is drawn
-		above the rows, which are positioned so their arrows sit over their click targets. */
-	.form-workspace__list-toggle {
-		position: sticky;
-		top: 0;
-		z-index: 2;
-		grid-column: 1 / -1;
-		padding: 15px 40px;
-		background-color: #ffffff;
-	}
-
-	/* In the developer view the Flex banner sits beside the toggle and takes the rest of the row. The row stretches
-		the banner to the height of the toggle, and its right padding matches the rows below, so the banner ends level
-		with their Edit links. */
-	.form-workspace__developer-toolbar {
-		display: flex;
-		align-items: stretch;
-		gap: 15px;
-		padding-right: 20px;
-	}
-
-	/* The link is pushed to the right of the banner. */
-	.form-workspace__flex-banner {
-		flex: 1 1 auto;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 0 15px;
-	}
-
-	/* The same pale yellow and pale green as the developer rows that need a fix and those that are ready. */
-	.form-workspace__flex-banner--needs-fix {
-		background-color: #fffdf2;
-	}
-
-	/* The square is orange while a call still needs connecting, so it does not read as connected. */
-	.form-workspace__flex-banner--needs-fix .flex-connection-panel__mark {
-		background-color: #f7996a;
-	}
-
-	.form-workspace__flex-banner--ready {
-		background-color: #f3f9f9;
-	}
-
-	.form-workspace__flex-banner-link {
-		margin-left: auto;
-		white-space: nowrap;
-	}
-
-	.form-workspace__list-headings {
-		display: grid;
-		grid-column: 1 / -1;
-		grid-template-columns: subgrid;
-		padding: 10px 20px 10px 40px;
-		background-color: #f3f2f1;
-		border-bottom: 1px solid #b1b4b6;
-	}
-
-	/* A cell of a row that holds text of any length, which wraps inside its column rather than widening it. */
-	.form-workspace__cell {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		min-width: 0;
-	}
-
-	/* The settings of the whole workflow sit above the steps, because they apply to every step. */
-	.form-workspace__settings-row {
-		grid-column: 1 / -1;
-		display: flex;
-		align-items: center;
-		gap: 15px;
-		padding: 15px 20px 15px 40px;
-		border-top: 1px solid #b1b4b6;
-		border-bottom: 1px solid #b1b4b6;
-	}
-
-	/* The same blue as a selected row, while the settings are open in the panel. */
-	.form-workspace__settings-row--open {
-		background-color: #e8f1f8;
-	}
-
-	.form-workspace__settings-text {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-	}
-
-	/* Pushed to the far right of the row, where the steps below have their Edit links. */
-	.form-workspace__settings-edit {
-		margin-left: auto;
-		align-self: flex-start;
 	}
 
 	@media (max-width: 900px) {

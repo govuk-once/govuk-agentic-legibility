@@ -17,7 +17,8 @@
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import { formCounts } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
-	import FormWorkspace, { type EditorView } from '$lib/form-editor/components/FormWorkspace.svelte';
+	import FormWorkspace from '$lib/form-editor/components/FormWorkspace.svelte';
+	import type { EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 
 	interface Props {
 		// The form to edit. The page edits the process the manifest names as its entry. A form opened from a saved

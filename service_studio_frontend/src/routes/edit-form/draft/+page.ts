@@ -1,6 +1,6 @@
 import type { DraftLoad } from '$lib/drafts/draft-load';
 import { openDraft, readOpenDraft, type SavedDraft } from '$lib/drafts/draft-store';
-import type { EditorView } from '$lib/form-editor/components/FormWorkspace.svelte';
+import type { EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 import type { PageLoad } from './$types';
 
 // The draft is kept in this browser, so the page is built in the browser and never on the server, where there is no
