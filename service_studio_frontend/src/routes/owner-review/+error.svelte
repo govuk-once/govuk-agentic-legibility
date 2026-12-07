@@ -4,7 +4,7 @@
 	import DraftProblemPage from '$lib/components/DraftProblemPage.svelte';
 
 	// The owner review stops here when its form cannot be opened. A form whose problems were listed did not match the
-	// schema, and any other error means there was no form to open.
+	// schema. Any other error says in its message why there is nothing to review.
 	const issues = $derived(page.error?.issues);
 </script>
 
@@ -12,8 +12,8 @@
 	{#snippet missing()}
 		<h1 class="govuk-heading-xl">Nothing to review yet</h1>
 		<p class="govuk-body">
-			There is no form in this browser tab. <a class="govuk-link" href={resolve('/edit-form')}>Open a form</a>, edit it and
-			send it to review to review it here.
+			{page.error?.message}. <a class="govuk-link" href={resolve('/onboard')}>Go to the start page</a> to open one of your drafts,
+			then send it to review.
 		</p>
 	{/snippet}
 </DraftProblemPage>

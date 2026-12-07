@@ -25,7 +25,7 @@ export async function openDraftForReview(): Promise<{ draft: SavedDraft; workflo
 	// Only Send to review leaves a draft at the owner review stage, and Send refuses a form with any problem. A draft
 	// still being edited, reached by typing the address, is treated as nothing to review, so the owner review only
 	// ever sees a form that passed every check.
-	if (opened.draft.stage !== 'Owner review') error(404, { message: 'There is no form ready for owner review in this browser tab' });
+	if (opened.draft.stage !== 'Owner review') error(404, { message: 'The form in this browser tab is still being edited' });
 
 	const parsed = parseWorkflow(opened.draft.workflow);
 	const form = checkLoadedForm(parsed.ok ? { ok: true, workflow: parsed.workflow } : { ok: false, reason: 'invalid', issues: parsed.issues });

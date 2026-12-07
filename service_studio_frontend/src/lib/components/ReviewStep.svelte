@@ -4,40 +4,28 @@
 	/*
 		A section of a page after a review, such as the page shown once a form is published. The heading and a short
 		explanation sit on the left with the content on the right, and the buttons sit in a bar along the bottom.
-		Without a heading the content uses the full width.
 	*/
 
 	interface Props {
-		// The heading and explanation for the left column. Without a heading the content takes the full width.
-		heading?: string;
-		hint?: string;
-		// A short line under the explanation that says where things stand.
-		status?: Snippet;
+		// The heading and explanation for the left column.
+		heading: string;
+		hint: string;
 		children: Snippet;
 		actions: Snippet;
 	}
 
-	let { heading, hint, status, children, actions }: Props = $props();
+	let { heading, hint, children, actions }: Props = $props();
 </script>
 
-{#if heading}
-	<div class="review-step govuk-grid-row">
-		<div class="govuk-grid-column-one-third">
-			<h2 class="govuk-heading-l govuk-!-margin-bottom-4">{heading}</h2>
-			{#if hint}
-				<p class="govuk-hint govuk-!-margin-bottom-4">{hint}</p>
-			{/if}
-			{@render status?.()}
-		</div>
-		<div class="govuk-grid-column-two-thirds">
-			{@render children()}
-		</div>
+<div class="review-step govuk-grid-row">
+	<div class="govuk-grid-column-one-third">
+		<h2 class="govuk-heading-l govuk-!-margin-bottom-4">{heading}</h2>
+		<p class="govuk-hint govuk-!-margin-bottom-4">{hint}</p>
 	</div>
-{:else}
-	<div class="review-step review-step--full-width">
+	<div class="govuk-grid-column-two-thirds">
 		{@render children()}
 	</div>
-{/if}
+</div>
 
 <div class="review-step__actions">
 	<div class="govuk-button-group govuk-!-margin-bottom-0">
@@ -53,11 +41,6 @@
 	}
 
 	/* The top margin pushes the bar to the bottom of the page's main area, which fills the window on a short page. */
-	/* Without the grid row there is no gutter to make up, so the side padding is the full 40px. */
-	.review-step--full-width {
-		padding-inline: 40px;
-	}
-
 	.review-step__actions {
 		margin-top: auto;
 		padding: 20px 40px;
@@ -75,10 +58,6 @@
 	@media (max-width: 640px) {
 		.review-step {
 			padding: 30px 0;
-		}
-
-		.review-step--full-width {
-			padding-inline: 15px;
 		}
 
 		.review-step__actions {

@@ -19,11 +19,12 @@
 		ownerDetailsOf,
 		ownerDetailsProblems,
 		withOwnerDetails,
+		type OwnerDetails,
 		type OwnerDetailsField,
 		type OwnerDetailsProblem
 	} from '$lib/schema/frontend/owner-details';
 	import type { Workflow } from '$lib/schema/workflow/workflow';
-	import type { PageProps } from './$types';
+	import type { PageProps, Snapshot } from './$types';
 
 	let { data }: PageProps = $props();
 
@@ -35,7 +36,8 @@
 	// published as are both worked out against it.
 	const original = $derived(originalWorkflow(data.draft.startedFrom));
 	const changes = $derived(workflowChanges(data.workflow, original));
-	const changeCount = $derived(changes.added + changes.changed + changes.removed);
+	// The workflow settings count as one change, so a form with only its settings changed never says it has none.
+	const changeCount = $derived(changes.added + changes.changed + changes.removed + (changes.settingsChanged ? 1 : 0));
 	const stateCount = $derived(changes.added + changes.changed + changes.unchanged);
 	const version = $derived(publishVersion(data.workflow, original));
 
@@ -48,6 +50,16 @@
 	// while it is open, so only the starting value is read.
 	let details = $state(untrack(() => ownerDetailsOf(data.workflow.manifest)));
 
+	// Keeps what has been typed when the person leaves the page, such as to view the API calls, so it is still there when
+	// they come back with the browser's back button. A different draft may have been opened since, so the draft's id is
+	// kept too and one form's owner is never filled in on another form.
+	export const snapshot: Snapshot<{ draftId: string; typed: OwnerDetails }> = {
+		capture: () => ({ draftId: data.draft.id, typed: $state.snapshot(details) }),
+		restore: ({ draftId, typed }) => {
+			if (draftId === data.draft.id) details = typed;
+		}
+	};
+
 	// The problems found when the person last saved or signed off. They are only shown after that, so an empty field is
 	// not marked as wrong before anything has been typed.
 	let problems = $state<OwnerDetailsProblem[]>([]);
@@ -55,18 +67,15 @@
 	const notesProblem = $derived(problemFor('agentNotes'));
 
 	// The agent context is optional, so the owner details count as added once the owner's own fields pass their check.
-	const agentFields: OwnerDetailsField[] = ['agentPage', 'agentNotes'];
-	const ownerAdded = $derived(ownerDetailsProblems(details).every((problem) => agentFields.includes(problem.field)));
+	const ownerAdded = $derived(ownerDetailsProblems(details).every((problem) => problem.field === 'agentNotes'));
 
-	// The id of each field, so the error summary can link to it. The page for the agent is not asked for on this page,
-	// so its id has no field, but a page the form already holds is kept as it is when the details are saved.
+	// The id of each field, so the error summary can link to it.
 	const fieldIds: Record<OwnerDetailsField, string> = {
 		firstName: 'owner-first-name',
 		lastName: 'owner-last-name',
 		department: 'owner-department',
 		team: 'owner-team',
 		email: 'owner-email',
-		agentPage: 'agent-page',
 		agentNotes: 'agent-notes'
 	};
 
@@ -176,6 +185,9 @@
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">New form</h3>
 						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">There is no live version to compare with, so every state is new.</p>
 					{/if}
+					{#if changes.settingsChanged}
+						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">Workflow settings changed</p>
+					{/if}
 					<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
 						Version {version.version}{version.replaces ? `, replaces live version ${version.replaces}` : ''}
 					</p>
@@ -276,12 +288,10 @@
 			<section class="owner-review__column" aria-labelledby="sign-off">
 				<h2 class="govuk-heading-m govuk-!-margin-bottom-4" id="sign-off">Sign off</h2>
 				<div class="owner-review__panel owner-review__sign-off owner-review__fill">
-					<div>
-						<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">Signing off as</p>
-						<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
-							{ownerAdded ? `${details.firstName.trim()} ${details.lastName.trim()}` : 'No owner added yet'}
-						</p>
-					</div>
+					<p class="govuk-body govuk-!-margin-bottom-1 secondary-text">Signing off as</p>
+					<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">
+						{ownerAdded ? `${details.firstName.trim()} ${details.lastName.trim()}` : 'No owner added yet'}
+					</p>
 					<!-- The same rule as the one under the form name in the owner card, so the two sit level. -->
 					<hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
 

@@ -19,8 +19,6 @@ export interface OwnerDetails {
 	team: string;
 	// Where the owner is contacted, kept as the manifest contact.
 	email: string;
-	// A web page the agent reads for background, kept as the agent_page note.
-	agentPage: string;
 	// Notes the agent can use on every call, kept as the agent_notes note.
 	agentNotes: string;
 }
@@ -55,7 +53,6 @@ export function ownerDetailsOf(manifest: Manifest): OwnerDetails {
 		department: owner === placeholderOwner.owner ? '' : owner,
 		team: textNote(manifest, 'department_team'),
 		email: contact === placeholderOwner.contact ? '' : contact,
-		agentPage: textNote(manifest, 'agent_page'),
 		agentNotes: textNote(manifest, 'agent_notes')
 	};
 }
@@ -67,7 +64,6 @@ export function ownerDetailsOf(manifest: Manifest): OwnerDetails {
 export function withOwnerDetails(manifest: Manifest, details: OwnerDetails): Manifest {
 	// The agent notes are taken out first, so a field that is now empty no longer has a note.
 	const notes = { ...manifest.metadata };
-	delete notes.agent_page;
 	delete notes.agent_notes;
 	return {
 		...manifest,
@@ -78,7 +74,6 @@ export function withOwnerDetails(manifest: Manifest, details: OwnerDetails): Man
 			owner_first_name: details.firstName.trim(),
 			owner_last_name: details.lastName.trim(),
 			department_team: details.team.trim(),
-			...(details.agentPage.trim() && { agent_page: details.agentPage.trim() }),
 			...(details.agentNotes.trim() && { agent_notes: details.agentNotes.trim() })
 		}
 	};
@@ -87,7 +82,7 @@ export function withOwnerDetails(manifest: Manifest, details: OwnerDetails): Man
 /**
  * Lists what must be put right before the details can be saved, in the order the fields are shown. The names, the
  * department, the team and the email are required, because the owner signs off the form and is told when it changes. The agent
- * context is optional, but a page must be a web address and the notes must fit the limit.
+ * context is optional, but the notes must fit the limit.
  */
 export function ownerDetailsProblems(details: OwnerDetails): OwnerDetailsProblem[] {
 	const problems: OwnerDetailsProblem[] = [];
@@ -98,9 +93,6 @@ export function ownerDetailsProblems(details: OwnerDetails): OwnerDetailsProblem
 	if (!details.email.trim()) problems.push({ field: 'email', message: 'Enter the email address of the owner' });
 	else if (!z.email().safeParse(details.email.trim()).success) {
 		problems.push({ field: 'email', message: 'Enter an email address in the correct format, like name@example.gov.uk' });
-	}
-	if (details.agentPage.trim() && !z.url({ protocol: /^https?$/ }).safeParse(details.agentPage.trim()).success) {
-		problems.push({ field: 'agentPage', message: 'Enter a web address in the correct format, like https://www.gov.uk/renew-driving-licence' });
 	}
 	if (details.agentNotes.length > agentNotesLimit) {
 		problems.push({ field: 'agentNotes', message: `Notes for the agent must be ${agentNotesLimit.toLocaleString('en-GB')} characters or fewer` });

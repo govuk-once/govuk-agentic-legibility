@@ -68,20 +68,13 @@ pnpm test
 * `/edit-form/[slug]` is the form editor for one example form.
 * `/edit-form/draft` is the form editor for the draft open in this browser tab.
 
-After editing, a form goes through three stages: the owner review, the technical review, then sign off. The owner adds their details first, a developer then sets up the technical side, and the owner comes back to sign off. The owner and the developer would be different people working at different times. For now drafts are kept in the browser, so the whole order is tried on one computer.
+After editing, a form goes to its owner to review and sign off. The technical side is set up before that, in the developer view of the form editor. The owner and the developer would be different people working at different times. For now drafts are kept in the browser, so the whole order is tried on one computer.
 
-* `/owner-review/form` is the owner review, in three steps with an address each, so the back button works and a step can be linked to:
-  * `/owner-review/form` takes the owner's name, department and email, and optional context for the agent. These are written into the workflow manifest.
-  * `/owner-review/form/review` shows the technical review, the validation checks and the citizen journey. Before the technical review it shows the review as not finished and continues to it. Afterwards the banner shows Sign off, and the page continues to sign off. The technical review counts as finished when every API call is connected and every developer step holds the time a technical review was sent. The validation checks shown are examples. The "Show example problems" tick box shows what the page would look like if a form reached the reviews with problems. A form cannot do that yet, because Send to review needs the full check to pass, and whether it should be allowed is still to be decided.
-  * `/owner-review/form/sign-off` lists what must be done before publishing. Each item turns green when its part of the review is done.
-* `/tech-review/form` is the technical review. A developer sets up the technical side of the form in four steps, each with its own address:
-  * `/tech-review/form` sets the workflow settings: how long one run may last, and the time limit and tries every API call uses unless it sets its own. These are written into the workflow manifest.
-  * `/tech-review/form/flex` lists the API call steps and whether each is connected to a Flex endpoint. `/tech-review/form/flex/[step]` finds an endpoint for one step and writes its method, service, url and body fields into the step. The endpoints are made up examples and the connect process mocked until the real Flex list is ready, and search and filters are inactive.
-  * `/tech-review/form/step-values` lists the developer steps (API calls, assign steps and waits). Each opens a panel where its values are checked and changed, then marked as checked, or closed with Cancel. Which steps are checked is saved with the draft.
-  * `/tech-review/form/review` sums up the review. Send for sign off writes the time it was sent into each developer step, as `tech_review_checked_at` in its metadata, and goes back to the owner review.
+* `/edit-form/draft?view=developer` opens the form editor in its developer view.
+* `/owner-review/form` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
 * `/owner-review/form/published` confirms the form is published. Publishing deletes the draft but does not send the form anywhere yet. Start a new journey goes back to the start page.
 
-The editor and the reviews all work on the saved draft that is open in the browser tab, described under Saved drafts below. Review pages opened without one say there is nothing to review.
+The editor and the owner review both work on the saved draft that is open in the browser tab, described under Saved drafts below. The owner review says there is nothing to review when no draft is open, or when the draft has not been sent to review.
 
 ### Services, experimental
 
@@ -90,32 +83,33 @@ The editor and the reviews all work on the saved draft that is open in the brows
 
 ## Using the form editor
 
-The canvas is on the left and a panel of ordered steps is on the right.
+The canvas is on the left, with a rail of numbered steps on the right. Selecting a step opens its card between them.
 
 * **Adding shapes.** Drag a Question, Message, Decision, Start or End from the palette onto the canvas. A question or a message is added to the form straight away. A decision, start or end is drawn dotted until it is joined up, and then becomes part of the form.
 * **Drawing lines.** Drag from the dot on the edge of a shape to another shape. Letting go on empty canvas adds a new question there, already joined. A second line from a step puts a decision after it.
-* **Editing.** Selecting a node on the canvas or 'edit' in a numbered step in the panel, opens its card in the panel. A question or a message has its words, title, description and hint. A decision names each way out by the answer that leads to it, with where it goes. A developer state, such as the assign that saves a repeated answer, is shown but cannot be edited in this view. Its values are set in the technical review.
-* **Moving and removing.** The arrows on a card in the list move a step up or down the journey, and the graph is arranged again to match. Removing takes out only what was chosen. Nothing is joined up for you, so the pieces left over show what still needs joining.
-* **Where boxes sit.** The graph is arranged when it is opened, when developer states are shown or hidden, and after a move. Otherwise every box keeps its place, and a new shape stays where it was drawn.
+* **Editing.** Selecting a node on the canvas, or its number in the rail, opens its card. A question or a message has its words and title. A decision names each way out by the answer that leads to it, with where it goes. A developer state, such as the assign that saves a repeated answer, is shown but cannot be edited in this view. Its values are set in the developer view.
+* **Developer view.** A developer sets the workflow settings here, connects API calls to Flex endpoints, and sets the values of API calls, assigns and waits. The endpoints are made up examples until the real Flex list is ready.
+* **Moving and removing.** The arrows beside a selected step move it up or down the journey, and the graph is arranged again to match. Removing takes out only what was chosen. Nothing is joined up for you, so the pieces left over show what still needs joining.
+* **Where boxes sit.** The graph is arranged when it is opened, when error states are shown or hidden, and after a move. Otherwise every box keeps its place, and a new shape stays where it was drawn.
 * **Problems.** The bar under the canvas counts the errors and warnings as the form changes. Show problems lists them, with a picture of how to fix each one, and Go to highlights its box on the canvas.
 * **Save draft** saves the form as it is, errors and all, so it can be opened again later.
-* **Send to review** is refused while there are errors. Warnings do not stop it. A form with no errors is saved and goes on to the owner review.
+* **Send to review** is refused while there are errors or warnings. A form with neither is saved and goes on to the owner review.
 
 ## Saved drafts
 
-A form can be saved part way through and opened again later, in the editor or in either review. Drafts are kept in the browser's local storage for now, so they stay on one computer and in one browser.
+A form can be saved part way through and opened again later, in the editor or in the owner review. Drafts are kept in the browser's local storage for now, so they stay on one computer and in one browser.
 
-* **Saving.** In the editor a draft can be saved with errors and warnings, because a draft is a way to stop part way through or to ask for help. On the owner details and workflow settings pages, Save draft runs the same check as Continue and saves nothing until every field passes, because the reviews only open a form that matches the schema. Sending a form to review, and each change made in the technical review, also saves the draft.
-* **What a draft holds.** The form, its name, the stage it was left at, its number of steps, when it was saved, where boxes were dragged to on the canvas, and how far the reviews have got: which developer steps are checked, and whether the owner has read the journey. Shapes placed on the canvas but not joined up, and context added for the agent, are not saved.
-* **Opening a draft.** The start page lists every draft under Your drafts, newest first, with a tag for its stage. Choosing one opens it at the stage it was left at. The browser tab remembers which draft is open, in session storage, so the editor and the reviews all open the same one without it being picked again.
-* **Moving between stages.** In the progress banner, completed stages link back to their page. Stages not reached yet are not links, so a check cannot be skipped. Going back does not save anything.
+* **Saving.** In the editor a draft can be saved with errors and warnings, because a draft is a way to stop part way through or to ask for help. In the owner review, Save draft runs the same check as Sign off and publish, and saves nothing until every field passes. Sending a form to review also saves the draft.
+* **What a draft holds.** The form, its name, the stage it was left at, its number of steps, when it was saved, where boxes were dragged to on the canvas, and the example it was started from, if any. Shapes placed on the canvas but not joined up, and context added for the agent on a step, are not saved.
+* **Opening a draft.** The start page lists every draft under Your drafts, newest first, with a tag for its stage. Choosing one opens it at the stage it was left at. The browser tab remembers which draft is open, in session storage, so the editor and the owner review open the same one without it being picked again.
+* **Moving between stages.** In the progress banner, completed stages link back to their page. Stages not reached yet are not links, so a check cannot be skipped. Going back does not save anything. Owner details already typed are still there when a person returns to the owner review with the browser's back button.
 * **Publishing.** Publish deletes the draft, because a published form is no longer a draft.
 
 The files:
 
 * `src/lib/drafts/draft-store.ts` holds the four actions, `saveDraft`, `openDraft`, `listDrafts` and `deleteDraft`, and remembers the open draft. Each action returns a promise, as if a server answered, and matches one call to a file store such as Amazon S3: PutObject, GetObject, ListObjectsV2 and DeleteObject. When drafts move to a server, only the code inside of these four functions needs to change.
 * `src/lib/drafts/describe-draft.ts` writes the stage tags and how long ago a draft was edited.
-* `src/lib/form-editor/review-draft.ts` opens the draft for the reviews, with the full schema check, and saves their changes back.
+* `src/lib/form-editor/review-draft.ts` opens the draft for the owner review, with the full schema check, and saves its changes back.
 * `src/lib/form-editor/components/SaveDraftButton.svelte` is the Save draft button used on every page.
 * `src/lib/form-editor/form-stage-links.ts` lists where each banner stage links back to on the form pages.
 
@@ -132,11 +126,12 @@ Shared by both:
 * `src/lib/drafts/`, the saved drafts, and the result of opening a draft that both editors share
 * `src/lib/modules/` and `src/lib/hints/`, the question modules and the hints drawn on the canvas
 * `src/lib/examples/`, the example forms and services
+* `src/lib/publishing/`, what changed in a workflow and the version it is published as
 
 Forms only:
 
 * `src/lib/form-editor/`, `src/lib/server/onboard-form/`
-* `src/routes/edit-form/`, `src/routes/onboard/form/`, `src/routes/tech-review/form/`, `src/routes/owner-review/form/`
+* `src/routes/edit-form/`, `src/routes/onboard/form/`, `src/routes/owner-review/form/`
 
 Services only:
 
@@ -155,11 +150,11 @@ The journey is checked all the time while it is edited, and the problems are lis
 * **Checks across a whole file.** `src/lib/schema/workflow/validate.ts` checks what one state cannot see on its own: that every route leads to a state that exists, that the start exists, that a process has an end, and that the manifest and its processes agree. `parseProcess` and `parseWorkflow` run the schema and these checks together.
 * **Loading the examples.** `src/lib/examples/workflows.ts` checks every example as it is loaded. An example that fails is still listed, with its problems in place of the open button.
 * **A draft from the model.** `src/lib/server/shared/generate-workflow.ts` checks the reply as a process, then wraps it and checks the whole workflow. A form is also refused if it has a state a form cannot have, such as an API call or invoke state (`src/lib/server/onboard-form/build-form.ts`). Any problems are sent back to the model once to be corrected (`src/lib/server/shared/generate-json.ts`). As more user testing occurs more states may be allowed in the forms MVP validation process. However, currently it is limited to input, output, end and choice. An existing GOV.UK form example can also contain an assign state but it is not autogenerated for now.
-* **Opening a saved draft.** `src/lib/drafts/draft-store.ts` checks only that a stored draft is shaped like a draft, because a draft can be saved while the journey is unfinished. The editor opens it as it is. The reviews check its form against the full schema when they open it (`src/lib/form-editor/review-draft.ts`), and the form editor's examples are checked to be a single process (`src/lib/form-editor/schema/form-states.ts`).
+* **Opening a saved draft.** `src/lib/drafts/draft-store.ts` checks only that a stored draft is shaped like a draft, because a draft can be saved while the journey is unfinished. The editor opens it as it is. The owner review checks its form against the full schema when it opens (`src/lib/form-editor/review-draft.ts`), and the form editor's examples are checked to be a single process (`src/lib/form-editor/schema/form-states.ts`).
 * **While editing.** A step may have nothing after it, a decision may have a way out that leads nowhere, and pieces may be loose. The editor holds a journey in a looser shape for this, in `src/lib/schema/frontend/working-process.ts`. After every change, `journeyErrors` in `validate.ts` lists what must be fixed, in plain words, naming each step as the editor does, and `journeyWarnings` lists placeholder text still to replace. Placeholders that a later review fills in, such as the owner and contact, are not listed. The form editor shows both lists in the problems bar, `src/lib/form-editor/components/ProblemsDrawer.svelte`, with the words for each problem in `src/lib/schema/frontend/journey-problems.ts`.
-* **Before the reviews.** Send to review is refused while `journeyErrors` lists any errors. Warnings do not stop it. `checkBeforeProceeding` in `validate.ts` runs the same check across every process of a workflow and then the full schema check. Nothing calls it yet. It is kept for the Publish step and for the service editor, where a workflow has more than one process.
-* **At tech review.** Each step of the technical review checks what is typed before it is written into the form: the workflow settings in `src/lib/schema/frontend/workflow-settings.ts`, and the values of each developer step in `src/lib/form-editor/step-values/`. A body field still holding the placeholder a connected endpoint left for it stops the step being marked as checked.
-* **At owner review.** `ownerDetailsProblems` in `src/lib/schema/frontend/owner-details.ts` checks the owner's details before they are written into the manifest. The names, department and email are required, and the email must be a valid address.
+* **Before the owner review.** Send to review is refused while there are any errors or warnings, from the checks above and from the checks on developer steps in `src/lib/form-editor/developer-checks.ts`. `checkBeforeProceeding` in `validate.ts` runs the same check across every process of a workflow and then the full schema check. Nothing calls it yet. It is kept for the Publish step and for the service editor, where a workflow has more than one process.
+* **In the developer view.** What is typed is checked before it is written into the form: the workflow settings in `src/lib/schema/frontend/workflow-settings.ts`, and the values of each developer step in `src/lib/form-editor/step-values/`. An API call with no endpoint, or a body field still waiting for a value, is a warning.
+* **At owner review.** `ownerDetailsProblems` in `src/lib/schema/frontend/owner-details.ts` checks the owner's details before they are written into the manifest. The names, department, team and email are required, and the email must be a valid address.
 
 ## Generating a draft
 
@@ -180,8 +175,9 @@ src/
     process-graph/     the shared canvas, unjoined shapes, layout and lists of steps
     graph-kit/         the box, diamond and dot shapes, their sizes and the layout
     components/        shared page parts and onboarding pages
-    form-editor/       the form editor, and the reviews' draft and save parts
+    form-editor/       the form editor, and the owner review's draft and save parts
     drafts/            the saved drafts store, the words used to list them, and the result of opening a draft
+    publishing/        what changed in a workflow, and the version it is published as
     modules/           the question modules, the palette above the canvas, and module borders
     hints/             the hints drawn beside steps on the canvas
     service-editor/    the service editor

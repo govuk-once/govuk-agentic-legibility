@@ -11,8 +11,10 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 	function that changes when service examples are added or the examples are loaded from the workflow server.
 */
 
-// How many states were added, changed and removed, and how many are the same as in the original.
+// How many states were added, changed and removed, how many are the same as in the original, and whether the settings
+// of the whole workflow, such as its run timeout, are different from the original.
 export interface WorkflowChanges {
+	settingsChanged: boolean;
 	added: number;
 	changed: number;
 	removed: number;
@@ -43,13 +45,17 @@ function sortedJson(value: unknown): string {
 /**
  * Counts what changed in the entry process of a workflow since the original. States are matched by their code. A
  * code only in the workflow was added, a code only in the original was removed, and a code in both was changed when
- * anything inside the state is different.
+ * anything inside the state is different. The workflow settings are the executor and defaults in the manifest. A new
+ * workflow has no original settings, so its settings are not counted as changed.
  */
 export function workflowChanges(workflow: Workflow, original: Workflow | undefined): WorkflowChanges {
 	const states = workflow.processes[workflow.manifest.entry].states;
 	const originalStates = original?.processes[original.manifest.entry]?.states ?? {};
 
-	const changes: WorkflowChanges = { added: 0, changed: 0, removed: 0, unchanged: 0 };
+	const settingsOf = ({ manifest }: Workflow) => sortedJson([manifest.executor, manifest.defaults]);
+	const settingsChanged = original !== undefined && settingsOf(workflow) !== settingsOf(original);
+
+	const changes: WorkflowChanges = { settingsChanged, added: 0, changed: 0, removed: 0, unchanged: 0 };
 	for (const [code, state] of Object.entries(states)) {
 		if (!(code in originalStates)) changes.added += 1;
 		else if (sortedJson(state) === sortedJson(originalStates[code])) changes.unchanged += 1;
