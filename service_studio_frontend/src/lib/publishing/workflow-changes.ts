@@ -1,5 +1,6 @@
 import { formExamples } from '$lib/examples/forms';
 import { serviceExamples } from '$lib/examples/services';
+import { withApiCallDefaults } from '$lib/schema/frontend/workflow-settings';
 import type { State } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 
@@ -65,7 +66,8 @@ function allStates(workflow: Workflow): Record<string, State> {
  * Counts what changed in every process of a workflow since the original. States are matched by process and code. A
  * code only in the workflow was added, a code only in the original was removed, and a code in both was changed when
  * anything inside the state is different. The workflow settings are the executor and defaults in the manifest. A new
- * workflow has no original settings, so its settings are not counted as changed.
+ * workflow has no original settings, so its settings are not counted as changed. Send to review fills in any API call
+ * defaults that are missing, so they are filled in on the original too and are not counted as a change nobody made.
  */
 export function workflowChanges(
 	workflow: Workflow,
@@ -74,7 +76,8 @@ export function workflowChanges(
 	const states = allStates(workflow);
 	const originalStates = original ? allStates(original) : {};
 
-	const settingsOf = ({ manifest }: Workflow) => sortedJson([manifest.executor, manifest.defaults]);
+	const settingsOf = ({ manifest }: Workflow) =>
+		sortedJson([manifest.executor, withApiCallDefaults(manifest).defaults]);
 	const settingsChanged = original !== undefined && settingsOf(workflow) !== settingsOf(original);
 
 	const changes: WorkflowChanges = {

@@ -20,6 +20,7 @@
 	import { processToGraph, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows } from '$lib/process-graph/state-rows';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
+	import { withApiCallDefaults } from '$lib/schema/frontend/workflow-settings';
 	import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
@@ -101,8 +102,10 @@
 	}
 
 	// Saves the form and goes on to owner review, which opens the same draft. The form has passed its check by now,
-	// and the review pages check it again when they open it.
+	// and the review pages check it again when they open it. The API call defaults are filled in first, so the owner
+	// signs off the same ones the developer view shows.
 	async function sendToOwnerReview(): Promise<boolean> {
+		changeManifest(withApiCallDefaults(workingWorkflow.manifest));
 		try {
 			await keepDraft('Owner review');
 		} catch {

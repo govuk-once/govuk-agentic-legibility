@@ -65,14 +65,30 @@ function secondsField(duration: string | undefined): string {
 }
 
 /**
+ * Gives the time limit and retries every API call uses, with the placeholder for either that the manifest does not set.
+ */
+function apiCallDefaultsOf(manifest: Manifest) {
+	return { ...placeholderApiCallDefaults, ...manifest.defaults.api_call };
+}
+
+/**
+ * Writes the API call defaults the developer view shows into a copy of a manifest, so a workflow is sent on with the
+ * same time limit and retries a person saw. The ones already set are kept.
+ */
+export function withApiCallDefaults(manifest: Manifest): Manifest {
+	return {
+		...manifest,
+		defaults: { ...manifest.defaults, api_call: apiCallDefaultsOf(manifest) }
+	};
+}
+
+/**
  * Reads the settings from a manifest. A manifest with no API call defaults yet shows the placeholder defaults, which
  * are what every call uses until the review sets its own.
  */
 export function workflowSettingsOf(manifest: Manifest): WorkflowSettings {
 	const runTimeout = durationAsAmount(manifest.executor.run_timeout);
-	const callDefaults = manifest.defaults.api_call;
-	const timeouts = callDefaults?.timeouts ?? placeholderApiCallDefaults.timeouts;
-	const retry = callDefaults?.retry ?? placeholderApiCallDefaults.retry;
+	const { timeouts, retry } = apiCallDefaultsOf(manifest);
 	return {
 		runTimeout: runTimeout ? String(runTimeout.amount) : '',
 		runTimeoutUnit: runTimeout?.unit ?? 'days',
@@ -88,7 +104,7 @@ export function workflowSettingsOf(manifest: Manifest): WorkflowSettings {
  * always complete.
  */
 export function withWorkflowSettings(manifest: Manifest, settings: WorkflowSettings): Manifest {
-	const callDefaults = manifest.defaults.api_call;
+	const { timeouts, retry } = apiCallDefaultsOf(manifest);
 	return {
 		...manifest,
 		executor: {
@@ -98,13 +114,12 @@ export function withWorkflowSettings(manifest: Manifest, settings: WorkflowSetti
 		defaults: {
 			...manifest.defaults,
 			api_call: {
-				...callDefaults,
 				timeouts: {
-					...(callDefaults?.timeouts ?? placeholderApiCallDefaults.timeouts),
+					...timeouts,
 					start_to_close: durationFrom(Number(settings.callTimeout), 'seconds')
 				},
 				retry: {
-					...(callDefaults?.retry ?? placeholderApiCallDefaults.retry),
+					...retry,
 					max_attempts: Number(settings.attempts),
 					initial_interval: durationFrom(Number(settings.pauseBetween), 'seconds')
 				}
