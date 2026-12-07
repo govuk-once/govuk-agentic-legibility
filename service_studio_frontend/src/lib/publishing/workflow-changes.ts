@@ -1,4 +1,6 @@
 import { formExamples } from '$lib/examples/forms';
+import { serviceExamples } from '$lib/examples/services';
+import type { State } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
 
 /*
@@ -7,8 +9,8 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 	startedFrom, and the example is found again among the examples bundled with the app. A workflow made through
 	Create was not started from an example, so it has no original and every state in it counts as added.
 
-	Only originalWorkflow knows where the original comes from. It looks among the form examples for now, and is the one
-	function that changes when service examples are added or the examples are loaded from the workflow server.
+	Only originalWorkflow knows where the original comes from. It looks among the form and service examples for now, and
+	is the one function that changes when the examples are loaded from the workflow server.
 */
 
 // How many states were added, changed and removed, how many are the same as in the original, and whether the settings
@@ -26,7 +28,10 @@ export interface WorkflowChanges {
  * longer in the app or no longer matches the schema.
  */
 export function originalWorkflow(startedFrom: string | undefined): Workflow | undefined {
-	return formExamples.find((example) => example.slug === startedFrom)?.workflow ?? undefined;
+	return (
+		[...formExamples, ...serviceExamples].find((example) => example.slug === startedFrom)
+			?.workflow ?? undefined
+	);
 }
 
 /**
@@ -45,7 +50,19 @@ function sortedJson(value: unknown): string {
 }
 
 /**
- * Counts what changed in the entry process of a workflow since the original. States are matched by their code. A
+ * Lists every state of a workflow by its process and its code, because two processes can each have a state with the
+ * same code.
+ */
+function allStates(workflow: Workflow): Record<string, State> {
+	return Object.fromEntries(
+		Object.entries(workflow.processes).flatMap(([id, { states }]) =>
+			Object.entries(states).map(([code, state]) => [`${id}/${code}`, state])
+		)
+	);
+}
+
+/**
+ * Counts what changed in every process of a workflow since the original. States are matched by process and code. A
  * code only in the workflow was added, a code only in the original was removed, and a code in both was changed when
  * anything inside the state is different. The workflow settings are the executor and defaults in the manifest. A new
  * workflow has no original settings, so its settings are not counted as changed.
@@ -54,8 +71,8 @@ export function workflowChanges(
 	workflow: Workflow,
 	original: Workflow | undefined
 ): WorkflowChanges {
-	const states = workflow.processes[workflow.manifest.entry].states;
-	const originalStates = original?.processes[original.manifest.entry]?.states ?? {};
+	const states = allStates(workflow);
+	const originalStates = original ? allStates(original) : {};
 
 	const settingsOf = ({ manifest }: Workflow) => sortedJson([manifest.executor, manifest.defaults]);
 	const settingsChanged = original !== undefined && settingsOf(workflow) !== settingsOf(original);

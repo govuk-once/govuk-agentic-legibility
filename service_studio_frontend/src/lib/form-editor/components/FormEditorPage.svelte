@@ -24,7 +24,7 @@
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
-	import { formCounts } from '$lib/form-editor/form-counts';
+	import { formCounts, totalSteps } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
 	import DraftActions from '$lib/form-editor/components/DraftActions.svelte';
 	import FormWorkspace from '$lib/form-editor/components/FormWorkspace.svelte';
@@ -92,7 +92,7 @@
 			id: draftId,
 			name: workflow.manifest.description,
 			stage,
-			steps: totalSteps,
+			steps: totalSteps(workingWorkflow.processes),
 			workflow: workingWorkflow,
 			startedFrom: draft?.startedFrom ?? startedFrom,
 			positions: positionsByProcess
@@ -183,14 +183,6 @@
 
 	// The steps and branches in the toolbar, which are those of the process on the graph.
 	const counts = $derived(formCounts(process));
-
-	// The steps of every process, saved with a draft so the list of drafts shows the size of the whole form or service.
-	const totalSteps = $derived(
-		Object.values(workingWorkflow.processes).reduce(
-			(total, each) => total + formCounts(each).steps,
-			0
-		)
-	);
 
 	// The problems with every process, worked out again with every change, so the bar along the bottom always shows
 	// what is wrong now and a problem that is fixed leaves it. The developer steps are checked as well as how each

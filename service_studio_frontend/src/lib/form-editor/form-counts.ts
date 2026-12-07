@@ -12,3 +12,10 @@ export function formCounts(process: WorkingProcess): { steps: number; branches: 
 		branches: types.filter((type) => type === 'choice').length
 	};
 }
+
+/**
+ * Counts the steps of every process, so a saved draft and the owner review give the size of the whole form or service.
+ */
+export function totalSteps(processes: Record<string, WorkingProcess>): number {
+	return Object.values(processes).reduce((total, process) => total + formCounts(process).steps, 0);
+}

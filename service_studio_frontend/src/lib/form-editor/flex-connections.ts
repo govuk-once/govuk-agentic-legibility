@@ -39,12 +39,15 @@ export function isConnectedToFlex(call: WorkingApiCall): boolean {
 }
 
 /**
- * Counts the API call steps and how many of them are connected, for the owner review's summary.
+ * Counts the API call steps of every process and how many of them are connected, for the owner review's summary.
  */
-export function flexConnections(process: WorkingProcess): { connected: number; total: number } {
-	const calls = Object.values(process.states).filter(
-		(state): state is WorkingApiCall => state.state_type === 'api_call'
-	);
+export function flexConnections(processes: Record<string, WorkingProcess>): {
+	connected: number;
+	total: number;
+} {
+	const calls = Object.values(processes)
+		.flatMap((process) => Object.values(process.states))
+		.filter((state): state is WorkingApiCall => state.state_type === 'api_call');
 	return { connected: calls.filter(isConnectedToFlex).length, total: calls.length };
 }
 

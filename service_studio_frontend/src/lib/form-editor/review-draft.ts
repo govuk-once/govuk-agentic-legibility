@@ -2,7 +2,6 @@ import { error } from '@sveltejs/kit';
 import { openDraft, readOpenDraft, saveDraft, type SavedDraft } from '$lib/drafts/draft-store';
 import { parseWorkflow } from '$lib/schema/workflow/validate';
 import type { Workflow } from '$lib/schema/workflow/workflow';
-import { checkLoadedForm } from '$lib/form-editor/schema/form-states';
 
 /*
 	Opens and saves the draft that the owner review works on. It is the draft open in this browser tab, which the
@@ -30,16 +29,10 @@ export async function openDraftForReview(): Promise<{ draft: SavedDraft; workflo
 		error(404, { message: 'The form in this browser tab is still being edited' });
 
 	const parsed = parseWorkflow(opened.draft.workflow);
-	const form = checkLoadedForm(
-		parsed.ok
-			? { ok: true, workflow: parsed.workflow }
-			: { ok: false, reason: 'invalid', issues: parsed.issues }
-	);
-	if (!form.ok) {
-		const issues = form.reason === 'invalid' ? form.issues : [];
-		error(422, { message: 'The form did not match the required format', issues });
+	if (!parsed.ok) {
+		error(422, { message: 'The form did not match the required format', issues: parsed.issues });
 	}
-	return { draft: opened.draft, workflow: form.workflow };
+	return { draft: opened.draft, workflow: parsed.workflow };
 }
 
 /**

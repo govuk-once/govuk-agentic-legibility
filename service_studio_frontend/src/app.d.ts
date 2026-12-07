@@ -9,8 +9,12 @@ declare global {
 			issues?: WorkflowIssue[];
 		}
 
-		// What Publish passes to the page after it, because the draft the form came from is deleted when it is published.
+		// What is kept with a page in the browser's history.
 		interface PageState {
+			// The process open in the editor, so the Back button goes back to the one before.
+			processId?: string;
+			// What Publish passes to the page after it, because the draft the form came from is deleted when it is
+			// published.
 			published?: Pick<Manifest, 'description' | 'version' | 'contact'>;
 		}
 	}

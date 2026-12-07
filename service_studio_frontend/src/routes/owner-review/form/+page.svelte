@@ -9,7 +9,7 @@
 	import ErrorSummary from '$lib/form-editor/components/ErrorSummary.svelte';
 	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
 	import { flexConnections } from '$lib/form-editor/flex-connections';
-	import { formCounts } from '$lib/form-editor/form-counts';
+	import { totalSteps } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
 	import { saveReviewedForm } from '$lib/form-editor/review-draft';
 	import { originalWorkflow, workflowChanges } from '$lib/publishing/workflow-changes';
@@ -30,8 +30,6 @@
 
 	const stages = stagesAt('Owner review', formStageLinks);
 
-	const process = $derived(data.workflow.processes[data.workflow.manifest.entry]);
-
 	// The example the form was started from stands in for its live version. What changed and the version it is
 	// published as are both worked out against it.
 	const original = $derived(originalWorkflow(data.draft.startedFrom));
@@ -43,9 +41,9 @@
 	const stateCount = $derived(changes.added + changes.changed + changes.unchanged);
 	const version = $derived(publishVersion(data.workflow, original));
 
-	const connections = $derived(flexConnections(process));
+	const connections = $derived(flexConnections(data.workflow.processes));
 	const allConnected = $derived(connections.connected === connections.total);
-	const counts = $derived(formCounts(process));
+	const steps = $derived(totalSteps(data.workflow.processes));
 
 	// The owner details as they are typed. They start from what the form already holds, and are only written into the
 	// form when Save draft or Sign off and publish finds no problem with them. The page never loads the form again
@@ -391,7 +389,7 @@
 						{@render checkItem(
 							true,
 							'Validation checks passed',
-							`${counts.steps} ${counts.steps === 1 ? 'step' : 'steps'}, no errors`
+							`${steps} ${steps === 1 ? 'step' : 'steps'}, no errors`
 						)}
 						{@render checkItem(
 							allConnected,
