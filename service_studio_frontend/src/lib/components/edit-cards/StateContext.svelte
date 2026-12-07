@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { NOTE_MAX_LENGTH, displayUrl, parseContextUrl } from '$lib/components/context';
-	import type { ContextItem } from '$lib/components/context';
+	import { NOTE_MAX_LENGTH, displayUrl, parseContextUrl } from '$lib/components/edit-cards/context';
+	import type { ContextItem } from '$lib/components/edit-cards/context';
 
 	interface Props {
 		items: ContextItem[];

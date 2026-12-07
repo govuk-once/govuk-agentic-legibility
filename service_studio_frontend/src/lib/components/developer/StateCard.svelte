@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
+	import StateReorderButtons from '$lib/components/graph/StateReorderButtons.svelte';
 	import type { StateReorder } from '$lib/process-graph/process-graph-types';
 	import { stateLabel } from '$lib/process-graph/state-rows';
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
 	import type { Snippet } from 'svelte';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
 	import type { DraftLoadProblem } from '$lib/drafts/draft-load';
 
 	/*

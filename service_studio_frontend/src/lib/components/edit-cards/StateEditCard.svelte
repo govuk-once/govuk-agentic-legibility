@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import RemoveStepConfirm from '$lib/components/RemoveStepConfirm.svelte';
-	import StateContext from '$lib/components/StateContext.svelte';
-	import type { ContextItem } from '$lib/components/context';
+	import RemoveStepConfirm from '$lib/components/edit-cards/RemoveStepConfirm.svelte';
+	import StateContext from '$lib/components/edit-cards/StateContext.svelte';
+	import type { ContextItem } from '$lib/components/edit-cards/context';
 	import EditCardHeader from '$lib/components/edit-cards/EditCardHeader.svelte';
 	import { stateHeading } from '$lib/editor/state-labels';
-	import ModuleNote from '$lib/modules/ModuleNote.svelte';
+	import ModuleNote from '$lib/components/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
 	import {
 		answerFormatOf,

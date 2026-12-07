@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths';
-import type { StageLinks } from '$lib/components/progress-stages';
+import type { StageLinks } from '$lib/components/layout/progress-stages';
 
 // Where each stage of the banner goes back to in the editor and the owner review. Both give the same addresses, and
 // the banner only links the stages that are complete. Create has none, because going back to it would start a new

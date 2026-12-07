@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ModuleIcon from '$lib/modules/ModuleIcon.svelte';
+	import ModuleIcon from '$lib/components/modules/ModuleIcon.svelte';
 	import { describeDuration } from '$lib/process-graph/describe-value';
 	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
 	import { durationFrom } from '$lib/schema/workflow/durations';

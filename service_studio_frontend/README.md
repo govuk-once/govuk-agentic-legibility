@@ -125,11 +125,11 @@ Shared by both:
 * `src/lib/editor/`, the checks and rules of the editor, and opening and saving a draft in the owner review
 * `src/routes/edit/` and `src/routes/owner-review/`, the pages of the editor and the owner review
 * `src/lib/schema/workflow/`, the schema and every change the editors make to a journey
-* `src/lib/process-graph/` and `src/lib/graph-kit/`, the canvas, the shapes and the layout
-* `src/lib/components/`, the Svelte components of the editor, the page header, progress bar and onboarding pages
+* `src/lib/process-graph/` and `src/lib/graph-kit/`, turning a process into a graph, the sizes of its shapes and the layout
+* `src/lib/components/`, every Svelte component that is not a page
 * `src/lib/server/shared/`, reading links, asking the model and wrapping its reply into a workflow
 * `src/lib/drafts/`, the saved drafts, and why a draft could not be opened
-* `src/lib/modules/` and `src/lib/hints/`, the question modules and the hints drawn on the canvas
+* `src/lib/modules/` and `src/lib/hints/`, the question modules and the hints placed on the canvas
 * `src/lib/examples/`, the example forms and services
 * `src/lib/publishing/`, what changed in a workflow, the version it is published as, and publishing it
 
@@ -173,18 +173,22 @@ Choosing Edit saves the generated form or service as a new draft and opens it in
 src/
   lib/
     schema/workflow/   the schema, the checks, and the changes made to a journey
-    process-graph/     the shared canvas, unjoined shapes, layout and lists of steps
-    graph-kit/         the box, diamond and dot shapes, their sizes and the layout
-    components/        shared page parts and onboarding pages, and in folders:
+    process-graph/     turning a process into a graph, unjoined shapes and lists of steps
+    graph-kit/         the sizes of the shapes and the layout
+    components/        the Svelte components, in folders:
       editor/          the editor page, its workspace, side panel, problems bar and buttons
       edit-cards/      the cards a step or a decision is edited in
       developer/       the developer view and its panels
+      graph/           the canvas, and the shapes and hints drawn on it
+      modules/         the palette above the canvas, module borders, icons and notes
+      onboarding/      the pages for starting a form or service
       review/          the parts of the owner review
+      layout/          the page header, the progress banner and the page for a draft that cannot open
     editor/            the checks and rules of the editor, and the owner review's draft
     drafts/            the saved drafts store, the words used to list them, and why one could not be opened
     publishing/        what changed in a workflow, the version it is published as, and publishing it
-    modules/           the question modules, the palette above the canvas, and module borders
-    hints/             the hints drawn beside steps on the canvas
+    modules/           the question modules, what the palette lists, and where module borders go
+    hints/             the hints shown beside steps on the canvas, and where they go
     server/            onboarding on the server: shared, form and service
     examples/          the example forms and services, as JSON files
     tests/             the folder boundaries test

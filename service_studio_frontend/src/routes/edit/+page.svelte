@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import DraftProblemPage from '$lib/components/DraftProblemPage.svelte';
+	import DraftProblemPage from '$lib/components/layout/DraftProblemPage.svelte';
 	import EditorPage from '$lib/components/editor/EditorPage.svelte';
 	import type { PageData } from './$types';
 

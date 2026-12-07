@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Stage } from '$lib/components/progress-stages';
+	import type { Stage } from '$lib/components/layout/progress-stages';
 
 	interface Props {
 		stages: Stage[];

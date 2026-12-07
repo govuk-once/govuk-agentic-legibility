@@ -22,7 +22,7 @@
 		type Endpoint
 	} from '$lib/process-graph/drafts';
 	import { SvelteFlowProvider } from '@xyflow/svelte';
-	import ProcessGraph from '$lib/process-graph/ProcessGraph.svelte';
+	import ProcessGraph from '$lib/components/graph/ProcessGraph.svelte';
 	import type { CanvasHint } from '$lib/hints/hint-nodes';
 	import type {
 		ArrangementMemory,

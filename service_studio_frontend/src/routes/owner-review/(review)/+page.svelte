@@ -2,10 +2,10 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import Progress from '$lib/components/Progress.svelte';
-	import ReviewPageTitle from '$lib/components/ReviewPageTitle.svelte';
+	import Progress from '$lib/components/layout/Progress.svelte';
+	import ReviewPageTitle from '$lib/components/review/ReviewPageTitle.svelte';
 	import SaveDraftButton from '$lib/components/editor/SaveDraftButton.svelte';
-	import { stagesAt } from '$lib/components/progress-stages';
+	import { stagesAt } from '$lib/components/layout/progress-stages';
 	import ErrorSummary from '$lib/components/review/ErrorSummary.svelte';
 	import { deleteDraft } from '$lib/drafts/draft-store';
 	import { flexConnections } from '$lib/editor/flex-connections';

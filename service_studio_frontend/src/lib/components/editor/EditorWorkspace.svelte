@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { ContextItem } from '$lib/components/context';
-	import ProcessCanvas from '$lib/process-graph/ProcessCanvas.svelte';
-	import StepRail from '$lib/process-graph/StepRail.svelte';
+	import type { ContextItem } from '$lib/components/edit-cards/context';
+	import ProcessCanvas from '$lib/components/graph/ProcessCanvas.svelte';
+	import StepRail from '$lib/components/editor/StepRail.svelte';
 	import type { DraftSet } from '$lib/process-graph/drafts';
 	import type {
 		ArrangementMemory,
@@ -24,7 +24,7 @@
 	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
-	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
+	import ModuleMenu from '$lib/components/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
 	import { withRoutesForNewOptions } from '$lib/modules/option-routes';
 	import { paletteTools } from '$lib/editor/palette-tools';

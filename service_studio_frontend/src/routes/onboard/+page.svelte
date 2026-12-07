@@ -2,9 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import Progress from '$lib/components/Progress.svelte';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
-	import { startStages } from '$lib/components/progress-stages';
+	import Progress from '$lib/components/layout/Progress.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
+	import { startStages } from '$lib/components/layout/progress-stages';
 	import { draftStageTags, editedAgo } from '$lib/drafts/describe-draft';
 	import { setOpenDraft, type DraftStage, type DraftSummary } from '$lib/drafts/draft-store';
 	import type { PageProps } from './$types';

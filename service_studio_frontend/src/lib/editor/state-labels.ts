@@ -1,4 +1,4 @@
-import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
+import type { ModuleIconName } from '$lib/components/modules/ModuleIcon.svelte';
 import { moduleTileFor } from '$lib/modules/module-catalogue';
 import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { StepOutlineColours } from '$lib/process-graph/process-graph-types';

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Progress from '$lib/components/Progress.svelte';
-	import ReviewStep from '$lib/components/ReviewStep.svelte';
-	import { publishedStages } from '$lib/components/progress-stages';
+	import Progress from '$lib/components/layout/Progress.svelte';
+	import ReviewStep from '$lib/components/review/ReviewStep.svelte';
+	import { publishedStages } from '$lib/components/layout/progress-stages';
 
 	// What Publish passed on about the journey. Its draft has been deleted, so this is the only place it is held. It is
 	// not there when the page is reloaded or opened directly, because it comes with the navigation from Publish.

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Progress from '$lib/components/Progress.svelte';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
-	import { editStages } from '$lib/components/progress-stages';
+	import Progress from '$lib/components/layout/Progress.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
+	import { editStages } from '$lib/components/layout/progress-stages';
 	import type { WorkflowExample } from '$lib/examples/workflows';
 	import { tidyCode } from '$lib/graph-kit/tidy-code';
 

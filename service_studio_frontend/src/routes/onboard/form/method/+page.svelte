@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import OnboardMethodPage from '$lib/components/OnboardMethodPage.svelte';
+	import OnboardMethodPage from '$lib/components/onboarding/OnboardMethodPage.svelte';
 </script>
 
 <svelte:head>

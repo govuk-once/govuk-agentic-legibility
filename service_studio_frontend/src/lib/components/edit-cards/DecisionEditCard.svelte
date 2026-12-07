@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import RemoveStepConfirm from '$lib/components/RemoveStepConfirm.svelte';
-	import ModuleNote from '$lib/modules/ModuleNote.svelte';
+	import RemoveStepConfirm from '$lib/components/edit-cards/RemoveStepConfirm.svelte';
+	import ModuleNote from '$lib/components/modules/ModuleNote.svelte';
 	import { isInModule } from '$lib/modules/module-group';
 	import type { TargetOption } from '$lib/process-graph/state-rows';
 	import {

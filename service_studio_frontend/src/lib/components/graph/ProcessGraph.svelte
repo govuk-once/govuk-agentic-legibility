@@ -11,16 +11,16 @@
 		type Edge,
 		type Node
 	} from '@xyflow/svelte';
-	import StateReorderButtons from '$lib/process-graph/StateReorderButtons.svelte';
+	import StateReorderButtons from '$lib/components/graph/StateReorderButtons.svelte';
 	import { stateLabel, stateRows } from '$lib/process-graph/state-rows';
-	import StepNode from '$lib/graph-kit/StepNode.svelte';
-	import ConditionNode from '$lib/graph-kit/ConditionNode.svelte';
-	import TerminalNode from '$lib/graph-kit/TerminalNode.svelte';
-	import HintNode from '$lib/hints/HintNode.svelte';
+	import StepNode from '$lib/components/graph/StepNode.svelte';
+	import ConditionNode from '$lib/components/graph/ConditionNode.svelte';
+	import TerminalNode from '$lib/components/graph/TerminalNode.svelte';
+	import HintNode from '$lib/components/graph/HintNode.svelte';
 	import { hintNodeType, hintNodes, type CanvasHint } from '$lib/hints/hint-nodes';
-	import ModuleBorderNode from '$lib/modules/ModuleBorderNode.svelte';
+	import ModuleBorderNode from '$lib/components/modules/ModuleBorderNode.svelte';
 	import { moduleBorderNodeType, moduleBorders } from '$lib/modules/module-borders';
-	import ProblemStrip from '$lib/process-graph/ProblemStrip.svelte';
+	import ProblemStrip from '$lib/components/graph/ProblemStrip.svelte';
 	import { nodeSize } from '$lib/graph-kit/layout';
 	import { arrangeProcessGraph, placeBesideNeighbours } from '$lib/process-graph/arrange';
 	import type { Draft, DraftSet, Endpoint } from '$lib/process-graph/drafts';

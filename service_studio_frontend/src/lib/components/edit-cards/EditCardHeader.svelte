@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ModuleIcon, { type ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
+	import ModuleIcon, { type ModuleIconName } from '$lib/components/modules/ModuleIcon.svelte';
 
 	/*
 		The top of an edit card or a side panel: an icon in a grey square and a label beside it, such as Input for a

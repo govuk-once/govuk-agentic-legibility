@@ -9,7 +9,7 @@ import {
 } from '$lib/schema/frontend/placeholders';
 import type { WorkingState } from '$lib/schema/frontend/working-process';
 import type { AnswerFormatKey } from '$lib/modules/answer-formats';
-import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
+import type { ModuleIconName } from '$lib/components/modules/ModuleIcon.svelte';
 
 /*
 	The states each module adds to a journey. The flows come from the executor team, and the words are placeholders

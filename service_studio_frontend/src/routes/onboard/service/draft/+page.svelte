@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import OnboardDraftPage from '$lib/components/OnboardDraftPage.svelte';
+	import OnboardDraftPage from '$lib/components/onboarding/OnboardDraftPage.svelte';
 	import { editAsNewDraft } from '$lib/editor/new-draft';
 	import { stepCounts } from '$lib/editor/step-counts';
 	import type { ActionData } from './$types';

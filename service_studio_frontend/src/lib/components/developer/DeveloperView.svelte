@@ -5,7 +5,7 @@
 	import { developerStateTypes } from '$lib/editor/state-access';
 	import { answerKindLabels, stateLabels, stateTagColours } from '$lib/editor/state-labels';
 	import { stepValuesSummary } from '$lib/editor/step-values/step-values';
-	import StateCard from '$lib/process-graph/StateCard.svelte';
+	import StateCard from '$lib/components/developer/StateCard.svelte';
 	import type { ListedProblem, ProblemPlace } from '$lib/process-graph/problem-list';
 	import type { StateReorder } from '$lib/process-graph/process-graph-types';
 	import type { StateRow } from '$lib/process-graph/state-rows';

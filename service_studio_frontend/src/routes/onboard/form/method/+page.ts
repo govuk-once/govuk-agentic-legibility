@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths';
-import { goToChosenMethod } from '$lib/components/draft-methods';
+import { goToChosenMethod } from '$lib/components/onboarding/draft-methods';
 import type { PageLoad } from './$types';
 
 // Drafting with the assistant asks for the details of the form. Starting from an existing form goes straight to the

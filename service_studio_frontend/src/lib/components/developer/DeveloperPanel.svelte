@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import EditCardHeader from '$lib/components/edit-cards/EditCardHeader.svelte';
-	import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
+	import type { ModuleIconName } from '$lib/components/modules/ModuleIcon.svelte';
 
 	/*
 		The wide side panel of the developer view, such as the panel of the workflow settings or of one developer step.

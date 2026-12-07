@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
 
 	/*
 		The page where a person describes what the assistant should draft: a name, a description and some links.

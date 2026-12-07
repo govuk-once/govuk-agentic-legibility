@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
 
 	/*
 		The page that shows what the assistant drafted: a message when nothing was generated, the problems when the

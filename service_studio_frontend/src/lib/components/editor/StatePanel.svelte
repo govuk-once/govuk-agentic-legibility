@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ContextItem } from '$lib/components/context';
+	import type { ContextItem } from '$lib/components/edit-cards/context';
 	import ApiCallPanel from '$lib/components/developer/ApiCallPanel.svelte';
 	import AssignValues from '$lib/components/developer/AssignValues.svelte';
 	import DeveloperPanel from '$lib/components/developer/DeveloperPanel.svelte';

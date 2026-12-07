@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ExamplePickerPage from '$lib/components/ExamplePickerPage.svelte';
+	import ExamplePickerPage from '$lib/components/onboarding/ExamplePickerPage.svelte';
 	import { serviceExamples } from '$lib/examples/services';
 </script>
 

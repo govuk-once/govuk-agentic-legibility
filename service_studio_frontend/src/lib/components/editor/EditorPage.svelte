@@ -3,10 +3,10 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
-	import type { ContextItem } from '$lib/components/context';
-	import Progress from '$lib/components/Progress.svelte';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
-	import { stagesAt } from '$lib/components/progress-stages';
+	import type { ContextItem } from '$lib/components/edit-cards/context';
+	import Progress from '$lib/components/layout/Progress.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
+	import { stagesAt } from '$lib/components/layout/progress-stages';
 	import {
 		saveDraft,
 		setOpenDraft,
