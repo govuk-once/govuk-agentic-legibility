@@ -33,7 +33,6 @@ function notConnectedWarning(code: string, call: WorkingApiCall): JourneyProblem
 		path: unconnected ? `states.${code}.service` : `states.${code}.body`,
 		state: code,
 		kind: 'not_connected',
-		message: 'is not connected to Flex',
 		title: 'Not connected to Flex',
 		fix: unconnected
 			? 'Select a Flex endpoint in the developer view.'
@@ -60,7 +59,6 @@ function bodyNameError(
 		path: `states.${code}.body`,
 		state: code,
 		kind: 'body_name_not_saved',
-		message: `sends ${names.join(', ')}, which no step saves`,
 		title: 'Sends a value no step saves',
 		fix: `No step saves ${names.join(', ')}. Change the body in the developer view so it only sends names a step saves.`,
 		howToFix: 'Change the body in the developer view'
@@ -87,7 +85,6 @@ function waitNameError(
 		path: `states.${code}.duration`,
 		state: code,
 		kind: 'wait_name_not_saved',
-		message: `waits for ${name}, which no step saves`,
 		title: 'Waits for a value no step saves',
 		fix: `No step saves ${name}. Change the wait to a duration such as PT30M, or to the name of a value a step saves.`,
 		howToFix: 'Change the wait in the developer view'

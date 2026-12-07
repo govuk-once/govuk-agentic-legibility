@@ -14,7 +14,7 @@ import {
 	type JourneyProblemKind
 } from '$lib/schema/frontend/journey-problems';
 import { routesOf } from '$lib/schema/frontend/routes';
-import type { WorkingProcess, WorkingWorkflow } from '$lib/schema/frontend/working-process';
+import type { WorkingProcess } from '$lib/schema/frontend/working-process';
 import { workflowSchema, type Workflow } from '$lib/schema/workflow/workflow';
 
 /*
@@ -28,8 +28,8 @@ import { workflowSchema, type Workflow } from '$lib/schema/workflow/workflow';
 	error may have left pointing nowhere.
 
 	The editor allows some things that a saved workflow does not, such as a step with nothing after it, while
-	a journey is being built. journeyErrors and checkBeforeProceeding are where those are reported, together with
-	everything else, and journeyWarnings lists what is worth finishing but does not stop a journey.
+	a journey is being built. journeyErrors reports those together with everything else, and journeyWarnings lists
+	what is worth finishing. The editor does not send a journey to review until both are empty.
 */
 
 // A problem found, flattened to a dotted path and a message so it can be listed directly in a
@@ -281,7 +281,6 @@ export type JourneyProblem = {
 	path: string;
 	state?: string;
 	kind: JourneyProblemKind;
-	message: string;
 	title: string;
 	fix: string;
 	howToFix?: string;
@@ -316,19 +315,9 @@ function firstStatesOfLoosePieces(process: WorkingProcess): string[] {
  * finds. A missing key that the schema also reports is only listed once, in these words.
  */
 export function journeyErrors(process: WorkingProcess): JourneyProblem[] {
-	return findJourneyErrors(process).problems;
-}
-
-/**
- * Does the work of journeyErrors, and also gives every path the problems cover. A decision is one problem however
- * many of its ways out are missing, so it covers more paths than the one it names, and the schema's own words for
- * each of them are left out.
- */
-function findJourneyErrors(process: WorkingProcess): {
-	problems: JourneyProblem[];
-	covered: Set<string>;
-} {
 	const problems: JourneyProblem[] = [];
+	// Every path the problems cover, so the schema's own words for them are left out. A decision is one problem however
+	// many of its ways out are missing, so it covers more paths than the one it names.
 	const covered = new Set<string>();
 	if (process.start === undefined) problems.push({ path: 'start', ...wordsFor('no_start') });
 
@@ -370,13 +359,13 @@ function findJourneyErrors(process: WorkingProcess): {
 		: parsed.issues.filter((issue) => !listedUnder(covered, issue.path));
 	// The schema's own words say what is wrong, so they are the fix under a title that says where they come from.
 	const schemaProblems = fromSchema.map((issue): JourneyProblem => ({
-		...issue,
+		path: issue.path,
 		state: stateOfPath(issue.path),
 		kind: 'schema',
 		title: schemaProblemTitle,
 		fix: issue.message
 	}));
-	return { problems: [...problems, ...schemaProblems], covered };
+	return [...problems, ...schemaProblems];
 }
 
 /**
@@ -414,32 +403,4 @@ function listedUnder(listed: Set<string>, path: string): boolean {
 function stateOfPath(path: string): string | undefined {
 	const parts = path.split('.');
 	return parts[0] === 'states' ? parts[1] : undefined;
-}
-
-/**
- * Checks a workflow that is being edited, to decide whether it can be passed on for review. Each process is checked
- * with journeyErrors, and then the workflow as a whole, for anything across its files, so the whole list can be
- * shown at once. An empty list means the
- * journey is ready. Warnings, such as a process that nothing runs, do not stop a journey being passed on, so they
- * are not included.
- */
-export function checkBeforeProceeding(workflow: WorkingWorkflow): WorkflowIssue[] {
-	const listed = new Set<string>();
-	const fromProcesses = Object.entries(workflow.processes).flatMap(([key, process]) => {
-		const { problems, covered } = findJourneyErrors(process);
-		for (const path of covered) listed.add(`processes.${key}.${path}`);
-		return problems.map((problem) => ({
-			path: `processes.${key}.${problem.path}`,
-			message: problem.state ? `${problem.state} ${problem.message}` : problem.message
-		}));
-	});
-
-	// The workflow is checked as a whole as well, for anything across its files. What it says again about a key that
-	// is already listed is left out, so nothing is said twice.
-	for (const issue of fromProcesses) listed.add(issue.path);
-	const result = parseWorkflow(workflow);
-	return [
-		...fromProcesses,
-		...(result.ok ? [] : result.issues.filter((issue) => !listedUnder(listed, issue.path)))
-	];
 }
