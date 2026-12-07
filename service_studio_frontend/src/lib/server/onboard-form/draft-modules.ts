@@ -1,4 +1,4 @@
-import { isEditableInForm } from '$lib/form-editor/schema/form-states';
+import { isEditableState } from '$lib/editor/state-access';
 import { moduleTileFor } from '$lib/modules/module-catalogue';
 import { shapesOfModule } from '$lib/modules/module-copies';
 import { moduleDefinitions, type ModuleKey } from '$lib/modules/module-states';
@@ -7,7 +7,7 @@ import { moduleDefinitions, type ModuleKey } from '$lib/modules/module-states';
 	The modules a drafted form may be built from.
 
 	1. A drafted form only asks questions, shows messages and decides, so it may only use modules made of states a
-	   person edits in the form editor. Modules with a call, a wait or an assign, such as Submit or Many answers, are
+	   person edits on the graph. Modules with a call, a wait or an assign, such as Submit or Many answers, are
 	   added by the person in the editor when the form needs them.
 	2. Of those, it only uses the modules that give a state something it would not have on its own: a format to check
 	   the answer against, or more than one state, such as a question and the decision on its answer. A plain question
@@ -21,7 +21,7 @@ export const draftFormModuleKeys: ModuleKey[] = (
 	const definition = moduleDefinitions[key];
 	const states = Object.values(definition.build((part) => part).states);
 	return (
-		states.every(isEditableInForm) && (states.length > 1 || definition.answerFormats !== undefined)
+		states.every(isEditableState) && (states.length > 1 || definition.answerFormats !== undefined)
 	);
 });
 

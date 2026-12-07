@@ -13,9 +13,9 @@ import { placeholderMessage, placeholderQuestion } from '$lib/schema/frontend/pl
 	   count. Words that count nothing leave it unused.
 */
 
-// The developer steps of a form have problems of their own. They are named here so every sort of problem is listed in
-// one place, but their words are kept with their checks in the form editor's developer-checks.ts, because this shared
-// folder must not import from an editor.
+// The developer steps have problems of their own. They are named here so every sort of problem is listed in one place,
+// but their words are kept with their checks in the editor's developer-checks.ts, because the schema must not import
+// from the editor.
 export type DeveloperProblemKind = 'not_connected' | 'body_name_not_saved' | 'wait_name_not_saved';
 
 export type JourneyProblemKind =

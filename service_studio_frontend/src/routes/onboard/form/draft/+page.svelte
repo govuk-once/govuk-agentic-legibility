@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import OnboardDraftPage from '$lib/components/OnboardDraftPage.svelte';
-	import { formCounts } from '$lib/form-editor/form-counts';
-	import { editAsNewDraft } from '$lib/form-editor/new-draft';
+	import { editAsNewDraft } from '$lib/editor/new-draft';
+	import { stepCounts } from '$lib/editor/step-counts';
 	import type { ActionData } from './$types';
 
 	let { form }: { form: ActionData } = $props();
@@ -13,7 +13,7 @@
 	);
 
 	// Counted in the same way as the toolbar of the editor, so the numbers here match the ones it shows.
-	const counts = $derived(process ? formCounts(process) : undefined);
+	const counts = $derived(process ? stepCounts(process) : undefined);
 </script>
 
 <svelte:head>

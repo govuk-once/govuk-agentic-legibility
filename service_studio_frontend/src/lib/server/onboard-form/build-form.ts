@@ -1,6 +1,6 @@
 import { answerFormatOf, withFormatCheck } from '$lib/modules/answer-formats';
 import { answerTypeKey, answerTypesByKind } from '$lib/schema/frontend/answer-types';
-import { isEditableInForm } from '$lib/form-editor/schema/form-states';
+import { isEditableState } from '$lib/editor/state-access';
 import { descriptionKey } from '$lib/schema/frontend/edit-state';
 import type { Process } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
@@ -22,13 +22,13 @@ import type { OnboardDetails } from '$lib/server/shared/onboard-details';
 const formRunTimeout = 'P7D';
 
 /**
- * Lists the states of a process that a form cannot have, which is every state a person cannot edit in the form
- * editor, such as a call or a wait. The model is told to leave them out, and this is where a reply that has one
+ * Lists the states of a process that a form cannot have, which is every state a person cannot edit on the
+ * graph, such as a call or a wait. The model is told to leave them out, and this is where a reply that has one
  * is caught, so it can be sent back to be corrected.
  */
 export function statesNotForForms(process: Process): GenerationIssue[] {
 	return Object.entries(process.states).flatMap(([code, state]) =>
-		isEditableInForm(state)
+		isEditableState(state)
 			? []
 			: [
 					{

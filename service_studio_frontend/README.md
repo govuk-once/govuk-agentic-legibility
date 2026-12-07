@@ -76,7 +76,7 @@ Forms and services share these pages.
 * `/edit` is the editor for the draft open in this browser tab.
 * `/edit/[slug]` is the editor for one example. The slug is the name of the example's folder, so a form and a service cannot share one.
 
-After editing, a form goes to its owner to review and sign off. The technical side is set up before that, in the developer view of the form editor. The owner and the developer would be different people working at different times. For now drafts are kept in the browser, so the whole order is tried on one computer.
+After editing, a form or service goes to its owner to review and sign off. The technical side is set up before that, in the developer view of the editor. The owner and the developer would be different people working at different times. For now drafts are kept in the browser, so the whole order is tried on one computer.
 
 * `/edit?view=developer` opens the editor in its developer view.
 * `/owner-review` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
@@ -84,7 +84,7 @@ After editing, a form goes to its owner to review and sign off. The technical si
 
 The editor and the owner review both work on the saved draft that is open in the browser tab, described under Saved drafts below. The owner review says there is nothing to review when no draft is open, or when the draft has not been sent to review.
 
-## Using the form editor
+## Using the editor
 
 The canvas is on the left, with a rail of numbered steps on the right. Selecting a step opens its card between them.
 
@@ -112,9 +112,9 @@ The files:
 
 * `src/lib/drafts/draft-store.ts` holds the four actions, `saveDraft`, `openDraft`, `listDrafts` and `deleteDraft`, and remembers the open draft. Each action returns a promise, as if a server answered, and matches one call to a file store such as Amazon S3: PutObject, GetObject, ListObjectsV2 and DeleteObject. When drafts move to a server, only the code inside of these four functions needs to change.
 * `src/lib/drafts/describe-draft.ts` writes the stage tags and how long ago a draft was edited.
-* `src/lib/form-editor/review-draft.ts` opens the draft for the owner review, with the full schema check, and saves its changes back.
-* `src/lib/form-editor/components/SaveDraftButton.svelte` is the Save draft button used on every page.
-* `src/lib/form-editor/form-stage-links.ts` lists where each banner stage links back to on the form pages.
+* `src/lib/editor/review-draft.ts` opens the draft for the owner review, with the full schema check, and saves its changes back.
+* `src/lib/components/editor/SaveDraftButton.svelte` is the Save draft button used on every page.
+* `src/lib/editor/stage-links.ts` lists where each banner stage links back to.
 
 ## Shared parts, forms and services
 
@@ -122,12 +122,11 @@ Forms and services use the same schema, editor and owner review. Each has its ow
 
 Shared by both:
 
-* `src/lib/form-editor/`, the editor, and the owner review's draft and save parts
+* `src/lib/editor/`, the checks and rules of the editor, and opening and saving a draft in the owner review
 * `src/routes/edit/` and `src/routes/owner-review/`, the pages of the editor and the owner review
-
 * `src/lib/schema/workflow/`, the schema and every change the editors make to a journey
 * `src/lib/process-graph/` and `src/lib/graph-kit/`, the canvas, the shapes and the layout
-* `src/lib/components/`, the page header, progress bar and onboarding pages
+* `src/lib/components/`, the Svelte components of the editor, the page header, progress bar and onboarding pages
 * `src/lib/server/shared/`, reading links, asking the model and wrapping its reply into a workflow
 * `src/lib/drafts/`, the saved drafts, and why a draft could not be opened
 * `src/lib/modules/` and `src/lib/hints/`, the question modules and the hints drawn on the canvas
@@ -141,7 +140,8 @@ Forms only:
 Services only:
 
 * `src/lib/server/onboard-service/`, `src/routes/onboard/service/`
-A test, `src/lib/tests/folder-boundaries.test.ts`, fails if the editor, the owner review or a form page imports from a service file. So the service onboarding can be removed without breaking forms.
+
+A test, `src/lib/tests/folder-boundaries.test.ts`, fails if a shared file imports from the form or service onboarding, or if one of the two imports from the other. So either can be removed without breaking the rest.
 
 ## Validation
 
@@ -151,10 +151,10 @@ The journey is checked all the time while it is edited, and the problems are lis
 * **Checks across a whole file.** `src/lib/schema/workflow/validate.ts` checks what one state cannot see on its own: that every route leads to a state that exists, that the start exists, that a process has an end, and that the manifest and its processes agree. `parseProcess` and `parseWorkflow` run the schema and these checks together.
 * **Loading the examples.** `src/lib/examples/workflows.ts` checks every example as it is loaded. An example that fails is still listed, with its problems in place of the open button.
 * **A draft from the model.** `src/lib/server/shared/generate-workflow.ts` checks the reply as a process, then wraps it and checks the whole workflow. A form is also refused if it has a state a form cannot have, such as an API call or invoke state (`src/lib/server/onboard-form/build-form.ts`). Any problems are sent back to the model once to be corrected (`src/lib/server/shared/generate-json.ts`). As more user testing occurs more states may be allowed in the forms MVP validation process. However, currently it is limited to input, output, end and choice. An existing GOV.UK form example can also contain an assign state but it is not autogenerated for now.
-* **Opening a saved draft.** `src/lib/drafts/draft-store.ts` checks only that a stored draft is shaped like a draft, because a draft can be saved while the journey is unfinished. The editor opens it as it is. The owner review checks its form against the full schema when it opens (`src/lib/form-editor/review-draft.ts`).
-* **While editing.** A step may have nothing after it, a decision may have a way out that leads nowhere, and pieces may be loose. The editor holds a journey in a looser shape for this, in `src/lib/schema/frontend/working-process.ts`. After every change, `journeyErrors` in `validate.ts` lists what must be fixed, in plain words, naming each step as the editor does, and `journeyWarnings` lists placeholder text still to replace. Placeholders that a later review fills in, such as the owner and contact, are not listed. The form editor shows both lists in the problems bar, `src/lib/form-editor/components/ProblemsDrawer.svelte`, with the words for each problem in `src/lib/schema/frontend/journey-problems.ts`.
-* **Before the owner review.** Send to review is refused while there are any errors or warnings, from the checks above and from the checks on developer steps in `src/lib/form-editor/developer-checks.ts`. `checkBeforeProceeding` in `validate.ts` runs the same check across every process of a workflow and then the full schema check. Nothing calls it yet. It is kept for the Publish step.
-* **In the developer view.** What is typed is checked before it is written into the form: the workflow settings in `src/lib/schema/frontend/workflow-settings.ts`, and the values of each developer step in `src/lib/form-editor/step-values/`. An API call with no endpoint, or a body field still waiting for a value, is a warning.
+* **Opening a saved draft.** `src/lib/drafts/draft-store.ts` checks only that a stored draft is shaped like a draft, because a draft can be saved while the journey is unfinished. The editor opens it as it is. The owner review checks it against the full schema when it opens (`src/lib/editor/review-draft.ts`).
+* **While editing.** A step may have nothing after it, a decision may have a way out that leads nowhere, and pieces may be loose. The editor holds a journey in a looser shape for this, in `src/lib/schema/frontend/working-process.ts`. After every change, `journeyErrors` in `validate.ts` lists what must be fixed, in plain words, naming each step as the editor does, and `journeyWarnings` lists placeholder text still to replace. Placeholders that a later review fills in, such as the owner and contact, are not listed. The editor shows both lists in the problems bar, `src/lib/components/editor/ProblemsDrawer.svelte`, with the words for each problem in `src/lib/schema/frontend/journey-problems.ts`.
+* **Before the owner review.** Send to review is refused while there are any errors or warnings, from the checks above and from the checks on developer steps in `src/lib/editor/developer-checks.ts`. `checkBeforeProceeding` in `validate.ts` runs the same check across every process of a workflow and then the full schema check. Nothing calls it yet. It is kept for the Publish step.
+* **In the developer view.** What is typed is checked before it is written into the draft: the workflow settings in `src/lib/schema/frontend/workflow-settings.ts`, and the values of each developer step in `src/lib/editor/step-values/`. An API call with no endpoint, or a body field still waiting for a value, is a warning.
 * **At owner review.** `ownerDetailsProblems` in `src/lib/schema/frontend/owner-details.ts` checks the owner's details before they are written into the manifest. The names, department, team and email are required, and the email must be a valid address.
 
 ## Generating a draft
@@ -165,7 +165,7 @@ The details page posts a name, a description and links to the draft page's form 
 2. The AI model is asked for one process, with the prompt for that route. The form prompt is `src/lib/server/onboard-form/system-prompt.ts` and the service prompt is `src/lib/server/onboard-service/system-prompt.ts`. Each ends with the JSON Schema of a process, made from the Zod schema, because Bedrock does not enforce the shape of the reply for this model. This will be updated to use Agent Core tool calls to improve this in a later version before deployment.
 3. The process is wrapped into a workflow with placeholders for what the model is not asked for, such as the owner, contact and executor settings (`src/lib/server/shared/build-draft-workflow.ts`). A form keeps its name as the manifest description, and the description typed on the details page in the manifest metadata.
 
-Choosing Edit saves the generated form or service as a new draft and opens it in the editor (`src/lib/form-editor/new-draft.ts`).
+Choosing Edit saves the generated form or service as a new draft and opens it in the editor (`src/lib/editor/new-draft.ts`).
 
 ## Project layout
 
@@ -175,8 +175,12 @@ src/
     schema/workflow/   the schema, the checks, and the changes made to a journey
     process-graph/     the shared canvas, unjoined shapes, layout and lists of steps
     graph-kit/         the box, diamond and dot shapes, their sizes and the layout
-    components/        shared page parts and onboarding pages
-    form-editor/       the form editor, and the owner review's draft and save parts
+    components/        shared page parts and onboarding pages, and in folders:
+      editor/          the editor page, its workspace, side panel, problems bar and buttons
+      edit-cards/      the cards a step or a decision is edited in
+      developer/       the developer view and its panels
+      review/          the parts of the owner review
+    editor/            the checks and rules of the editor, and the owner review's draft
     drafts/            the saved drafts store, the words used to list them, and why one could not be opened
     publishing/        what changed in a workflow, the version it is published as, and publishing it
     modules/           the question modules, the palette above the canvas, and module borders
@@ -191,7 +195,7 @@ agent-resources/       briefs, notes and chat exports used while building, not n
 
 ## Next steps
 
-* Connect the Flex connections to mock APIs, in place of `src/lib/form-editor/placeholder-endpoints.ts`, and make search and filters work.
+* Connect the Flex connections to mock APIs, in place of `src/lib/editor/placeholder-endpoints.ts`, and make search and filters work.
 * Check that every saved answer a step reads, such as a body value, is saved by some step in the form.
 * Make Publish send the manifest and the processes to the workflow server with an API call, in place of the download. Only `publishWorkflow` in `src/lib/publishing/publish-workflow.ts` should need to change, with a server route added if the workflow server needs a secret key.
 * Move saved drafts to a server, with Amazon S3 behind it. Only the inside of the four actions in `src/lib/drafts/draft-store.ts` should need to change.

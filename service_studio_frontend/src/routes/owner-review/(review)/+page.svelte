@@ -4,15 +4,15 @@
 	import { resolve } from '$app/paths';
 	import Progress from '$lib/components/Progress.svelte';
 	import ReviewPageTitle from '$lib/components/ReviewPageTitle.svelte';
+	import SaveDraftButton from '$lib/components/editor/SaveDraftButton.svelte';
 	import { stagesAt } from '$lib/components/progress-stages';
+	import ErrorSummary from '$lib/components/review/ErrorSummary.svelte';
 	import { deleteDraft } from '$lib/drafts/draft-store';
+	import { flexConnections } from '$lib/editor/flex-connections';
+	import { saveReviewedDraft } from '$lib/editor/review-draft';
+	import { stageLinks } from '$lib/editor/stage-links';
+	import { totalSteps } from '$lib/editor/step-counts';
 	import { exampleWorkflow } from '$lib/examples/example-workflow';
-	import ErrorSummary from '$lib/form-editor/components/ErrorSummary.svelte';
-	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
-	import { flexConnections } from '$lib/form-editor/flex-connections';
-	import { totalSteps } from '$lib/form-editor/form-counts';
-	import { formStageLinks } from '$lib/form-editor/form-stage-links';
-	import { saveReviewedForm } from '$lib/form-editor/review-draft';
 	import { publishWorkflow } from '$lib/publishing/publish-workflow';
 	import { workflowChanges } from '$lib/publishing/workflow-changes';
 	import { asLiveVersion, publishVersion } from '$lib/publishing/workflow-version';
@@ -30,7 +30,7 @@
 
 	let { data }: PageProps = $props();
 
-	const stages = stagesAt('Owner review', formStageLinks);
+	const stages = stagesAt('Owner review', stageLinks);
 
 	// The example the form was started from stands in for its live version. What changed and the version it is
 	// published as are both worked out against it.
@@ -101,7 +101,7 @@
 	async function saveOwnerReview(): Promise<boolean> {
 		const workflow = formWithDetails();
 		if (!workflow) return false;
-		await saveReviewedForm(data.draft, workflow);
+		await saveReviewedDraft(data.draft, workflow);
 		return true;
 	}
 
