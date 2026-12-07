@@ -9,9 +9,8 @@
 		StateReorder
 	} from '$lib/process-graph/process-graph-types';
 	import { listProblems, problemMarks, problemPlace } from '$lib/process-graph/problem-list';
-	import { processToGraph, stateTitle, visibleGraph } from '$lib/process-graph/process-to-graph';
+	import { processToGraph, visibleGraph } from '$lib/process-graph/process-to-graph';
 	import { stateRows, targetOptions } from '$lib/process-graph/state-rows';
-	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { applyStateEdit } from '$lib/schema/frontend/edit-journey';
 	import { replaceState } from '$lib/schema/frontend/edit-state';
 	import {
@@ -23,35 +22,20 @@
 	import { deleteFromJourney } from '$lib/schema/frontend/remove-state';
 	import { journeyErrors, journeyWarnings } from '$lib/schema/workflow/validate';
 	import { developerErrors, developerWarnings } from '$lib/form-editor/developer-checks';
-	import type {
-		WorkingApiCall,
-		WorkingChoice,
-		WorkingProcess,
-		WorkingState
-	} from '$lib/schema/frontend/working-process';
+	import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
 	import { sampleHints } from '$lib/hints/sample-hints';
 	import ModuleMenu from '$lib/modules/ModuleMenu.svelte';
 	import { moduleCategories } from '$lib/modules/module-catalogue';
 	import { withRoutesForNewOptions } from '$lib/modules/option-routes';
 	import { formPaletteTools } from '$lib/form-editor/palette-tools';
 	import { formStepBlock, statesRemovedWith } from '$lib/form-editor/step-blocks';
-	import { wayOutLabels } from '$lib/form-editor/decision-rows';
-	import { formDeveloperStateTypes, isEditableInForm } from '$lib/form-editor/schema/form-states';
-	import { stateHeading, stateOutlineColours } from '$lib/form-editor/state-labels';
-	import { savedNames } from '$lib/schema/frontend/saved-names';
-	import { callWithEndpoint, type FlexEndpoint } from '$lib/form-editor/flex-connections';
+	import { formDeveloperStateTypes } from '$lib/form-editor/schema/form-states';
+	import { stateOutlineColours } from '$lib/form-editor/state-labels';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
-	import DecisionEditCard from '$lib/form-editor/components/DecisionEditCard.svelte';
-	import ApiCallPanel from '$lib/form-editor/components/ApiCallPanel.svelte';
-	import AssignValues from '$lib/form-editor/components/AssignValues.svelte';
-	import DeveloperPanel from '$lib/form-editor/components/DeveloperPanel.svelte';
-	import ReadOnlyStateCard from '$lib/form-editor/components/ReadOnlyStateCard.svelte';
-	import StepSchemaDetails from '$lib/form-editor/components/StepSchemaDetails.svelte';
-	import WaitValues from '$lib/form-editor/components/WaitValues.svelte';
-	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
-	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
-	import StateEditCard from '$lib/form-editor/components/StateEditCard.svelte';
 	import DeveloperView from '$lib/form-editor/components/DeveloperView.svelte';
+	import DraftActions from '$lib/form-editor/components/DraftActions.svelte';
+	import ProblemsDrawer from '$lib/form-editor/components/ProblemsDrawer.svelte';
+	import StatePanel from '$lib/form-editor/components/StatePanel.svelte';
 	import ViewToggle, { type EditorView } from '$lib/form-editor/components/ViewToggle.svelte';
 	import WorkflowSettingsPanel from '$lib/form-editor/components/WorkflowSettingsPanel.svelte';
 
@@ -146,22 +130,6 @@
 	// The sample hints for this form, while they are shown. They are not worked out from the form yet.
 	const hints = $derived(showHints ? (sampleHints[process.process_id] ?? []) : []);
 
-	// Whether Send was pressed while there were problems. The message by the button shows only while that is so, and
-	// goes once the problems are fixed.
-	let sendRefused = $state(false);
-
-	// Whether the form could not be sent because the browser would not store its draft.
-	let sendFailed = $state(false);
-
-	/**
-	 * Sends the form to owner review when it has no errors and no warnings, because a form must be finished before its
-	 * owner reviews it. Otherwise a message by the button points to the problems bar instead.
-	 */
-	async function sendToOwnerReview() {
-		sendRefused = problems.length > 0;
-		if (!sendRefused) sendFailed = !(await onSendToOwnerReview());
-	}
-
 	// The state highlighted on the graph and in the developer view, and whether its card is open. They are held
 	// together so choosing a different state always closes a card that was left open.
 	let selection = $state<{ code: string | null; open: boolean }>({ code: null, open: false });
@@ -174,27 +142,6 @@
 	 */
 	function hasCard(state: WorkingState | undefined): boolean {
 		return state !== undefined && state.state_type !== 'end';
-	}
-
-	/**
-	 * Names each way out of a decision, for its edit card and its read only card in the developer view. A decision that
-	 * follows a developer step, such as an API call, has its ways out named by their rules, because they test what
-	 * that step saved and not an answer.
-	 */
-	function decisionLabels(code: string, state: WorkingChoice): string[] {
-		const found = stateBefore(process, code);
-		const afterDeveloperStep =
-			found !== undefined && formDeveloperStateTypes.includes(found.state.state_type);
-		return wayOutLabels(state, inputBefore(process, code)?.input, afterDeveloperStep);
-	}
-
-	/**
-	 * Names the state a way out leads to, the same as the lists of choices name it.
-	 */
-	function nameOf(target: string | undefined): string {
-		return target === undefined
-			? 'Nothing yet'
-			: (targets.find((option) => option.stateId === target)?.label ?? target);
 	}
 
 	// Whether the panel of the workflow settings is open on the right. It takes the place of a state's card, so
@@ -224,9 +171,6 @@
 	const openState = $derived(
 		selection.open && selection.code ? process.states[selection.code] : undefined
 	);
-	// The row of the highlighted state, whether or not its card is open, for the step's edit card. An end has no row,
-	// and a decision has a row with no number.
-	const selectedRow = $derived(rows.find((row) => row.stateId === selection.code));
 
 	// Why the last change could not be made, in words, shown over the canvas until it is dismissed. It is empty when
 	// there is nothing to say. The canvas shows it and can add to it, so the two share it.
@@ -251,11 +195,6 @@
 		}
 		applyChange(result.process);
 		if (selectedStateId && !(selectedStateId in result.process.states)) highlight(null);
-	}
-
-	// Takes one state out, which is what Remove on its edit card does.
-	function removeState(code: string) {
-		removeFromProcess({ stateCodes: [code], lines: [] });
 	}
 
 	// Moves a step up or down the journey, taking with it the assign that saves an answer before it, or every state
@@ -284,15 +223,6 @@
 			applyStateEdit(withRoutesForNewOptions(process, code, updated), code, updated, endsJourney)
 		);
 		selection = { code, open: false };
-	}
-
-	// The names the journey saves values under, so a wait set from a saved value is checked against them.
-	const journeyNames = $derived(savedNames(process));
-
-	// Connects an API call to the endpoint selected in its panel straight away, and the panel stays open so the values
-	// the endpoint filled in can be changed before they are applied.
-	function selectEndpoint(code: string, call: WorkingApiCall, endpoint: FlexEndpoint) {
-		applyChange(replaceState(process, code, callWithEndpoint(call, endpoint)));
 	}
 </script>
 
@@ -366,101 +296,32 @@
 			</aside>
 		{:else if openState && selection.code}
 			{@const code = selection.code}
-			<!-- In the developer view a step a developer sets up opens a wide panel where its values are changed, and an
-				input, a message or a decision opens a read only card of its schema values, because those are edited in the
-				graph. On the graph a developer step opens a card that only names it. -->
-			{@const developerPanel =
-				view === 'developer' && formDeveloperStateTypes.includes(openState.state_type)}
 			<aside
-				class={['form-workspace__panel', developerPanel && 'form-workspace__panel--wide']}
+				class={[
+					'form-workspace__panel',
+					view === 'developer' &&
+						formDeveloperStateTypes.includes(openState.state_type) &&
+						'form-workspace__panel--wide'
+				]}
 				aria-label="Edit card"
 			>
-				{#if view === 'developer' && (openState.state_type === 'input' || openState.state_type === 'output' || openState.state_type === 'choice')}
-					<ReadOnlyStateCard
-						currentState={openState}
-						title={stateTitle(openState, code)}
+				<!-- Shown afresh for each state, so what was typed for one never carries over to another. -->
+				{#key code}
+					<StatePanel
+						{process}
+						{code}
+						state={openState}
+						{view}
+						{rows}
+						{targets}
+						contextItems={stepContext[code] ?? []}
+						onContextChange={(items) => onChangeStepContext(code, items)}
+						onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
+						onReplace={(updated) => applyChange(replaceState(process, code, updated))}
 						onClose={() => (selection = { code, open: false })}
-					>
-						<StepSchemaDetails
-							state={openState}
-							rowLabels={openState.state_type === 'choice'
-								? decisionLabels(code, openState)
-								: undefined}
-							{nameOf}
-						/>
-					</ReadOnlyStateCard>
-				{:else if (openState.state_type === 'input' || openState.state_type === 'output') && selectedRow?.number !== undefined}
-					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
-					{#key code}
-						<StateEditCard
-							currentState={openState}
-							number={selectedRow.number}
-							title={selectedRow.title}
-							targets={targets.filter((target) => target.stateId !== code)}
-							contextItems={stepContext[code] ?? []}
-							onContextChange={(items) => onChangeStepContext(code, items)}
-							onApply={(updated, endsJourney) => applyEdit(code, updated, endsJourney)}
-							onCancel={() => (selection = { code, open: false })}
-							onRemove={() => removeState(code)}
-						/>
-					{/key}
-				{:else if openState.state_type === 'choice'}
-					<!-- Shown afresh for each decision, so what was chosen for one never carries over to another. -->
-					{#key code}
-						<DecisionEditCard
-							currentState={openState}
-							title={stateTitle(openState, code)}
-							rowLabels={decisionLabels(code, openState)}
-							targets={targets.filter((target) => target.stateId !== code)}
-							onApply={(updated) => applyEdit(code, updated)}
-							onCancel={() => (selection = { code, open: false })}
-							onRemove={() => removeState(code)}
-						/>
-					{/key}
-				{:else if developerPanel}
-					{@const title = stateTitle(openState, code)}
-					<!-- Shown afresh for each step, so what was typed for one step never carries over to another. -->
-					{#key code}
-						<DeveloperPanel {...stateHeading(openState)} {title}>
-							{#if openState.state_type === 'wait'}
-								<WaitValues
-									{title}
-									state={openState}
-									saved={journeyNames}
-									onapply={(updated) => applyEdit(code, updated)}
-									oncancel={() => (selection = { code, open: false })}
-								/>
-							{:else if openState.state_type === 'assign'}
-								<AssignValues
-									{title}
-									state={openState}
-									onapply={(updated) => applyEdit(code, updated)}
-									oncancel={() => (selection = { code, open: false })}
-								/>
-							{:else if openState.state_type === 'api_call'}
-								{@const call = openState}
-								<ApiCallPanel
-									{title}
-									{call}
-									saved={journeyNames}
-									onSelectEndpoint={(endpoint) => selectEndpoint(code, call, endpoint)}
-									onapply={(updated) => applyEdit(code, updated)}
-									oncancel={() => (selection = { code, open: false })}
-								/>
-							{/if}
-						</DeveloperPanel>
-					{/key}
-				{:else if !isEditableInForm(openState)}
-					<ReadOnlyStateCard
-						currentState={openState}
-						title={stateTitle(openState, code)}
-						onClose={() => (selection = { code, open: false })}
-					>
-						<div class="govuk-inset-text govuk-!-margin-top-0 govuk-!-margin-bottom-0">
-							This step is configured in developer view.
-						</div>
-					</ReadOnlyStateCard>
-				{/if}
+						onRemove={() => removeFromProcess({ stateCodes: [code], lines: [] })}
+					/>
+				{/key}
 			</aside>
 		{/if}
 
@@ -483,26 +344,11 @@
 		card ends above it. Opened, its list lies over the bottom of the canvas and the card. -->
 	<ProblemsDrawer {problems} {placeOf} onSelect={highlight}>
 		{#snippet actions()}
-			{#if sendRefused && problems.length > 0}
-				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">
-					Fix the errors and warnings in problems before sending
-				</p>
-			{/if}
-			{#if sendFailed}
-				<p class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0" role="alert">
-					The draft could not be saved in this browser, so it was not sent
-				</p>
-			{/if}
-			<!-- A draft can be saved with errors and warnings, because it is a way to stop part way through or to ask for
-				help before the form is finished. -->
-			<SaveDraftButton onSave={onSaveDraft} />
-			<button
-				class="govuk-button govuk-!-margin-bottom-0"
-				type="button"
-				onclick={sendToOwnerReview}
-			>
-				Send to review
-			</button>
+			<DraftActions
+				hasProblems={problems.length > 0}
+				onSave={onSaveDraft}
+				onSend={onSendToOwnerReview}
+			/>
 		{/snippet}
 	</ProblemsDrawer>
 </div>
