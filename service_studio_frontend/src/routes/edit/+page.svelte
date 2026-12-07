@@ -14,5 +14,5 @@
 		startView={data.view}
 	/>
 {:else}
-	<DraftProblemPage problem={data.opened} startHref={resolve('/onboard/form/method')} />
+	<DraftProblemPage problem={data.opened} startHref={resolve('/onboard')} />
 {/if}

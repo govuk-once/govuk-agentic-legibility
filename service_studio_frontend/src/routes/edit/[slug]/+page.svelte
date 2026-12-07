@@ -5,8 +5,8 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-<!-- The page is shown afresh for each form, so the shapes placed on the canvas of one form and the boxes dragged on
-	it never carry over to another. -->
+<!-- The page is shown afresh for each example, so the shapes placed on the canvas of one and the boxes dragged on it
+	never carry over to another. -->
 {#key data.slug}
 	<FormEditorPage workflow={data.workflow} startedFrom={data.slug} />
 {/key}

@@ -10,7 +10,7 @@
 
 <DraftProblemPage
 	problem={issues ? { ok: false, reason: 'invalid', issues } : { ok: false, reason: 'missing' }}
-	startHref={resolve('/edit-form')}
+	startHref={resolve('/onboard')}
 	title="Owner review"
 >
 	{#snippet missing()}

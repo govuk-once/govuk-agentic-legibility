@@ -111,7 +111,7 @@
 		} catch {
 			return false;
 		}
-		await goto(resolve('/owner-review/form'));
+		await goto(resolve('/owner-review'));
 		return true;
 	}
 

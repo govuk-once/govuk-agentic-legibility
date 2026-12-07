@@ -1,7 +1,5 @@
 import type { State } from '$lib/schema/workflow/process';
-import type { WorkflowIssue } from '$lib/schema/workflow/validate';
 import type { WorkingState } from '$lib/schema/frontend/working-process';
-import type { Workflow } from '$lib/schema/workflow/workflow';
 
 /*
 	What the form editor does with each kind of state. A form is mostly inputs and messages joined by decisions,
@@ -9,8 +7,7 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 	saves a repeated answer or an API call that submits the form, and they are shown but not edited. They are set by a
 	developer at the technical review.
 
-	Forms use the same schema as services, so nothing here refuses a kind of state. The one thing a form is not is a
-	workflow of several processes, because the form editor opens a single process.
+	Forms use the same schema as services, so nothing here refuses a kind of state.
 */
 
 export type FormStateAccess = 'editable' | 'read only';
@@ -43,20 +40,4 @@ export const formDeveloperStateTypes: readonly State['state_type'][] = [
  */
 export function isEditableInForm(state: WorkingState): boolean {
 	return formStateAccess[state.state_type] === 'editable';
-}
-
-/**
- * Checks that a workflow is one the form editor can open. A form is a single process, so a workflow that lists
- * several, such as one with sections, cannot be edited here. An empty list means the form editor can open it.
- */
-export function checkFormWorkflow(workflow: Pick<Workflow, 'manifest'>): WorkflowIssue[] {
-	const count = workflow.manifest.processes.length;
-	if (count === 1) return [];
-
-	return [
-		{
-			path: 'manifest.processes',
-			message: `A form is one process, but this workflow lists ${count}. The form editor opens a single process.`
-		}
-	];
 }

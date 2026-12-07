@@ -14,14 +14,13 @@ type Area = 'shared' | 'service' | 'form';
 // The first matching prefix decides the area. The order matters only where one prefix sits inside another.
 const areaPrefixes: [string, Area][] = [
 	['src/lib/service-editor/', 'service'],
-	['src/routes/edit-service/', 'service'],
 	['src/lib/server/onboard-service/', 'service'],
 	['src/routes/onboard/service/', 'service'],
 	['src/lib/form-editor/', 'form'],
-	['src/routes/edit-form/', 'form'],
+	['src/routes/edit/', 'form'],
 	['src/lib/server/onboard-form/', 'form'],
 	['src/routes/onboard/form/', 'form'],
-	['src/routes/owner-review/form/', 'form']
+	['src/routes/owner-review/', 'form']
 ];
 
 // What each area may import from. The shared area depends on nothing but itself. Services open in the form

@@ -132,7 +132,9 @@
 					Tidy up
 				</button>
 			{/if}
-			<a class="govuk-link" href={resolve('/edit-service')}>Choose a different service</a>
+			<a class="govuk-link" href={resolve('/onboard/service/examples')}>
+				Choose a different service
+			</a>
 		</div>
 	</div>
 

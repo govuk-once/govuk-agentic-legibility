@@ -1,5 +1,3 @@
-import { formExamples } from '$lib/examples/forms';
-import { serviceExamples } from '$lib/examples/services';
 import { withApiCallDefaults } from '$lib/schema/frontend/workflow-settings';
 import type { State } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
@@ -9,9 +7,6 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 	was started from, which stands in for the live version. A draft remembers the slug of that example as
 	startedFrom, and the example is found again among the examples bundled with the app. A workflow made through
 	Create was not started from an example, so it has no original and every state in it counts as added.
-
-	Only originalWorkflow knows where the original comes from. It looks among the form and service examples for now, and
-	is the one function that changes when the examples are loaded from the workflow server.
 */
 
 // How many states were added, changed and removed, how many are the same as in the original, and whether the settings
@@ -22,17 +17,6 @@ export interface WorkflowChanges {
 	changed: number;
 	removed: number;
 	unchanged: number;
-}
-
-/**
- * Finds the example a draft was started from. Gives nothing for a draft with no example, or one whose example is no
- * longer in the app or no longer matches the schema.
- */
-export function originalWorkflow(startedFrom: string | undefined): Workflow | undefined {
-	return (
-		[...formExamples, ...serviceExamples].find((example) => example.slug === startedFrom)
-			?.workflow ?? undefined
-	);
 }
 
 /**

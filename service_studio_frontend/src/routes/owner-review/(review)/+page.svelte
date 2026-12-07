@@ -6,13 +6,14 @@
 	import ReviewPageTitle from '$lib/components/ReviewPageTitle.svelte';
 	import { stagesAt } from '$lib/components/progress-stages';
 	import { deleteDraft } from '$lib/drafts/draft-store';
+	import { exampleWorkflow } from '$lib/examples/example-workflow';
 	import ErrorSummary from '$lib/form-editor/components/ErrorSummary.svelte';
 	import SaveDraftButton from '$lib/form-editor/components/SaveDraftButton.svelte';
 	import { flexConnections } from '$lib/form-editor/flex-connections';
 	import { totalSteps } from '$lib/form-editor/form-counts';
 	import { formStageLinks } from '$lib/form-editor/form-stage-links';
 	import { saveReviewedForm } from '$lib/form-editor/review-draft';
-	import { originalWorkflow, workflowChanges } from '$lib/publishing/workflow-changes';
+	import { workflowChanges } from '$lib/publishing/workflow-changes';
 	import { publishVersion, withVersion } from '$lib/publishing/workflow-version';
 	import {
 		agentNotesLimit,
@@ -32,7 +33,7 @@
 
 	// The example the form was started from stands in for its live version. What changed and the version it is
 	// published as are both worked out against it.
-	const original = $derived(originalWorkflow(data.draft.startedFrom));
+	const original = $derived(exampleWorkflow(data.draft.startedFrom));
 	const changes = $derived(workflowChanges(data.workflow, original));
 	// The workflow settings count as one change, so a form with only its settings changed never says it has none.
 	const changeCount = $derived(
@@ -83,7 +84,7 @@
 	};
 
 	// The developer view of the editor, where the API calls are connected.
-	const developerViewHref = `${resolve('/edit-form/draft')}?view=developer`;
+	const developerViewHref = `${resolve('/edit')}?view=developer`;
 
 	/**
 	 * Checks the owner details and gives the form with them written in. When any field has a problem it gives nothing,
@@ -118,7 +119,7 @@
 			contact
 		} = withVersion(workflow, version.version).manifest;
 		await deleteDraft(data.draft.id);
-		await goto(resolve('/owner-review/form/published'), {
+		await goto(resolve('/owner-review/published'), {
 			state: { published: { description, version: publishedVersion, contact } }
 		});
 	}

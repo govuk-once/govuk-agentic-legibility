@@ -59,28 +59,29 @@ pnpm test
 
 ## Routes
 
-### Forms
+### Starting
 
 * `/` opens the start page, `/onboard`. Start a new form from here, or open a saved draft from Your drafts. Starting a new service is inactive for now. However, the routes can be reached by manually typing the local urls.
 * `/onboard/form/method` asks how to draft the form: with the assistant, or from an existing GOV.UK form. Starting with a blank graph is not available yet.
 * `/onboard/form/details` takes a name, a description and links, and generates a first draft.
-* `/onboard/form/draft` shows the draft, with how many steps and branches it has. It also shows any errors from generation, and suggests running it again if the draft fails validation. Edit opens it in the form editor.
-* `/edit-form` lists the example forms. Choose one to open it.
-* `/edit-form/[slug]` is the form editor for one example form.
-* `/edit-form/draft` is the form editor for the draft open in this browser tab.
+* `/onboard/form/draft` shows the draft, with how many steps and branches it has. It also shows any errors from generation, and suggests running it again if the draft fails validation. Edit opens it in the editor.
+* `/onboard/form/examples` lists the example forms. Choose one to open it in the editor.
+* `/onboard/service/method`, `/onboard/service/details`, `/onboard/service/draft` and `/onboard/service/examples` do the same for a service. Drafting a service is experimental.
+
+### Editing and reviewing
+
+Forms and services share these pages.
+
+* `/edit` is the editor for the draft open in this browser tab.
+* `/edit/[slug]` is the editor for one example. The slug is the name of the example's folder, so a form and a service cannot share one.
 
 After editing, a form goes to its owner to review and sign off. The technical side is set up before that, in the developer view of the form editor. The owner and the developer would be different people working at different times. For now drafts are kept in the browser, so the whole order is tried on one computer.
 
-* `/edit-form/draft?view=developer` opens the form editor in its developer view.
-* `/owner-review/form` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
-* `/owner-review/form/published` confirms the form is published. Publishing deletes the draft but does not send the form anywhere yet. Start a new journey goes back to the start page.
+* `/edit?view=developer` opens the editor in its developer view.
+* `/owner-review` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
+* `/owner-review/published` confirms the form is published. Publishing deletes the draft but does not send the form anywhere yet. Start a new journey goes back to the start page.
 
 The editor and the owner review both work on the saved draft that is open in the browser tab, described under Saved drafts below. The owner review says there is nothing to review when no draft is open, or when the draft has not been sent to review.
-
-### Services, experimental
-
-* `/onboard/service/method`, `/onboard/service/details` and `/onboard/service/draft` draft a service in the same way as a form.
-* `/edit-service` and `/edit-service/[slug]` open an example service, and `/edit-service/draft` opens a generated one.
 
 ## Using the form editor
 
@@ -116,9 +117,12 @@ The files:
 
 ## Shared parts, forms and services
 
-Forms and services use the same schema, canvas and onboarding code, and each has its own editor and routes. Either can run without the other and therefore can be deleted after user testing or merged if more applicable further down the design iteration process.
+Forms and services use the same schema, editor and owner review. Each has its own onboarding pages and prompt.
 
 Shared by both:
+
+* `src/lib/form-editor/`, the editor, and the owner review's draft and save parts
+* `src/routes/edit/` and `src/routes/owner-review/`, the pages of the editor and the owner review
 
 * `src/lib/schema/workflow/`, the schema and every change the editors make to a journey
 * `src/lib/process-graph/` and `src/lib/graph-kit/`, the canvas, the shapes and the layout
@@ -131,17 +135,14 @@ Shared by both:
 
 Forms only:
 
-* `src/lib/form-editor/`, `src/lib/server/onboard-form/`
-* `src/routes/edit-form/`, `src/routes/onboard/form/`, `src/routes/owner-review/form/`
+* `src/lib/server/onboard-form/`, `src/routes/onboard/form/`
 
 Services only:
 
-* `src/lib/service-editor/`, `src/lib/server/onboard-service/`
-* `src/routes/edit-service/`, `src/routes/onboard/service/`
+* `src/lib/server/onboard-service/`, `src/routes/onboard/service/`
+* `src/lib/service-editor/`, the earlier service editor, which no page uses any more
 
-A generated service draft is handed to the service editor in the browser tab's session storage, by `src/lib/service-editor/draft-store.ts`. It is not a saved draft and cannot be opened again later. Moving the service editor onto the saved drafts waits for the service routes to get the forms design.
-
-A test, `src/lib/tests/folder-boundaries.test.ts`, keeps these apart. It fails if a form file imports from a service file, or the other way round, or if a shared file imports from either. So the services can be removed without breaking forms, and forms can be user tested while the services stay experimental.
+A test, `src/lib/tests/folder-boundaries.test.ts`, fails if the editor, the owner review or a form page imports from a service file. So the service onboarding can be removed without breaking forms.
 
 ## Validation
 
@@ -151,7 +152,7 @@ The journey is checked all the time while it is edited, and the problems are lis
 * **Checks across a whole file.** `src/lib/schema/workflow/validate.ts` checks what one state cannot see on its own: that every route leads to a state that exists, that the start exists, that a process has an end, and that the manifest and its processes agree. `parseProcess` and `parseWorkflow` run the schema and these checks together.
 * **Loading the examples.** `src/lib/examples/workflows.ts` checks every example as it is loaded. An example that fails is still listed, with its problems in place of the open button.
 * **A draft from the model.** `src/lib/server/shared/generate-workflow.ts` checks the reply as a process, then wraps it and checks the whole workflow. A form is also refused if it has a state a form cannot have, such as an API call or invoke state (`src/lib/server/onboard-form/build-form.ts`). Any problems are sent back to the model once to be corrected (`src/lib/server/shared/generate-json.ts`). As more user testing occurs more states may be allowed in the forms MVP validation process. However, currently it is limited to input, output, end and choice. An existing GOV.UK form example can also contain an assign state but it is not autogenerated for now.
-* **Opening a saved draft.** `src/lib/drafts/draft-store.ts` checks only that a stored draft is shaped like a draft, because a draft can be saved while the journey is unfinished. The editor opens it as it is. The owner review checks its form against the full schema when it opens (`src/lib/form-editor/review-draft.ts`), and the form editor's examples are checked to be a single process (`src/lib/form-editor/schema/form-states.ts`).
+* **Opening a saved draft.** `src/lib/drafts/draft-store.ts` checks only that a stored draft is shaped like a draft, because a draft can be saved while the journey is unfinished. The editor opens it as it is. The owner review checks its form against the full schema when it opens (`src/lib/form-editor/review-draft.ts`).
 * **While editing.** A step may have nothing after it, a decision may have a way out that leads nowhere, and pieces may be loose. The editor holds a journey in a looser shape for this, in `src/lib/schema/frontend/working-process.ts`. After every change, `journeyErrors` in `validate.ts` lists what must be fixed, in plain words, naming each step as the editor does, and `journeyWarnings` lists placeholder text still to replace. Placeholders that a later review fills in, such as the owner and contact, are not listed. The form editor shows both lists in the problems bar, `src/lib/form-editor/components/ProblemsDrawer.svelte`, with the words for each problem in `src/lib/schema/frontend/journey-problems.ts`.
 * **Before the owner review.** Send to review is refused while there are any errors or warnings, from the checks above and from the checks on developer steps in `src/lib/form-editor/developer-checks.ts`. `checkBeforeProceeding` in `validate.ts` runs the same check across every process of a workflow and then the full schema check. Nothing calls it yet. It is kept for the Publish step and for the service editor, where a workflow has more than one process.
 * **In the developer view.** What is typed is checked before it is written into the form: the workflow settings in `src/lib/schema/frontend/workflow-settings.ts`, and the values of each developer step in `src/lib/form-editor/step-values/`. An API call with no endpoint, or a body field still waiting for a value, is a warning.
@@ -165,7 +166,7 @@ The details page posts a name, a description and links to the draft page's form 
 2. The AI model is asked for one process, with the prompt for that route. The form prompt is `src/lib/server/onboard-form/system-prompt.ts` and the service prompt is `src/lib/server/onboard-service/system-prompt.ts`. Each ends with the JSON Schema of a process, made from the Zod schema, because Bedrock does not enforce the shape of the reply for this model. This will be updated to use Agent Core tool calls to improve this in a later version before deployment.
 3. The process is wrapped into a workflow with placeholders for what the model is not asked for, such as the owner, contact and executor settings (`src/lib/server/shared/build-draft-workflow.ts`). A form keeps its name as the manifest description, and the description typed on the details page in the manifest metadata.
 
-Choosing Edit saves the generated form as a new draft and opens it in the form editor.
+Choosing Edit saves the generated form or service as a new draft and opens it in the editor (`src/lib/form-editor/new-draft.ts`).
 
 ## Project layout
 

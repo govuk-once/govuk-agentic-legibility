@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ResolvedPathname } from '$app/types';
+	import { resolve } from '$app/paths';
 	import Progress from '$lib/components/Progress.svelte';
 	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
 	import { editStages } from '$lib/components/progress-stages';
@@ -12,12 +12,9 @@
 		heading: string;
 		intro: string;
 		examples: WorkflowExample[];
-		// The address that opens the chosen example. The page that uses this one works it out, because each editor
-		// has its own route to open.
-		openHref: (slug: string) => ResolvedPathname;
 	}
 
-	let { subject, heading, intro, examples, openHref }: Props = $props();
+	let { subject, heading, intro, examples }: Props = $props();
 
 	// The slug of the example the person has chosen. Until they choose, the first example is the one shown, so the
 	// page never opens with nothing chosen.
@@ -107,7 +104,7 @@
 
 			<a
 				class="govuk-button govuk-button--blue picker-page__open"
-				href={openHref(selectedExample.slug)}
+				href={resolve('/edit/[slug]', { slug: selectedExample.slug })}
 			>
 				Open the graph
 				<svg
