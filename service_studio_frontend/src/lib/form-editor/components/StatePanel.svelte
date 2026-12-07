@@ -15,7 +15,7 @@
 	import { stateHeading } from '$lib/form-editor/state-labels';
 	import { stateTitle } from '$lib/process-graph/process-to-graph';
 	import type { StateRow, TargetOption } from '$lib/process-graph/state-rows';
-	import { inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
+	import { answersTested, inputBefore, stateBefore } from '$lib/schema/frontend/choice-answers';
 	import { savedNames } from '$lib/schema/frontend/saved-names';
 	import type {
 		WorkingChoice,
@@ -109,6 +109,7 @@
 		number={row.number}
 		title={row.title}
 		targets={otherTargets}
+		testedAnswers={state.state_type === 'input' ? answersTested(process, state) : new Set()}
 		{contextItems}
 		{onContextChange}
 		{onApply}

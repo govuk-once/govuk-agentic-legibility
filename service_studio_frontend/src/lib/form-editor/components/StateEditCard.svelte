@@ -36,6 +36,8 @@
 		title: string;
 		// Every other state this step could continue to, named for the list of choices.
 		targets: TargetOption[];
+		// The answers to this input that decisions still test, so a new option is never given one of them.
+		testedAnswers: Set<unknown>;
 		// Context added for the agent on this step. It is held by the page and changed straight away when added or
 		// removed, not by Apply changes, because it is not part of the step.
 		contextItems: ContextItem[];
@@ -52,6 +54,7 @@
 		number,
 		title,
 		targets,
+		testedAnswers,
 		contextItems,
 		onContextChange,
 		onApply,
@@ -77,6 +80,11 @@
 	// options to change has none, and the options are not shown.
 	let draftOptions = $state(
 		untrack(() => editableOptions(currentState)?.map((option) => ({ ...option })))
+	);
+	// The values a new option cannot have. An option removed on this card is still in the form until the changes are
+	// applied, so its value is kept too.
+	const reservedValues = $derived(
+		new Set([...testedAnswers, ...(editableOptions(currentState) ?? []).map(({ value }) => value)])
 	);
 
 	// The formats the module this input came from offers for its answer, and the one chosen. No format is held as an
@@ -199,7 +207,7 @@
 				<button
 					type="button"
 					class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
-					onclick={() => draftOptions?.push(newOption(draftOptions))}
+					onclick={() => draftOptions?.push(newOption(draftOptions, reservedValues))}
 				>
 					+ Add option
 				</button>

@@ -112,3 +112,25 @@ export function answerOfCondition(
 		);
 	})?.value;
 }
+
+// The values a condition compares a variable with, including in the conditions it joins together.
+function valuesCompared(condition: Condition, path: string): unknown[] {
+	if ('all' in condition) return condition.all.flatMap((each) => valuesCompared(each, path));
+	return condition.path === path && 'value' in condition ? [condition.value] : [];
+}
+
+/**
+ * Finds every answer to an input that the decisions of a process test, including answers the input no longer offers.
+ */
+export function answersTested(
+	process: WorkingProcess,
+	input: Pick<InputState, 'assign'>
+): Set<unknown> {
+	return new Set(
+		Object.values(process.states).flatMap((state) =>
+			state.state_type === 'choice'
+				? state.rules.flatMap((rule) => valuesCompared(rule.when, input.assign))
+				: []
+		)
+	);
+}
