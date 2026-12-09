@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { getRunState } from '$lib/api/client';
+import { getExecutor } from '$lib/server/executor';
 import { cleanTextPipes } from '$lib/server/agent/clean-text';
 import { getChatSession } from '$lib/server/agent/conversation-store';
 import { buildContextualPrompt } from '$lib/server/agent/contextual-prompt';
@@ -33,7 +33,7 @@ export const POST: RequestHandler = async ({ request }) => {
     if (!body.workflowId) {
       return json({ error: 'workflowId is required to resume' }, { status: 400 });
     }
-    const state = await getRunState(body.workflowId);
+    const state = await getExecutor().getRunState(body.workflowId);
     session.sessionState = state;
     const opts = getOptionsFromState(state);
     return json({ workflowId: body.workflowId, state, options: opts });

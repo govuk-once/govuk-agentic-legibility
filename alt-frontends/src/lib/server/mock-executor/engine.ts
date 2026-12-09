@@ -32,7 +32,7 @@ interface Frame {
   invoker: StateDef | null;
 }
 
-export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'TERMINATED';
+export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'TERMINATED' | 'CANCELED';
 
 export interface MockRun {
   id: string;
@@ -471,4 +471,14 @@ export function submitInput(run: MockRun, token: string, value: unknown): void {
   if (state.assign) setPath(frame.vars, state.assign, normaliseValue(schema, options, value));
   frame.state_id = state.next;
   advance(run);
+}
+
+/** Mirrors the engine's `POST /api/workflows/{id}/cancel`: stops the run where it is. */
+export function cancelRun(run: MockRun, reason = ''): void {
+  if (run.status !== 'RUNNING') return;
+  if (run.timeoutHandle) clearTimeout(run.timeoutHandle);
+  run.timeoutHandle = null;
+  run.awaiting = null;
+  log(run, `[ENGINE LOG] Workflow cancelled${reason ? `: ${reason}` : ''}`);
+  run.status = 'CANCELED';
 }

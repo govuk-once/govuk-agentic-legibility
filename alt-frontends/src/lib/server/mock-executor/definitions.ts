@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { env } from '$env/dynamic/private';
 import type { WorkflowDefinition } from '$lib/graph/fsm';
-import type { ProfileSummary } from '$lib/types';
 import { scenariosRoot } from '$lib/server/agent/profile-fixture';
+import { scenarioDirs } from '$lib/server/executor/profiles';
 import { restoreRun, runs } from './engine';
 
 // Stands in for the workflow server's registry: reads the same
@@ -63,31 +63,6 @@ export function findDefinition(key: string): MockWorkflow | null {
     defs.find((d) => d.id.toLowerCase().includes(lower) || d.name.toLowerCase().includes(lower)) ??
     null
   );
-}
-
-function scenarioDirs(): string[] {
-  const root = scenariosRoot();
-  if (!existsSync(root)) return [];
-  return readdirSync(root, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .flatMap((journey) =>
-      readdirSync(path.join(root, journey.name), { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => `${journey.name}/${d.name}`)
-    )
-    .sort();
-}
-
-export function listProfiles(): ProfileSummary[] {
-  const root = scenariosRoot();
-  return scenarioDirs().flatMap((fixture) => {
-    try {
-      const data = JSON.parse(readFileSync(path.join(root, fixture, 'conversation.json'), 'utf-8'));
-      return [{ fixture, title: data.title ?? fixture, journey_id: data.journey_id ?? '' }];
-    } catch {
-      return [];
-    }
-  });
 }
 
 const seeded = globalThis as unknown as { __durableMockSeeded?: boolean };
