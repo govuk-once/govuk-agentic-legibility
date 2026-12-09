@@ -7,8 +7,7 @@ import type { DraftStage } from '$lib/drafts/draft-store';
 // The tag shown for each stage, with its GOV.UK tag colour.
 export const draftStageTags: Record<DraftStage, { label: string; colour: string }> = {
 	Edit: { label: 'Draft', colour: 'grey' },
-	'Owner review': { label: 'In owner review', colour: 'yellow' },
-	'Tech review': { label: 'In tech review', colour: 'light-blue' }
+	'Owner review': { label: 'In owner review', colour: 'yellow' }
 };
 
 // Each unit of time with how many seconds it holds, largest first, so a time is given in the largest unit it fills.

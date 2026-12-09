@@ -1,4 +1,9 @@
-import { durationAsAmount, durationFrom, durationInSeconds, type TimeUnit } from '$lib/schema/workflow/durations';
+import {
+	durationAsAmount,
+	durationFrom,
+	durationInSeconds,
+	type TimeUnit
+} from '$lib/schema/workflow/durations';
 import { placeholderApiCallDefaults } from '$lib/schema/frontend/placeholders';
 import type { Manifest } from '$lib/schema/workflow/workflow';
 import type { WorkingProcess } from '$lib/schema/frontend/working-process';
@@ -28,10 +33,53 @@ export interface WorkflowSettingsProblem {
 	message: string;
 }
 
+// The id of each field, which is also its name in the form, so a problem can link to the field it is about.
+export const workflowSettingsFieldIds: Record<WorkflowSettingsField, string> = {
+	runTimeout: 'run-timeout',
+	runTimeoutUnit: 'run-timeout-unit',
+	callTimeout: 'call-timeout',
+	attempts: 'call-attempts',
+	pauseBetween: 'call-pause'
+};
+
+/**
+ * Reads what is typed in each field of a settings form. The unit comes from a list of the units, so it is always
+ * one of them.
+ */
+export function workflowSettingsFrom(fields: FormData): WorkflowSettings {
+	const read = (field: WorkflowSettingsField) =>
+		String(fields.get(workflowSettingsFieldIds[field]) ?? '');
+	return {
+		runTimeout: read('runTimeout'),
+		runTimeoutUnit: read('runTimeoutUnit') as TimeUnit,
+		callTimeout: read('callTimeout'),
+		attempts: read('attempts'),
+		pauseBetween: read('pauseBetween')
+	};
+}
+
 // Reads a duration as a whole number of seconds for a field, or gives an empty field when it cannot be read.
 function secondsField(duration: string | undefined): string {
 	const seconds = duration === undefined ? undefined : durationInSeconds(duration);
 	return seconds === undefined ? '' : String(seconds);
+}
+
+/**
+ * Gives the time limit and retries every API call uses, with the placeholder for either that the manifest does not set.
+ */
+function apiCallDefaultsOf(manifest: Manifest) {
+	return { ...placeholderApiCallDefaults, ...manifest.defaults.api_call };
+}
+
+/**
+ * Writes the API call defaults the developer view shows into a copy of a manifest, so a workflow is sent on with the
+ * same time limit and retries a person saw. The ones already set are kept.
+ */
+export function withApiCallDefaults(manifest: Manifest): Manifest {
+	return {
+		...manifest,
+		defaults: { ...manifest.defaults, api_call: apiCallDefaultsOf(manifest) }
+	};
 }
 
 /**
@@ -40,9 +88,7 @@ function secondsField(duration: string | undefined): string {
  */
 export function workflowSettingsOf(manifest: Manifest): WorkflowSettings {
 	const runTimeout = durationAsAmount(manifest.executor.run_timeout);
-	const callDefaults = manifest.defaults.api_call;
-	const timeouts = callDefaults?.timeouts ?? placeholderApiCallDefaults.timeouts;
-	const retry = callDefaults?.retry ?? placeholderApiCallDefaults.retry;
+	const { timeouts, retry } = apiCallDefaultsOf(manifest);
 	return {
 		runTimeout: runTimeout ? String(runTimeout.amount) : '',
 		runTimeoutUnit: runTimeout?.unit ?? 'days',
@@ -58,20 +104,22 @@ export function workflowSettingsOf(manifest: Manifest): WorkflowSettings {
  * always complete.
  */
 export function withWorkflowSettings(manifest: Manifest, settings: WorkflowSettings): Manifest {
-	const callDefaults = manifest.defaults.api_call;
+	const { timeouts, retry } = apiCallDefaultsOf(manifest);
 	return {
 		...manifest,
-		executor: { ...manifest.executor, run_timeout: durationFrom(Number(settings.runTimeout), settings.runTimeoutUnit) },
+		executor: {
+			...manifest.executor,
+			run_timeout: durationFrom(Number(settings.runTimeout), settings.runTimeoutUnit)
+		},
 		defaults: {
 			...manifest.defaults,
 			api_call: {
-				...callDefaults,
 				timeouts: {
-					...(callDefaults?.timeouts ?? placeholderApiCallDefaults.timeouts),
+					...timeouts,
 					start_to_close: durationFrom(Number(settings.callTimeout), 'seconds')
 				},
 				retry: {
-					...(callDefaults?.retry ?? placeholderApiCallDefaults.retry),
+					...retry,
 					max_attempts: Number(settings.attempts),
 					initial_interval: durationFrom(Number(settings.pauseBetween), 'seconds')
 				}
@@ -92,16 +140,28 @@ function isWholeNumber(text: string, smallest: number): boolean {
 export function workflowSettingsProblems(settings: WorkflowSettings): WorkflowSettingsProblem[] {
 	const problems: WorkflowSettingsProblem[] = [];
 	if (!isWholeNumber(settings.runTimeout, 1)) {
-		problems.push({ field: 'runTimeout', message: 'Enter how long a run can last, as a whole number of 1 or more' });
+		problems.push({
+			field: 'runTimeout',
+			message: 'Enter how long a run can last, as a whole number of 1 or more'
+		});
 	}
 	if (!isWholeNumber(settings.callTimeout, 1)) {
-		problems.push({ field: 'callTimeout', message: 'Enter the API call timeout in seconds, as a whole number of 1 or more' });
+		problems.push({
+			field: 'callTimeout',
+			message: 'Enter the API Call timeout in seconds, as a whole number of 1 or more'
+		});
 	}
 	if (!isWholeNumber(settings.attempts, 1)) {
-		problems.push({ field: 'attempts', message: 'Enter how many times an API call is tried, as a whole number of 1 or more' });
+		problems.push({
+			field: 'attempts',
+			message: 'Enter how many times an API Call is tried, as a whole number of 1 or more'
+		});
 	}
 	if (!isWholeNumber(settings.pauseBetween, 0)) {
-		problems.push({ field: 'pauseBetween', message: 'Enter the pause between tries in seconds, as a whole number' });
+		problems.push({
+			field: 'pauseBetween',
+			message: 'Enter the pause between tries in seconds, as a whole number'
+		});
 	}
 	return problems;
 }
@@ -110,7 +170,9 @@ export function workflowSettingsProblems(settings: WorkflowSettings): WorkflowSe
  * Finds the longest wait in a process whose time is written in the file, so a page can say whether a run is allowed
  * long enough for it. A wait whose time is held in a variable is only known when the journey runs, so it is left out.
  */
-export function longestWait(process: WorkingProcess): { code: string; seconds: number } | undefined {
+export function longestWait(
+	process: WorkingProcess
+): { code: string; seconds: number } | undefined {
 	let longest: { code: string; seconds: number } | undefined;
 	for (const [code, state] of Object.entries(process.states)) {
 		if (state.state_type !== 'wait' || typeof state.duration !== 'string') continue;

@@ -42,7 +42,7 @@ export function isUnconnectedApiCall(call: Pick<ApiCallState, 'service'>): boole
 
 /**
  * The value given to a body field that a connected endpoint expects but the call did not have yet. It reads a variable
- * that nothing sets, so the call stays valid, and it can be recognised, so the step values stage can say which fields
+ * that nothing sets, so the call stays valid, and it can be recognised, so the developer view can say which fields
  * still need a value.
  */
 export const placeholderBodyValue = { $: 'value_to_be_confirmed' } as const;
@@ -51,21 +51,33 @@ export const placeholderBodyValue = { $: 'value_to_be_confirmed' } as const;
  * Tells whether a body value is still the placeholder, so the fields that need a value can be counted.
  */
 export function isPlaceholderBodyValue(value: unknown): boolean {
-	return typeof value === 'object' && value !== null && '$' in value && value.$ === placeholderBodyValue.$;
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'$' in value &&
+		value.$ === placeholderBodyValue.$
+	);
 }
 
 /**
  * The rule given to a decision drawn by hand, before anyone has said what it should test. It tests
  * a variable that nothing sets, so it is valid but never matches and the default route is taken.
  */
-export const undecidedRule = { op: 'is_true', path: 'rule_to_be_decided' } as const satisfies Condition;
+export const undecidedRule = {
+	op: 'is_true',
+	path: 'rule_to_be_decided'
+} as const satisfies Condition;
 
 /**
  * Tells whether a condition is the placeholder rule, so the editor can show that the decision
  * still needs a rule.
  */
 export function isUndecidedRule(condition: Condition): boolean {
-	return condition.op === undecidedRule.op && 'path' in condition && condition.path === undecidedRule.path;
+	return (
+		condition.op === undecidedRule.op &&
+		'path' in condition &&
+		condition.path === undecidedRule.path
+	);
 }
 
 /**
@@ -112,7 +124,10 @@ export function placeholderAnswerVariable(stateCode: string): string {
  * always valid in the same way. The code of the state names the variable. A question that is given is kept, and
  * an empty one is replaced by the placeholder.
  */
-export function placeholderInput(stateCode: string, question = ''): Pick<InputState, 'prompt' | 'schema' | 'assign'> {
+export function placeholderInput(
+	stateCode: string,
+	question = ''
+): Pick<InputState, 'prompt' | 'schema' | 'assign'> {
 	return {
 		prompt: question || placeholderQuestion,
 		schema: { kind: placeholderAnswerKind },
@@ -176,4 +191,8 @@ export function placeholderExecutor(slug: string, runTimeout: Duration = placeho
  * the journey as failed, which is the most common choice in the example services. The technical review points each
  * call at the right place.
  */
-export const placeholderFailedEnd: EndState = { state_type: 'end', status: 'failed', name: 'Something went wrong' };
+export const placeholderFailedEnd: EndState = {
+	state_type: 'end',
+	status: 'failed',
+	name: 'Something went wrong'
+};

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import OnboardDetailsPage from '$lib/components/OnboardDetailsPage.svelte';
+	import OnboardDetailsPage from '$lib/components/onboarding/OnboardDetailsPage.svelte';
 </script>
 
 <svelte:head>
@@ -16,7 +16,8 @@
 	intro="It will use this, plus what is already on GOV.UK, to draft the journey and graph."
 	initial={{
 		name: 'Change driving licence address',
-		description: "Change a user's driving licence address using either a postcode search or by entering the address manually.",
+		description:
+			"Change a user's driving licence address using either a postcode search or by entering the address manually.",
 		link: 'https://www.gov.uk/change-address-driving-licence'
 	}}
 />

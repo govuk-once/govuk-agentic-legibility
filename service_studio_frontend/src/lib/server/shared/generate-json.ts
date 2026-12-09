@@ -16,7 +16,12 @@ export type CheckResult<T> = { ok: true; value: T } | { ok: false; issues: Gener
 // The part of the model client that is used, which the Bedrock client fits.
 export type ModelClient = {
 	messages: {
-		stream: (params: { model: string; max_tokens: number; system: string; messages: Anthropic.MessageParam[] }) => {
+		stream: (params: {
+			model: string;
+			max_tokens: number;
+			system: string;
+			messages: Anthropic.MessageParam[];
+		}) => {
 			finalMessage: () => Promise<{ content: Anthropic.ContentBlock[] }>;
 		};
 	};
@@ -64,7 +69,8 @@ export async function generateJson<T>({
 	} catch (error) {
 		// A bad or expired token, a network failure or an unavailable region all throw here and never produce
 		// anything to check, so they are reported in the same way as a check that failed.
-		const message = error instanceof AnthropicError ? error.message : 'Could not reach Claude on Amazon Bedrock.';
+		const message =
+			error instanceof AnthropicError ? error.message : 'Could not reach Claude on Amazon Bedrock.';
 		return { ok: false, issues: [{ path: '(root)', message }] };
 	}
 }
@@ -81,8 +87,12 @@ async function requestJson<T>({
 	messages,
 	check
 }: GenerateJsonOptions<T>): Promise<{ result: CheckResult<T>; content: Anthropic.ContentBlock[] }> {
-	const message = await client.messages.stream({ model, max_tokens: maxTokens, system, messages }).finalMessage();
-	const textBlock = message.content.find((block): block is Anthropic.TextBlock => block.type === 'text');
+	const message = await client.messages
+		.stream({ model, max_tokens: maxTokens, system, messages })
+		.finalMessage();
+	const textBlock = message.content.find(
+		(block): block is Anthropic.TextBlock => block.type === 'text'
+	);
 
 	let parsed: unknown;
 	try {

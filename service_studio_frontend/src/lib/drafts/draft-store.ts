@@ -3,8 +3,8 @@ import type { NodePositions } from '$lib/process-graph/process-graph-types';
 import type { WorkingWorkflow } from '$lib/schema/frontend/working-process';
 
 /*
-	Saves forms that are still being worked on, so a person can leave one and come back to it, and move it between the
-	editor and the reviews. Drafts are kept in the browser's local storage for now. Each of the four actions returns a
+	Saves forms and services that are still being worked on, so a person can leave one and come back to it, and move it
+	between the editor and the owner review. Drafts are kept in the browser's local storage for now. Each of the four actions returns a
 	promise and matches one call to a file store such as Amazon S3: saveDraft writes a file, openDraft reads one,
 	listDrafts lists them and deleteDraft removes one. When drafts move to a server, only the inside of these four
 	functions changes, and every page that awaits them stays as it is.
@@ -14,44 +14,35 @@ import type { WorkingWorkflow } from '$lib/schema/frontend/working-process';
 */
 
 // The stages a draft can be left at, named as they are in the progress banner, so a draft opens where it was left.
-const draftStages = ['Edit', 'Owner review', 'Tech review'] as const;
+const draftStages = ['Edit', 'Owner review'] as const;
 
 export type DraftStage = (typeof draftStages)[number];
 
-// What the list of drafts shows about each one, without the form itself.
+// What the list of drafts shows about each one, without the workflow itself.
 export interface DraftSummary {
 	id: string;
 	name: string;
 	stage: DraftStage;
-	// How many steps the form has, so the list can say without opening the form.
+	// How many steps the draft has, so the list can say without opening it.
 	steps: number;
 	// When the draft was last saved, as an ISO date and time, set by saveDraft and not by the page.
 	savedAt: string;
 }
 
-// How far the reviews have got. It is kept beside the form and not inside it, because it is about the reviews and
-// not about the form, so a person can stop part way through a review and carry on later.
-export interface ReviewProgress {
-	// The developer steps marked as checked on the technical review's step values page.
-	checkedSteps: string[];
-	// Whether the owner has read the citizen journey, which they confirm by going on from the owner review to sign off.
-	journeyRead: boolean;
-}
-
-// The progress of a draft that has not been reviewed yet.
-export const noReviewProgress: ReviewProgress = { checkedSteps: [], journeyRead: false };
-
-// A whole saved draft: the form as the editor holds it, where its boxes were dragged to on the graph, and how far its
-// reviews have got.
+// A whole saved draft: the workflow as the editor holds it, and where its boxes were dragged to on the graph.
 export interface SavedDraft extends DraftSummary {
 	workflow: WorkingWorkflow;
-	positions: NodePositions;
-	reviewProgress: ReviewProgress;
+	// The slug of the example the draft was started from, which the owner review compares it with. A draft made
+	// through Create has none. How it is used is in publishing/workflow-changes.ts.
+	startedFrom?: string;
+	// By the id of the process each graph is of, because two processes can each have a step with the same code.
+	positions: Record<string, NodePositions>;
 }
 
-// What opening a draft gives back. The form inside a draft that opens is not checked against the schema here,
+// What opening a draft gives back. The workflow inside a draft that opens is not checked against the schema here,
 // because a draft can be saved while the journey still has loose pieces. Each page checks it as strictly as it needs.
-export type DraftOpen = { ok: true; draft: SavedDraft } | { ok: false; reason: 'missing' | 'unreadable' };
+export type DraftOpen =
+	{ ok: true; draft: SavedDraft } | { ok: false; reason: 'missing' | 'unreadable' };
 
 // Every draft is kept under this prefix and its id, so the drafts can be found among anything else the site stores.
 const draftKeyPrefix = 'service-studio.draft.';
@@ -59,9 +50,9 @@ const draftKeyPrefix = 'service-studio.draft.';
 // Where the id of the draft open in this tab is kept.
 const openDraftKey = 'service-studio.open-draft';
 
-// The parts of a stored draft that are checked when it is read back. The form is checked only to have a manifest and
+// The parts of a stored draft that are checked when it is read back. The workflow is checked only to have a manifest and
 // processes, with the process the manifest names as its entry among them, because an editor opens that process. The
-// rest of the form is not checked, for the reason given on DraftOpen.
+// rest of the workflow is not checked, for the reason given on DraftOpen.
 const storedDraftSchema = z.object({
 	id: z.string().min(1),
 	name: z.string(),
@@ -69,11 +60,22 @@ const storedDraftSchema = z.object({
 	steps: z.int().nonnegative(),
 	savedAt: z.iso.datetime(),
 	workflow: z
-		.object({ manifest: z.looseObject({ entry: z.string() }), processes: z.record(z.string(), z.unknown()) })
-		.refine((workflow) => workflow.manifest.entry in workflow.processes, 'The entry process is not in the draft'),
-	positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() })),
-	// A draft saved before review progress was kept has none, and is read as not reviewed yet.
-	reviewProgress: z.object({ checkedSteps: z.array(z.string()), journeyRead: z.boolean() }).default(() => ({ checkedSteps: [], journeyRead: false }))
+		.object({
+			manifest: z.looseObject({ entry: z.string() }),
+			processes: z.record(z.string(), z.unknown())
+		})
+		.refine(
+			(workflow) => workflow.manifest.entry in workflow.processes,
+			'The entry process is not in the draft'
+		),
+	startedFrom: z.string().optional(),
+	// A draft saved before the owner review became one page also holds how far its review had got. That key is not
+	// listed here, so it is dropped when the draft is read and is gone the next time the draft is saved.
+	// A draft saved before positions were kept by process does not match, so it opens with its boxes where the layout
+	// puts them rather than not opening at all.
+	positions: z
+		.record(z.string(), z.record(z.string(), z.object({ x: z.number(), y: z.number() })))
+		.catch({})
 });
 
 /**
@@ -85,7 +87,7 @@ function readStoredDraft(key: string): SavedDraft | undefined {
 	if (stored === null) return undefined;
 	try {
 		const result = storedDraftSchema.safeParse(JSON.parse(stored));
-		// The form passed the loose check above and is held in its editing shape, which the page checks further.
+		// The workflow passed the loose check above and is held in its editing shape, which the page checks further.
 		return result.success ? (result.data as SavedDraft) : undefined;
 	} catch {
 		return undefined;
@@ -98,7 +100,7 @@ function readStoredDraft(key: string): SavedDraft | undefined {
  * blocked or storage is full, so the page can tell the person it was not saved.
  */
 export async function saveDraft(draft: Omit<SavedDraft, 'savedAt'>): Promise<SavedDraft> {
-	// Only the manifest and processes of the form are kept, which is the shape the schema check reads.
+	// Only the manifest and processes of the workflow are kept, which is the shape the schema check reads.
 	const saved: SavedDraft = {
 		...draft,
 		workflow: { manifest: draft.workflow.manifest, processes: draft.workflow.processes },
@@ -124,18 +126,30 @@ export async function openDraft(id: string): Promise<DraftOpen> {
  * cannot be read are left out of the list.
  */
 export async function listDrafts(): Promise<DraftSummary[]> {
-	const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key) => key?.startsWith(draftKeyPrefix));
+	const keys = Array.from({ length: localStorage.length }, (_, index) =>
+		localStorage.key(index)
+	).filter((key) => key?.startsWith(draftKeyPrefix));
 
 	return keys
 		.flatMap((key) => {
 			const draft = key ? readStoredDraft(key) : undefined;
-			return draft ? [{ id: draft.id, name: draft.name, stage: draft.stage, steps: draft.steps, savedAt: draft.savedAt }] : [];
+			return draft
+				? [
+						{
+							id: draft.id,
+							name: draft.name,
+							stage: draft.stage,
+							steps: draft.steps,
+							savedAt: draft.savedAt
+						}
+					]
+				: [];
 		})
 		.sort((first, second) => second.savedAt.localeCompare(first.savedAt));
 }
 
 /**
- * Removes a draft, such as when its form is published. Removing a draft that is not there does nothing, in the same
+ * Removes a draft, such as when it is published. Removing a draft that is not there does nothing, in the same
  * way as deleting a file from a file store.
  */
 export async function deleteDraft(id: string): Promise<void> {

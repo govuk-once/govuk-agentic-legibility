@@ -2,9 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import Progress from '$lib/components/Progress.svelte';
-	import ServiceHeader from '$lib/components/ServiceHeader.svelte';
-	import { startStages } from '$lib/components/progress-stages';
+	import Progress from '$lib/components/layout/Progress.svelte';
+	import ServiceHeader from '$lib/components/layout/ServiceHeader.svelte';
+	import { startStages } from '$lib/components/layout/progress-stages';
 	import { draftStageTags, editedAgo } from '$lib/drafts/describe-draft';
 	import { setOpenDraft, type DraftStage, type DraftSummary } from '$lib/drafts/draft-store';
 	import type { PageProps } from './$types';
@@ -13,9 +13,8 @@
 
 	// The first page of each stage, so a draft opens where it was left.
 	const stagePages = {
-		Edit: '/edit-form/draft',
-		'Owner review': '/owner-review/form',
-		'Tech review': '/tech-review/form'
+		Edit: '/edit',
+		'Owner review': '/owner-review'
 	} as const satisfies Record<DraftStage, string>;
 
 	/**
@@ -33,8 +32,13 @@
 	<title>Create a service | Service Studio</title>
 </svelte:head>
 
-<!-- One way to start something new. A start that cannot be used yet has no link, and its button is switched off. -->
-{#snippet startOption(id: string, heading: string, intro: string, next: string, href?: ResolvedPathname)}
+{#snippet startOption(
+	id: string,
+	heading: string,
+	intro: string,
+	next: string,
+	href: ResolvedPathname
+)}
 	<section class="onboard-start" aria-labelledby="{id}-heading">
 		<div class="govuk-!-padding-5">
 			<h2 id="{id}-heading" class="govuk-heading-m govuk-!-margin-bottom-2">{heading}</h2>
@@ -43,34 +47,23 @@
 
 		<!-- The lower panel separates the action from its explanation without introducing another card. -->
 		<div class="onboard-start__action govuk-!-padding-5">
-			{#if href}
-				<a class="govuk-button govuk-button--start" {href}>
-					{heading}
-					{@render startIcon()}
-				</a>
-			{:else}
-				<button class="govuk-button govuk-button--start" type="button" disabled>
-					{heading}
-					{@render startIcon()}
-				</button>
-			{/if}
+			<a class="govuk-button govuk-button--start" {href}>
+				{heading}
+				<svg
+					class="govuk-button__start-icon"
+					xmlns="http://www.w3.org/2000/svg"
+					width="17.5"
+					height="19"
+					viewBox="0 0 33 40"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z" />
+				</svg>
+			</a>
 			<p class="govuk-body govuk-!-margin-bottom-0">{next}</p>
 		</div>
 	</section>
-{/snippet}
-
-{#snippet startIcon()}
-	<svg
-		class="govuk-button__start-icon"
-		xmlns="http://www.w3.org/2000/svg"
-		width="17.5"
-		height="19"
-		viewBox="0 0 33 40"
-		aria-hidden="true"
-		focusable="false"
-	>
-		<path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z" />
-	</svg>
 {/snippet}
 
 <!-- The shared header and progress sequence place onboarding within the same Service Studio process as editing. -->
@@ -94,38 +87,52 @@
 				'start-service',
 				'Start a new service',
 				'Create agentically legible service graphs that include steps and conditions.',
-				'Not available yet.'
+				'Next you will choose how to draft it: with automation, or from an existing service.',
+				resolve('/onboard/service/method')
 			)}
 		</div>
 
 		<div class="onboard-page__supporting-content">
 			<!-- The summary sets expectations for automation, editing and policy review before any information is collected. -->
-			<section class="onboard-explanation govuk-!-padding-left-6" aria-labelledby="onboard-explanation-heading">
+			<section
+				class="onboard-explanation govuk-!-padding-left-6"
+				aria-labelledby="onboard-explanation-heading"
+			>
 				<h2 id="onboard-explanation-heading" class="govuk-heading-m">How it works</h2>
 
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-1">A first draft is created</h3>
 				<p class="govuk-body">
-					A service graph including steps, questions and branching is drafted using a manual or automated process.
+					A service graph including steps, questions and branching is drafted using a manual or
+					automated process.
 				</p>
 
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-1">You edit the journey graph</h3>
 				<p class="govuk-body">Reorder steps, change questions and adjust conditions visually.</p>
 
 				<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Policy signs it off</h3>
-				<p class="govuk-body govuk-!-margin-bottom-0">Policy colleagues set what is required and authorise each step.</p>
+				<p class="govuk-body govuk-!-margin-bottom-0">
+					Policy colleagues set what is required and authorise each step.
+				</p>
 			</section>
 
 			<section aria-labelledby="drafts-heading">
 				<h2 id="drafts-heading" class="govuk-heading-m govuk-!-margin-bottom-2">Your drafts</h2>
 
 				{#if data.drafts.length === 0}
-					<p class="govuk-body govuk-!-margin-bottom-0">You have no saved drafts. Choose Save draft in the editor to keep a form you are working on.</p>
+					<p class="govuk-body govuk-!-margin-bottom-0">
+						You have no saved drafts. Choose Save draft in the editor to keep what you are working
+						on.
+					</p>
 				{:else}
 					<div class="onboard-drafts">
 						{#each data.drafts as draft (draft.id)}
 							{@const tag = draftStageTags[draft.stage]}
 							<div class="onboard-drafts__item">
-								<a class="govuk-link govuk-!-font-size-19 onboard-drafts__name" href={resolve(stagePages[draft.stage])} onclick={(event) => openSavedDraft(event, draft)}>
+								<a
+									class="govuk-link govuk-!-font-size-19 onboard-drafts__name"
+									href={resolve(stagePages[draft.stage])}
+									onclick={(event) => openSavedDraft(event, draft)}
+								>
 									{draft.name}
 								</a>
 								<span class="govuk-body govuk-!-margin-bottom-0 onboard-drafts__detail">

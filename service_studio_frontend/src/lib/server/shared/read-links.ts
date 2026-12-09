@@ -6,7 +6,9 @@ import { fetchLinkText } from '$lib/server/shared/fetch-link';
  * a warning says which one and why, so the person can see what the draft was not based on. Empty links are
  * skipped. The service and the form onboarding both need this, so it is kept here.
  */
-export async function readLinks(links: string[]): Promise<{ sections: string[]; warnings: string[] }> {
+export async function readLinks(
+	links: string[]
+): Promise<{ sections: string[]; warnings: string[] }> {
 	const fetched = await Promise.all(links.filter(Boolean).map(fetchLinkText));
 	const warnings: string[] = [];
 

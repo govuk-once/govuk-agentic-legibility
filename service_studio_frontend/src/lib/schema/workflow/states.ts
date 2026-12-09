@@ -10,7 +10,6 @@ import { assignStateSchema } from '$lib/schema/workflow/assign-state';
 import { outputStateSchema } from '$lib/schema/workflow/output-state';
 import { waitStateSchema } from '$lib/schema/workflow/wait-state';
 
-
 /*
 	The four simple states from sections 1.8, 1.11, 1.13 and 1.14 of the unified class structure
 	document: output, assign, wait and end. Each is a strict object, so a key the document does not
@@ -29,7 +28,7 @@ import { waitStateSchema } from '$lib/schema/workflow/wait-state';
 // The keys every state shares, baseStateFields, are in base-state-fields.ts. They cannot live in this file,
 // because this file imports every state file, and a state file importing back from here makes a circular import.
 
-export const stateSchema = z.discriminatedUnion("state_type", [
+export const stateSchema = z.discriminatedUnion('state_type', [
 	inputStateSchema,
 	outputStateSchema,
 	assignStateSchema,
@@ -37,7 +36,5 @@ export const stateSchema = z.discriminatedUnion("state_type", [
 	endStateSchema,
 	apiCallStateSchema,
 	choiceStateSchema,
-	invokeStateSchema,
+	invokeStateSchema
 ]);
-
-

@@ -1,5 +1,11 @@
 import { routesInto } from '$lib/schema/frontend/edit-process';
-import { hasNext, nothingYet, replaceState, withChoiceTargets, withoutNext } from '$lib/schema/frontend/edit-state';
+import {
+	hasNext,
+	nothingYet,
+	replaceState,
+	withChoiceTargets,
+	withoutNext
+} from '$lib/schema/frontend/edit-state';
 import { journeyOrder } from '$lib/schema/frontend/journey-order';
 import { routesOf, withRouteTarget } from '$lib/schema/frontend/routes';
 import type { WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
@@ -42,7 +48,11 @@ type Block = { members: Set<string>; first: string; exit: WayOut };
 function onwardRoutes(code: string, state: WorkingState): WayOut[] {
 	if (state.state_type === 'choice') {
 		return [
-			...state.rules.map((rule, index): WayOut => ({ source: code, path: ['rules', index, 'next'], target: rule.next })),
+			...state.rules.map((rule, index): WayOut => ({
+				source: code,
+				path: ['rules', index, 'next'],
+				target: rule.next
+			})),
 			{ source: code, path: ['default'], target: state.default }
 		];
 	}
@@ -53,7 +63,11 @@ function onwardRoutes(code: string, state: WorkingState): WayOut[] {
  * Finds the block a state moves in, or nothing when that block cannot move: it has more than one way out or none,
  * or something outside it leads to a state in it other than its way in.
  */
-function blockOf(process: WorkingProcess, code: string, membersOf: BlockMembers): Block | undefined {
+function blockOf(
+	process: WorkingProcess,
+	code: string,
+	membersOf: BlockMembers
+): Block | undefined {
 	if (!(code in process.states)) return undefined;
 	const members = new Set(membersOf(process, code).filter((member) => member in process.states));
 
@@ -68,9 +82,12 @@ function blockOf(process: WorkingProcess, code: string, membersOf: BlockMembers)
 
 	// Moving would cut a route that enters the block anywhere but its way in, so such a block stays where it is.
 	const entersElsewhere = Object.entries(process.states).some(
-		([source, state]) => !members.has(source) && routesOf(state).some((route) => members.has(route.target) && route.target !== first)
+		([source, state]) =>
+			!members.has(source) &&
+			routesOf(state).some((route) => members.has(route.target) && route.target !== first)
 	);
-	const startsElsewhere = process.start !== undefined && members.has(process.start) && process.start !== first;
+	const startsElsewhere =
+		process.start !== undefined && members.has(process.start) && process.start !== first;
 	return entersElsewhere || startsElsewhere ? undefined : { members, first, exit: exits[0] };
 }
 
@@ -78,13 +95,22 @@ function blockOf(process: WorkingProcess, code: string, membersOf: BlockMembers)
  * Finds the block that a block would swap places with if it moved down, which is the block its way out leads to.
  * Returns nothing when there is no such block, so one check serves both the button and the move itself.
  */
-function laterBlock(process: WorkingProcess, block: Block, membersOf: BlockMembers): Block | undefined {
+function laterBlock(
+	process: WorkingProcess,
+	block: Block,
+	membersOf: BlockMembers
+): Block | undefined {
 	const target = block.exit.target;
 	if (target === undefined) return undefined;
 
 	// The way out must lead to the way in of a block that can move, made of other states than the block that is moving.
 	const later = blockOf(process, target, membersOf);
-	if (!later || later.first !== target || [...later.members].some((member) => block.members.has(member))) return undefined;
+	if (
+		!later ||
+		later.first !== target ||
+		[...later.members].some((member) => block.members.has(member))
+	)
+		return undefined;
 
 	// Two blocks that continue to each other have no order to change.
 	return later.exit.target === block.first ? undefined : later;
@@ -94,12 +120,17 @@ function laterBlock(process: WorkingProcess, block: Block, membersOf: BlockMembe
  * Finds the block that a block would swap places with if it moved up, which is the one block whose way out leads
  * to it. Returns nothing when no block or more than one does.
  */
-function earlierBlock(process: WorkingProcess, block: Block, membersOf: BlockMembers): Block | undefined {
+function earlierBlock(
+	process: WorkingProcess,
+	block: Block,
+	membersOf: BlockMembers
+): Block | undefined {
 	const candidates = new Map<string, Block>();
 	for (const { source } of routesInto(process, block.first)) {
 		if (block.members.has(source)) continue;
 		const earlier = blockOf(process, source, membersOf);
-		if (earlier && laterBlock(process, earlier, membersOf)?.first === block.first) candidates.set(earlier.first, earlier);
+		if (earlier && laterBlock(process, earlier, membersOf)?.first === block.first)
+			candidates.set(earlier.first, earlier);
 	}
 	return candidates.size === 1 ? [...candidates.values()][0] : undefined;
 }
@@ -107,12 +138,22 @@ function earlierBlock(process: WorkingProcess, block: Block, membersOf: BlockMem
 /**
  * Points one onward route of a state at a new state, or leaves it leading nowhere when there is none.
  */
-function withWayOut(state: WorkingState, path: (string | number)[], target: string | undefined): WorkingState {
+function withWayOut(
+	state: WorkingState,
+	path: (string | number)[],
+	target: string | undefined
+): WorkingState {
 	if (target !== undefined) return withRouteTarget(state, path, target);
 	if (state.state_type !== 'choice') return withoutNext(state);
 
-	const ruleTargets = state.rules.map((rule, index) => (path[0] === 'rules' && path[1] === index ? nothingYet : (rule.next ?? nothingYet)));
-	return withChoiceTargets(state, ruleTargets, path[0] === 'default' ? nothingYet : (state.default ?? nothingYet));
+	const ruleTargets = state.rules.map((rule, index) =>
+		path[0] === 'rules' && path[1] === index ? nothingYet : (rule.next ?? nothingYet)
+	);
+	return withChoiceTargets(
+		state,
+		ruleTargets,
+		path[0] === 'default' ? nothingYet : (state.default ?? nothingYet)
+	);
 }
 
 /**
@@ -133,16 +174,32 @@ function swapBlocks(process: WorkingProcess, first: Block, second: Block): Worki
 			return [code, redirected];
 		})
 	);
-	const redirected: WorkingProcess = { ...process, start: process.start === first.first ? second.first : process.start, states };
+	const redirected: WorkingProcess = {
+		...process,
+		start: process.start === first.first ? second.first : process.start,
+		states
+	};
 
-	const secondFirst = replaceState(redirected, second.exit.source, withWayOut(redirected.states[second.exit.source], second.exit.path, first.first));
-	return replaceState(secondFirst, first.exit.source, withWayOut(secondFirst.states[first.exit.source], first.exit.path, secondTarget));
+	const secondFirst = replaceState(
+		redirected,
+		second.exit.source,
+		withWayOut(redirected.states[second.exit.source], second.exit.path, first.first)
+	);
+	return replaceState(
+		secondFirst,
+		first.exit.source,
+		withWayOut(secondFirst.states[first.exit.source], first.exit.path, secondTarget)
+	);
 }
 
 /**
  * Tells whether a step can move down, so the panel only offers a button that will work.
  */
-export function canMoveLater(process: WorkingProcess, code: string, membersOf: BlockMembers = onItsOwn): boolean {
+export function canMoveLater(
+	process: WorkingProcess,
+	code: string,
+	membersOf: BlockMembers = onItsOwn
+): boolean {
 	const block = blockOf(process, code, membersOf);
 	return block !== undefined && laterBlock(process, block, membersOf) !== undefined;
 }
@@ -150,7 +207,11 @@ export function canMoveLater(process: WorkingProcess, code: string, membersOf: B
 /**
  * Tells whether a step can move up, so the panel only offers a button that will work.
  */
-export function canMoveEarlier(process: WorkingProcess, code: string, membersOf: BlockMembers = onItsOwn): boolean {
+export function canMoveEarlier(
+	process: WorkingProcess,
+	code: string,
+	membersOf: BlockMembers = onItsOwn
+): boolean {
 	const block = blockOf(process, code, membersOf);
 	return block !== undefined && earlierBlock(process, block, membersOf) !== undefined;
 }
@@ -159,7 +220,11 @@ export function canMoveEarlier(process: WorkingProcess, code: string, membersOf:
  * Returns a copy of the process in which a step, with the states that travel with it, has swapped places with the
  * block after it. If there is nothing to swap with, the process is returned as it is.
  */
-export function moveLater(process: WorkingProcess, code: string, membersOf: BlockMembers = onItsOwn): WorkingProcess {
+export function moveLater(
+	process: WorkingProcess,
+	code: string,
+	membersOf: BlockMembers = onItsOwn
+): WorkingProcess {
 	const block = blockOf(process, code, membersOf);
 	const later = block && laterBlock(process, block, membersOf);
 	return block && later ? swapBlocks(process, block, later) : process;
@@ -170,7 +235,11 @@ export function moveLater(process: WorkingProcess, code: string, membersOf: Bloc
  * block before it. This is the earlier block moving down, so it uses the same swap. If there is nothing to swap
  * with, the process is returned as it is.
  */
-export function moveEarlier(process: WorkingProcess, code: string, membersOf: BlockMembers = onItsOwn): WorkingProcess {
+export function moveEarlier(
+	process: WorkingProcess,
+	code: string,
+	membersOf: BlockMembers = onItsOwn
+): WorkingProcess {
 	const block = blockOf(process, code, membersOf);
 	const earlier = block && earlierBlock(process, block, membersOf);
 	return block && earlier ? swapBlocks(process, earlier, block) : process;

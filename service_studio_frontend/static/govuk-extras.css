@@ -9,6 +9,13 @@
  *  5. Values written as they are in the schema.
  *  6. Status text colours.
  *  7. Secondary text colour.
+ *  8. Blue button.
+ *  9. View toggle.
+ * 10. Edit card section.
+ * 11. Icon tile.
+ * 12. Orange inset text.
+ * 13. Flex connection panel.
+ * 14. Search input.
  */
 
 /* 1. GDS Transport web font -------------------------------------------------- */
@@ -168,4 +175,115 @@ button.govuk-link:active {
    secondary text colour, which is also used for hint text. */
 .secondary-text {
 	color: #505a5f;
+}
+
+/* 8. Blue button ----------------------------------------------------------------
+   A blue version of the GOV.UK button. The Design System has no blue button,
+   because blue is normally kept for links, but the editor's designs use one for
+   a main action such as opening the graph or showing the modules. The blue is
+   the GOV.UK link colour and the shadow and hover are its dark blue. */
+.govuk-button--blue {
+	background-color: #1d70b8;
+	box-shadow: 0 2px 0 #003078;
+}
+.govuk-button--blue:hover {
+	background-color: #003078;
+}
+
+/* 9. View toggle ----------------------------------------------------------------
+   Buttons joined side by side that switch between views of the same thing,
+   such as the graph, the list and the developer view of a form. The Design System has no
+   component for this. The view in use is filled black, and each button says
+   whether it is pressed so a screen reader knows which view is shown. */
+.view-toggle {
+	display: inline-flex;
+	border: 1px solid #0b0c0c;
+	background-color: #ffffff;
+}
+.view-toggle__button {
+	margin: 0;
+	padding: 5px 15px;
+	border: 0;
+	background: none;
+	color: #0b0c0c;
+	font-family: "GDS Transport", arial, sans-serif;
+	font-size: 1rem;
+	line-height: 1.25;
+	cursor: pointer;
+}
+/* A line between two buttons, so two that are not pressed do not run together as one. */
+.view-toggle__button + .view-toggle__button {
+	border-left: 1px solid #0b0c0c;
+}
+.view-toggle__button:hover {
+	background-color: #f3f2f1;
+}
+.view-toggle__button[aria-pressed="true"] {
+	background-color: #0b0c0c;
+	color: #ffffff;
+}
+.view-toggle__button:focus-visible {
+	outline: 3px solid #ffdd00;
+	outline-offset: 0;
+}
+
+/* 10. Edit card section ---------------------------------------------------------
+   A grey line above a part of an edit card, such as a field or the buttons, so
+   each part is set apart from the one before it. The first field on a card has
+   no line, because the header above it already sets it apart. */
+.edit-card-section {
+	padding-top: 15px;
+	border-top: 1px solid #b1b4b6;
+}
+
+/* 11. Icon tile -----------------------------------------------------------------
+   A grey square that holds an icon, the same as a tile in the module menu, so a
+   module or shape is recognised from the menu wherever its icon is shown, such as
+   the top of an edit card or the workflow settings in the developer view. It
+   keeps its size when the words beside it wrap. */
+.icon-tile {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 44px;
+	height: 44px;
+	color: #3f484c;
+	background-color: #f3f2f1;
+}
+
+/* 12. Orange inset text ---------------------------------------------------------
+   The GOV.UK inset text with an orange line instead of a grey one, for a note
+   that asks a person to check a value, such as the duration a wait starts with.
+   The orange is the GOV.UK orange. */
+.govuk-inset-text--orange {
+	border-left-color: #f47738;
+}
+
+/* 13. Flex connection panel -----------------------------------------------------
+   A pale green box around how an API call step is connected to Flex, such as the
+   search for an endpoint or the endpoint the call is connected to, so the Flex
+   parts of the panel read as one group. */
+.flex-connection-panel {
+	padding: 15px;
+	background-color: #eaf6f5;
+	border: 1px solid #b5deda;
+}
+
+/* A small teal square at the start of a line about Flex, such as Connected to Flex,
+   so the line reads as part of the Flex feature. */
+.flex-connection-panel__mark {
+	flex-shrink: 0;
+	width: 10px;
+	height: 10px;
+	background-color: #28a197;
+}
+
+/* 14. Search input --------------------------------------------------------------
+   Room on the left of a text input for the magnifying glass that gov.css draws
+   with gem-c-input__search-icon, so typed words start after the icon. The name
+   and the use match the GOV.UK publishing components search input, which this
+   gov.css build has the icon for but not the input. */
+.gem-c-input--search-icon {
+	padding-left: 40px;
 }

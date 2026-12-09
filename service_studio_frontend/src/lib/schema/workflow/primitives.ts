@@ -71,6 +71,7 @@ const textNoteKeys = [
 	'answer_type',
 	'owner_first_name',
 	'owner_last_name',
+	'department_team',
 	'agent_page',
 	'agent_notes'
 ] as const;
@@ -86,7 +87,11 @@ export const metadataSchema = z.record(z.string(), z.json()).superRefine((notes,
 	for (const key of textNoteKeys) {
 		const note = notes[key];
 		if (note !== undefined && note !== null && typeof note !== 'string') {
-			context.addIssue({ code: 'custom', path: [key], message: `The note ${key} must be text, because it is shown as words` });
+			context.addIssue({
+				code: 'custom',
+				path: [key],
+				message: `The note ${key} must be text, because it is shown as words`
+			});
 		}
 	}
 });

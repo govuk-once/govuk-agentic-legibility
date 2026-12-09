@@ -18,7 +18,10 @@ import { isErrorKind, routesOf, type Route } from '$lib/schema/frontend/routes';
  * edit has left the process half finished. A caller can pass a test to follow only some routes, for
  * example to leave out the error routes.
  */
-export function reachableInOrder(process: WorkingProcess, followRoute: (route: Route) => boolean = () => true): string[] {
+export function reachableInOrder(
+	process: WorkingProcess,
+	followRoute: (route: Route) => boolean = () => true
+): string[] {
 	const order: string[] = [];
 	const seen = new Set<string>();
 	// A process that has no start yet has nothing to follow, so nothing is reached.
@@ -30,7 +33,11 @@ export function reachableInOrder(process: WorkingProcess, followRoute: (route: R
 
 		seen.add(name);
 		order.push(name);
-		queue.push(...routesOf(process.states[name]).filter(followRoute).map((route) => route.target));
+		queue.push(
+			...routesOf(process.states[name])
+				.filter(followRoute)
+				.map((route) => route.target)
+		);
 	}
 
 	return order;

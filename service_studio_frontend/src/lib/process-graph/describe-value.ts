@@ -1,9 +1,8 @@
 import type { Condition } from '$lib/schema/workflow/condition';
 import { durationPattern } from '$lib/schema/workflow/durations';
-import type { Expression } from '$lib/schema/workflow/expression';
 
 /*
-	Plain sentences for the values the panel shows: a duration, a condition and an expression. Variable
+	Plain sentences for the values the editor shows: a duration and a condition. Variable
 	names are shown as they are written in the schema, because those are the names the executor team
 	use, and only the words around them are plain English.
 */
@@ -18,7 +17,6 @@ const durationUnits = [
 	['minutes', 'minute'],
 	['seconds', 'second']
 ] as const;
-
 
 /**
  * Writes a duration in words, so PT5S becomes "5 seconds" and P1DT12H becomes "1 day and 12 hours".
@@ -84,7 +82,9 @@ export function describeCondition(condition: Condition): string {
 		default: {
 			// What remains compares the path with a value written in the file or held in another variable.
 			const operand =
-				condition.value_path !== undefined ? describePath(condition.value_path) : describeLiteral(condition.value);
+				condition.value_path !== undefined
+					? describePath(condition.value_path)
+					: describeLiteral(condition.value);
 			return `${describePath(condition.path)} ${comparisonWords[condition.op]} ${operand}`;
 		}
 	}
@@ -94,36 +94,4 @@ export function describeCondition(condition: Condition): string {
 function describeGroupMember(condition: Condition): string {
 	const text = describeCondition(condition);
 	return condition.op === 'and' || condition.op === 'or' ? `(${text})` : text;
-}
-
-/**
- * Writes an expression in words. A reference is shown as the variable name, a sum or a date offset as
- * the variable plus or minus the amount, and a value written in the file as it is written there.
- */
-export function describeExpression(expression: Expression): string {
-	if (expression === null || typeof expression !== 'object') return describeLiteral(expression);
-	if (Array.isArray(expression)) return `[${expression.map((item) => describeExpression(item)).join(', ')}]`;
-
-	// The schema has already checked these shapes, so the casts only tell the compiler which one it is.
-	if ('$' in expression) return (expression as { $: string }).$;
-
-	if ('op' in expression) {
-		const operation = expression as Extract<Expression, { op: string }>;
-		switch (operation.op) {
-			case 'add':
-			case 'date_add':
-				return `${operation.path} plus ${operation.value}`;
-			case 'date_subtract':
-				return `${operation.path} minus ${operation.value}`;
-			case 'now_plus':
-				return `now plus ${operation.value_path}`;
-			case 'append':
-				return `${operation.path} with ${operation.value_path} added to the end`;
-			default:
-				return describeCondition(operation);
-		}
-	}
-
-	const entries = Object.entries(expression).map(([key, value]) => `${key}: ${describeExpression(value)}`);
-	return `{ ${entries.join(', ')} }`;
 }

@@ -1,6 +1,6 @@
 import { answerFormatOf, withFormatCheck } from '$lib/modules/answer-formats';
 import { answerTypeKey, answerTypesByKind } from '$lib/schema/frontend/answer-types';
-import { isEditableInForm } from '$lib/form-editor/schema/form-states';
+import { isEditableState } from '$lib/editor/state-access';
 import { descriptionKey } from '$lib/schema/frontend/edit-state';
 import type { Process } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
@@ -22,13 +22,20 @@ import type { OnboardDetails } from '$lib/server/shared/onboard-details';
 const formRunTimeout = 'P7D';
 
 /**
- * Lists the states of a process that a form cannot have, which is every state a person cannot edit in the form
- * editor, such as a call or a wait. The model is told to leave them out, and this is where a reply that has one
+ * Lists the states of a process that a form cannot have, which is every state a person cannot edit on the
+ * graph, such as a call or a wait. The model is told to leave them out, and this is where a reply that has one
  * is caught, so it can be sent back to be corrected.
  */
 export function statesNotForForms(process: Process): GenerationIssue[] {
 	return Object.entries(process.states).flatMap(([code, state]) =>
-		isEditableInForm(state) ? [] : [{ path: `states.${code}.state_type`, message: `A form cannot have a state of type "${state.state_type}"` }]
+		isEditableState(state)
+			? []
+			: [
+					{
+						path: `states.${code}.state_type`,
+						message: `A form cannot have a state of type "${state.state_type}"`
+					}
+				]
 	);
 }
 
@@ -49,7 +56,10 @@ function withAnswerTypes(process: Process): Process {
 	const states = Object.fromEntries(
 		Object.entries(process.states).map(([code, state]) => {
 			const type = typeFor(state);
-			return [code, type ? { ...state, metadata: { ...state.metadata, [answerTypeKey]: type } } : state];
+			return [
+				code,
+				type ? { ...state, metadata: { ...state.metadata, [answerTypeKey]: type } } : state
+			];
 		})
 	);
 	return { ...process, states };
@@ -63,7 +73,8 @@ function withFormatChecks(process: Process): Process {
 	const states = Object.fromEntries(
 		Object.entries(process.states).map(([code, state]) => {
 			const format = answerFormatOf(state);
-			if (state.state_type !== 'input' || state.schema.kind !== 'string' || format === undefined) return [code, state];
+			if (state.state_type !== 'input' || state.schema.kind !== 'string' || format === undefined)
+				return [code, state];
 			return [code, { ...state, schema: withFormatCheck(state.schema, format) }];
 		})
 	);
@@ -95,12 +106,19 @@ function withModuleGroupIds(process: Process): Process {
  */
 export function buildForm(generated: Process, details: OnboardDetails): Workflow {
 	const completed = withModuleGroupIds(withFormatChecks(withAnswerTypes(generated)));
-	const workflow = buildDraftWorkflow(completed, details, { defaults: {}, runTimeout: formRunTimeout });
+	const workflow = buildDraftWorkflow(completed, details, {
+		defaults: {},
+		runTimeout: formRunTimeout
+	});
 
 	// A note is only added when the person said what the form does, so an empty one is never saved.
 	const purpose = details.description.trim();
 	return {
 		...workflow,
-		manifest: { ...workflow.manifest, description: details.name, ...(purpose ? { metadata: { [descriptionKey]: purpose } } : {}) }
+		manifest: {
+			...workflow.manifest,
+			description: details.name,
+			...(purpose ? { metadata: { [descriptionKey]: purpose } } : {})
+		}
 	};
 }
