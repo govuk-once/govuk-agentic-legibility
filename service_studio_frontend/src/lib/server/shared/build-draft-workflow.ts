@@ -1,4 +1,8 @@
-import { placeholderExecutor, placeholderNamespace, placeholderOwner } from '$lib/schema/frontend/placeholders';
+import {
+	placeholderExecutor,
+	placeholderNamespace,
+	placeholderOwner
+} from '$lib/schema/frontend/placeholders';
 import type { Duration } from '$lib/schema/workflow/primitives';
 import type { Process } from '$lib/schema/workflow/process';
 import { currentSchemaVersion, type Manifest, type Workflow } from '$lib/schema/workflow/workflow';
@@ -23,7 +27,11 @@ export type DraftSettings = { defaults: Manifest['defaults']; runTimeout: Durati
  * manifest holds the placeholders for the owner and the executor settings, with the defaults and the run limit
  * of this kind of draft. The process that is given in is never changed.
  */
-export function buildDraftWorkflow(generated: Process, details: OnboardDetails, settings: DraftSettings): Workflow {
+export function buildDraftWorkflow(
+	generated: Process,
+	details: OnboardDetails,
+	settings: DraftSettings
+): Workflow {
 	const slug = slugOf(details.name);
 
 	// Only a link on the list of sites the assistant may read is kept, because a page that was not read did not

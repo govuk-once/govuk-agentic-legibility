@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { metadataSchema, stateRefSchema, variablePathSchema, versionSchema } from '$lib/schema/workflow/primitives';
+import {
+	metadataSchema,
+	stateRefSchema,
+	variablePathSchema,
+	versionSchema
+} from '$lib/schema/workflow/primitives';
 import { stateSchema } from '$lib/schema/workflow/states';
 
 /*
@@ -25,7 +30,9 @@ const windowSchema = z.strictObject({
 // The states of a process, keyed by their names. A process with no states could not start or end.
 const statesSchema = z
 	.record(stateRefSchema, stateSchema)
-	.refine((states) => Object.keys(states).length > 0, { message: 'A process needs at least one state' });
+	.refine((states) => Object.keys(states).length > 0, {
+		message: 'A process needs at least one state'
+	});
 
 export const processSchema = z.strictObject({
 	process_id: z.string().min(1),

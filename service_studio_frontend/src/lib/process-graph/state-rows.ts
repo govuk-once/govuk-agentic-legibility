@@ -2,29 +2,48 @@ import type { State } from '$lib/schema/workflow/process';
 import type { ProcessNode } from '$lib/process-graph/process-graph-types';
 
 /**
- * One line of the list of steps beside the graph. It carries the number and the title, which are the same as
- * the numbered box on the graph, and the kind of state, so an editor can choose to show a tag for it.
+ * One line of the list of states beside the graph. It carries the number and the title, which are the same as
+ * the box on the graph, and the kind of state, so an editor can choose to show a tag for it. A decision has no
+ * number, because it is not a step.
  */
 export type StateRow = {
 	stateId: string;
 	title: string;
-	number: number;
+	number?: number;
 	stateType: State['state_type'];
 };
 
 /**
  * Turns the graph's nodes into the rows of the list, in the same order as the graph so the numbers
- * match. Only the numbered boxes are listed. A decision diamond, an end dot and a developer step are not
- * steps, so they are left out of the list and out of the count, and are chosen on the graph itself.
- * Reading the nodes and not the process keeps the list and the graph from disagreeing about a title or
- * a number.
+ * match. The numbered boxes and the decision diamonds are listed. An end dot is left out, and is chosen on the
+ * graph itself. Reading the nodes and not the process keeps the list and the graph from disagreeing about a title
+ * or a number.
  */
 export function stateRows(nodes: ProcessNode[]): StateRow[] {
-	return nodes.flatMap((node): StateRow[] =>
-		node.type === 'step' && node.data.stepNumber !== undefined
-			? [{ stateId: node.data.stateId, title: node.data.title, number: node.data.stepNumber, stateType: node.data.stateType }]
-			: []
-	);
+	return nodes.flatMap((node): StateRow[] => {
+		if (node.type === 'step') {
+			return [
+				{
+					stateId: node.data.stateId,
+					title: node.data.title,
+					number: node.data.stepNumber,
+					stateType: node.data.stateType
+				}
+			];
+		}
+		if (node.type === 'condition') {
+			return [{ stateId: node.data.stateId, title: node.data.title, stateType: 'choice' }];
+		}
+		return [];
+	});
+}
+
+/**
+ * Names a state to a screen reader, such as "step 3: Your name" or "decision: Repeat question". The list and the move
+ * arrows on the graph both use it, so a state is named the same way in each.
+ */
+export function stateLabel(row: Pick<StateRow, 'title' | 'number'>): string {
+	return row.number === undefined ? `decision: ${row.title}` : `step ${row.number}: ${row.title}`;
 }
 
 /**
@@ -42,12 +61,15 @@ export function targetOptions(nodes: ProcessNode[]): TargetOption[] {
 	return nodes.flatMap((node): TargetOption[] => {
 		switch (node.type) {
 			case 'step':
-				// A developer step has no number, so it is named by its title alone.
-				return [{ stateId: node.data.stateId, label: node.data.stepNumber === undefined ? node.data.title : `${node.data.stepNumber}. ${node.data.title}` }];
+				return [
+					{ stateId: node.data.stateId, label: `${node.data.stepNumber}. ${node.data.title}` }
+				];
 			case 'condition':
 				return [{ stateId: node.data.stateId, label: `Decision: ${node.data.title}` }];
 			case 'terminal':
-				return node.data.stateId ? [{ stateId: node.data.stateId, label: `End: ${node.data.title ?? node.data.label}` }] : [];
+				return node.data.stateId
+					? [{ stateId: node.data.stateId, label: `End: ${node.data.title ?? node.data.label}` }]
+					: [];
 		}
 	});
 }

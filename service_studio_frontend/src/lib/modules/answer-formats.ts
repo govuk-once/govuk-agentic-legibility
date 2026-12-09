@@ -125,7 +125,9 @@ export const answerFormats: Record<AnswerFormatKey, AnswerFormat> = {
  */
 export function formatsFor(state: WorkingState): AnswerFormatKey[] {
 	const group = state.metadata?.group;
-	return typeof group === 'string' && isModuleKey(group) ? (moduleDefinitions[group].answerFormats ?? []) : [];
+	return typeof group === 'string' && isModuleKey(group)
+		? (moduleDefinitions[group].answerFormats ?? [])
+		: [];
 }
 
 /**
@@ -151,7 +153,10 @@ type TypedAnswer = Extract<AnswerDefinition, { kind: 'string' }>;
  * Gives a typed answer the pattern, message and tidying of a format, or takes all three away when there is no format.
  * Used by the card and by a drafted form, so both check an answer in the same way.
  */
-export function withFormatCheck(schema: TypedAnswer, key: AnswerFormatKey | undefined): TypedAnswer {
+export function withFormatCheck(
+	schema: TypedAnswer,
+	key: AnswerFormatKey | undefined
+): TypedAnswer {
 	const checked = { ...schema };
 	const format = key === undefined ? undefined : answerFormats[key];
 	if (format) {
@@ -172,7 +177,10 @@ export function withFormatCheck(schema: TypedAnswer, key: AnswerFormatKey | unde
  * Choosing no format takes all of them away, and takes away an answer type that was a format. An answer type with
  * no format, such as name, is kept. Any other state is returned as it is.
  */
-export function withAnswerFormat(state: WorkingState, key: AnswerFormatKey | undefined): WorkingState {
+export function withAnswerFormat(
+	state: WorkingState,
+	key: AnswerFormatKey | undefined
+): WorkingState {
 	if (state.state_type !== 'input' || state.schema.kind !== 'string') return state;
 
 	const formatted = { ...state, schema: withFormatCheck(state.schema, key) };

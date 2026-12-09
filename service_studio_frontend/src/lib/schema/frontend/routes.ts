@@ -51,15 +51,21 @@ export function routesOf(state: WorkingState): Route[] {
 			// nowhere yet has no route, and the rules after it keep the place they have in the state.
 			return [
 				...state.rules.flatMap((rule, index): Route[] =>
-					rule.next === undefined ? [] : [{ target: rule.next, path: ['rules', index, 'next'], kind: 'rule' }]
+					rule.next === undefined
+						? []
+						: [{ target: rule.next, path: ['rules', index, 'next'], kind: 'rule' }]
 				),
-				...(state.default === undefined ? [] : [{ target: state.default, path: ['default'], kind: 'default' } satisfies Route])
+				...(state.default === undefined
+					? []
+					: [{ target: state.default, path: ['default'], kind: 'default' } satisfies Route])
 			];
 
 		case 'input': {
 			const routes: Route[] = nextRoute(state.next);
-			if (state.on_invalid) routes.push({ target: state.on_invalid, path: ['on_invalid'], kind: 'on_invalid' });
-			if (state.timeout) routes.push({ target: state.timeout.next, path: ['timeout', 'next'], kind: 'timeout' });
+			if (state.on_invalid)
+				routes.push({ target: state.on_invalid, path: ['on_invalid'], kind: 'on_invalid' });
+			if (state.timeout)
+				routes.push({ target: state.timeout.next, path: ['timeout', 'next'], kind: 'timeout' });
 			return routes;
 		}
 
@@ -68,9 +74,11 @@ export function routesOf(state: WorkingState): Route[] {
 			// A call and an invoke both have a next state and can also route a named error elsewhere.
 			return [
 				...nextRoute(state.next),
-				...(state.catch ?? []).map(
-					(clause, index): Route => ({ target: clause.next, path: ['catch', index, 'next'], kind: 'catch' })
-				)
+				...(state.catch ?? []).map((clause, index): Route => ({
+					target: clause.next,
+					path: ['catch', index, 'next'],
+					kind: 'catch'
+				}))
 			];
 
 		case 'output':
@@ -85,7 +93,11 @@ export function routesOf(state: WorkingState): Route[] {
  * carries, for example ["rules", 0, "next"], so the caller never needs to know which key holds a route.
  * Everything the path does not pass through is the same object as before.
  */
-export function withRouteTarget(state: WorkingState, path: (string | number)[], target: string): WorkingState {
+export function withRouteTarget(
+	state: WorkingState,
+	path: (string | number)[],
+	target: string
+): WorkingState {
 	return setAtPath(state, path, target) as WorkingState;
 }
 
@@ -95,6 +107,10 @@ function setAtPath(value: unknown, path: (string | number)[], target: string): u
 	if (path.length === 0) return target;
 
 	const [key, ...rest] = path;
-	if (Array.isArray(value)) return value.map((item, index) => (index === key ? setAtPath(item, rest, target) : item));
-	return { ...(value as object), [key]: setAtPath((value as Record<string | number, unknown>)[key], rest, target) };
+	if (Array.isArray(value))
+		return value.map((item, index) => (index === key ? setAtPath(item, rest, target) : item));
+	return {
+		...(value as object),
+		[key]: setAtPath((value as Record<string | number, unknown>)[key], rest, target)
+	};
 }

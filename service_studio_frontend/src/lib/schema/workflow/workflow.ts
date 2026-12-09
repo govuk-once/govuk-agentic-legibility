@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { retryPolicySchema, timeoutsSchema } from '$lib/schema/workflow/api-call-state';
-import { durationSchema, metadataSchema, processRefSchema, versionSchema } from '$lib/schema/workflow/primitives';
+import {
+	durationSchema,
+	metadataSchema,
+	processRefSchema,
+	versionSchema
+} from '$lib/schema/workflow/primitives';
 import { processSchema } from '$lib/schema/workflow/process';
 
 /*
@@ -29,7 +34,9 @@ import { processSchema } from '$lib/schema/workflow/process';
 */
 
 // The schema value of a manifest is the word Workflow, a slash and two numbers, such as Workflow/0.2.
-const schemaValueSchema = z.string().regex(/^Workflow\/\d+\.\d+$/, 'Must be a schema value such as "Workflow/0.2"');
+const schemaValueSchema = z
+	.string()
+	.regex(/^Workflow\/\d+\.\d+$/, 'Must be a schema value such as "Workflow/0.2"');
 
 // The schema value that Service Studio writes into a new draft.
 export const currentSchemaVersion = 'Workflow/0.2';
@@ -58,7 +65,12 @@ const processReferenceSchema = z.strictObject({
 export const manifestSchema = z.strictObject({
 	workflow_id: z.union([z.string().min(1), z.number().int()]),
 	schema: schemaValueSchema,
-	id: z.string().regex(/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/, 'Must be a namespaced id such as "dwp.maternity_allowance"'),
+	id: z
+		.string()
+		.regex(
+			/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/,
+			'Must be a namespaced id such as "dwp.maternity_allowance"'
+		),
 	version: versionSchema,
 	owner: z.string().min(1).nullish(),
 	contact: z.email().nullish(),

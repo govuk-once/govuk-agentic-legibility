@@ -1,7 +1,21 @@
-import { addState, removeUnreachableStates, setStart, uniqueStateCode } from '$lib/schema/frontend/edit-process';
+import {
+	addState,
+	removeUnreachableStates,
+	setStart,
+	uniqueStateCode
+} from '$lib/schema/frontend/edit-process';
 import { hasNext, replaceState } from '$lib/schema/frontend/edit-state';
-import { defaultEndStatus, placeholderInput, placeholderOutput, undecidedRule } from '$lib/schema/frontend/placeholders';
-import type { WorkingChoice, WorkingProcess, WorkingState } from '$lib/schema/frontend/working-process';
+import {
+	defaultEndStatus,
+	placeholderInput,
+	placeholderOutput,
+	undecidedRule
+} from '$lib/schema/frontend/placeholders';
+import type {
+	WorkingChoice,
+	WorkingProcess,
+	WorkingState
+} from '$lib/schema/frontend/working-process';
 import { routesOf } from '$lib/schema/frontend/routes';
 
 /*
@@ -20,7 +34,8 @@ import { routesOf } from '$lib/schema/frontend/routes';
 	4. Nothing here checks the result. The whole journey is checked once, before it is passed on.
 */
 
-export type EditResult = { ok: true; process: WorkingProcess; code?: string } | { ok: false; reason: string };
+export type EditResult =
+	{ ok: true; process: WorkingProcess; code?: string } | { ok: false; reason: string };
 
 // The names a new state is given before they are made unique within the process.
 const newStepCode = 'new_step';
@@ -33,7 +48,10 @@ const newDecisionCode = 'new_decision';
  * but the last, which is the way taken when no rule matches. The result carries the name of the state to
  * continue to.
  */
-function routeToTargets(process: WorkingProcess, targets: string[]): { process: WorkingProcess; entry: string } {
+function routeToTargets(
+	process: WorkingProcess,
+	targets: string[]
+): { process: WorkingProcess; entry: string } {
 	if (targets.length === 1) return { process, entry: targets[0] };
 
 	const decision: WorkingState = {
@@ -53,7 +71,12 @@ function routeToTargets(process: WorkingProcess, targets: string[]): { process: 
 function withWayOut(choice: WorkingChoice, target: string): WorkingChoice {
 	const emptyRule = choice.rules.findIndex((rule) => rule.next === undefined);
 	if (emptyRule >= 0) {
-		return { ...choice, rules: choice.rules.map((rule, index) => (index === emptyRule ? { ...rule, next: target } : rule)) };
+		return {
+			...choice,
+			rules: choice.rules.map((rule, index) =>
+				index === emptyRule ? { ...rule, next: target } : rule
+			)
+		};
 	}
 	if (choice.default === undefined) return { ...choice, default: target };
 
@@ -67,16 +90,25 @@ function withWayOut(choice: WorkingChoice, target: string): WorkingChoice {
  * with its old route and the new one. The result says why when the line cannot be drawn, in words a person
  * can read, so a graph can use the same answer to refuse a line while it is being dragged.
  */
-export function drawLine(process: WorkingProcess, sourceCode: string, targetCode: string): EditResult {
+export function drawLine(
+	process: WorkingProcess,
+	sourceCode: string,
+	targetCode: string
+): EditResult {
 	const source = process.states[sourceCode];
 
 	// Both ends must be states of this process.
-	if (!source || !(targetCode in process.states)) return { ok: false, reason: 'A line must join two steps.' };
+	if (!source || !(targetCode in process.states))
+		return { ok: false, reason: 'A line must join two steps.' };
 	if (sourceCode === targetCode) return { ok: false, reason: 'A step cannot continue to itself.' };
 	if (source.state_type === 'end') return { ok: false, reason: 'An end has nowhere to go.' };
 
 	// A route that already leads there would only be repeated.
-	if (routesOf(source).some((route) => route.target === targetCode && ['next', 'rule', 'default'].includes(route.kind))) {
+	if (
+		routesOf(source).some(
+			(route) => route.target === targetCode && ['next', 'rule', 'default'].includes(route.kind)
+		)
+	) {
 		return { ok: false, reason: 'There is already a line between those two.' };
 	}
 
@@ -87,7 +119,10 @@ export function drawLine(process: WorkingProcess, sourceCode: string, targetCode
 
 	// A step with nothing after it yet takes the new line as its next.
 	if (source.next === undefined) {
-		return { ok: true, process: replaceState(process, sourceCode, { ...source, next: targetCode }) };
+		return {
+			ok: true,
+			process: replaceState(process, sourceCode, { ...source, next: targetCode })
+		};
 	}
 
 	// A step that only ends the journey gives up its end for the new line, and the end goes if nothing else leads to it.
@@ -98,7 +133,10 @@ export function drawLine(process: WorkingProcess, sourceCode: string, targetCode
 
 	// Any other step now has two ways on, which is a decision after it.
 	const routed = routeToTargets(process, [source.next, targetCode]);
-	return { ok: true, process: replaceState(routed.process, sourceCode, { ...source, next: routed.entry }) };
+	return {
+		ok: true,
+		process: replaceState(routed.process, sourceCode, { ...source, next: routed.entry })
+	};
 }
 
 /**
@@ -130,7 +168,11 @@ export function endJourneyAt(process: WorkingProcess, sourceCode: string): EditR
 		return { ok: false, reason: 'The journey already ends there.' };
 	}
 
-	return { ok: true, process: replaceState(added.process, sourceCode, { ...source, next: added.code }), code: added.code };
+	return {
+		ok: true,
+		process: replaceState(added.process, sourceCode, { ...source, next: added.code }),
+		code: added.code
+	};
 }
 
 // The kinds of step a person can add to a journey: an input, or a message, which is an output.
@@ -138,7 +180,10 @@ export type NewStepKind = 'input' | 'output';
 
 // Builds a new step of each kind from its code, with placeholder wording and nothing after it. The record is keyed
 // by every kind, so adding a kind without saying how its step is built fails to compile.
-const newStepOfKind: Record<NewStepKind, (code: string) => Extract<WorkingState, { state_type: NewStepKind }>> = {
+const newStepOfKind: Record<
+	NewStepKind,
+	(code: string) => Extract<WorkingState, { state_type: NewStepKind }>
+> = {
 	input: (code) => ({ state_type: 'input', ...placeholderInput(code) }),
 	output: () => ({ state_type: 'output', ...placeholderOutput() })
 };
@@ -156,7 +201,10 @@ export function isNewStepKind(kind: string): kind is NewStepKind {
  * where it goes by drawing a line, and a step may be left that way while a journey is being built. The step is a
  * input or a message with a placeholder wording. The result carries the name of the new step.
  */
-export function addLooseStep(process: WorkingProcess, kind: NewStepKind): { process: WorkingProcess; code: string } {
+export function addLooseStep(
+	process: WorkingProcess,
+	kind: NewStepKind
+): { process: WorkingProcess; code: string } {
 	// The name is chosen first, because an input names the variable for its answer after it.
 	const code = uniqueStateCode(process, newStepCode);
 	return addState(process, code, newStepOfKind[kind](code));
@@ -171,17 +219,12 @@ export function addStepBeforeStart(process: WorkingProcess, kind: NewStepKind): 
 	const code = uniqueStateCode(process, newStepCode);
 	// A process with no start yet has nothing for the new step to continue to, so it is left with nothing after it.
 	const step = newStepOfKind[kind](code);
-	const added = addState(process, code, process.start === undefined ? step : { ...step, next: process.start });
+	const added = addState(
+		process,
+		code,
+		process.start === undefined ? step : { ...step, next: process.start }
+	);
 	return { ok: true, process: setStart(added.process, added.code), code: added.code };
-}
-
-/**
- * Tells whether the journey can be ended at a state, so an editor only offers the action where it would do
- * something. A step can be ended when it continues to a state that is not already an end, or to nothing yet.
- */
-export function canEndJourneyAt(process: WorkingProcess, code: string): boolean {
-	const state = process.states[code];
-	return state !== undefined && hasNext(state) && (state.next === undefined || process.states[state.next]?.state_type !== 'end');
 }
 
 /**
@@ -190,14 +233,23 @@ export function canEndJourneyAt(process: WorkingProcess, code: string): boolean 
  * lead to. A step that only ended the journey gives up its end. The result carries the name of the decision
  * that has the new ways on.
  */
-export function addBranch(process: WorkingProcess, sourceCode: string, targets: string[]): EditResult {
+export function addBranch(
+	process: WorkingProcess,
+	sourceCode: string,
+	targets: string[]
+): EditResult {
 	const source = process.states[sourceCode];
-	if (!source || source.state_type === 'end') return { ok: false, reason: 'That step cannot branch.' };
+	if (!source || source.state_type === 'end')
+		return { ok: false, reason: 'That step cannot branch.' };
 
 	if (source.state_type === 'choice') {
 		const existing = new Set(routesOf(source).map((route) => route.target));
 		const added = targets.filter((target) => !existing.has(target));
-		return { ok: true, process: replaceState(process, sourceCode, added.reduce(withWayOut, source)), code: sourceCode };
+		return {
+			ok: true,
+			process: replaceState(process, sourceCode, added.reduce(withWayOut, source)),
+			code: sourceCode
+		};
 	}
 	if (!hasNext(source)) return { ok: false, reason: 'That step cannot branch.' };
 
@@ -209,7 +261,11 @@ export function addBranch(process: WorkingProcess, sourceCode: string, targets: 
 
 	const routed = routeToTargets(process, ways);
 	const changed = replaceState(routed.process, sourceCode, { ...source, next: routed.entry });
-	return { ok: true, process: removeUnreachableStates(changed, replacesEnd ? [oldNext] : []), code: routed.entry };
+	return {
+		ok: true,
+		process: removeUnreachableStates(changed, replacesEnd ? [oldNext] : []),
+		code: routed.entry
+	};
 }
 
 /**
@@ -218,12 +274,18 @@ export function addBranch(process: WorkingProcess, sourceCode: string, targets: 
  * have the edit yet. An end that only this state led to is taken out when the state stops leading to it, as it is
  * when a line is drawn from the state to somewhere else. Nothing else it used to lead to is taken out.
  */
-export function applyStateEdit(process: WorkingProcess, code: string, updated: WorkingState, endsJourney: boolean): WorkingProcess {
+export function applyStateEdit(
+	process: WorkingProcess,
+	code: string,
+	updated: WorkingState,
+	endsJourney: boolean
+): WorkingProcess {
 	const edited = replaceState(process, code, updated);
 	const ended = endsJourney ? endJourneyAt(edited, code) : undefined;
 
 	const before = process.states[code];
 	const oldNext = before && hasNext(before) ? before.next : undefined;
-	const leftEnd = oldNext !== undefined && process.states[oldNext]?.state_type === 'end' ? [oldNext] : [];
+	const leftEnd =
+		oldNext !== undefined && process.states[oldNext]?.state_type === 'end' ? [oldNext] : [];
 	return removeUnreachableStates(ended?.ok ? ended.process : edited, leftEnd);
 }

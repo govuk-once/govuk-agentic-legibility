@@ -20,10 +20,18 @@ export const outputStateSchema = z
 	.superRefine((state, context) => {
 		// The transcript channel prints the message, while email and sms fill a named template.
 		if (state.channel === 'transcript' && state.message === undefined) {
-			context.addIssue({ code: 'custom', path: ['message'], message: 'A transcript output needs a message' });
+			context.addIssue({
+				code: 'custom',
+				path: ['message'],
+				message: 'A transcript output needs a message'
+			});
 		}
 		if (state.channel !== 'transcript' && state.template === undefined) {
-			context.addIssue({ code: 'custom', path: ['template'], message: 'An email or sms output needs a template' });
+			context.addIssue({
+				code: 'custom',
+				path: ['template'],
+				message: 'An email or sms output needs a template'
+			});
 		}
 	});
 

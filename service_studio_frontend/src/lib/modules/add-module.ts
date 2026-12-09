@@ -38,7 +38,10 @@ function freeSuffix(process: WorkingProcess, codes: string[]): string {
  * Adds a copy of a module to the journey, with nothing joined to it yet. Returns the changed journey, the code of the
  * state the module begins at, and the codes of all its states.
  */
-export function addModule(process: WorkingProcess, key: ModuleKey): { process: WorkingProcess; first: string; codes: string[] } {
+export function addModule(
+	process: WorkingProcess,
+	key: ModuleKey
+): { process: WorkingProcess; first: string; codes: string[] } {
 	const definition = moduleDefinitions[key];
 
 	// The module is built once with plain codes to learn the names of its parts, and then again with codes that are
@@ -49,8 +52,15 @@ export function addModule(process: WorkingProcess, key: ModuleKey): { process: W
 
 	const group = { group: key, group_id: crypto.randomUUID() };
 	const marked = Object.fromEntries(
-		Object.entries(built.states).map(([code, state]): [string, WorkingState] => [code, { ...state, metadata: { ...state.metadata, ...group } }])
+		Object.entries(built.states).map(([code, state]): [string, WorkingState] => [
+			code,
+			{ ...state, metadata: { ...state.metadata, ...group } }
+		])
 	);
 
-	return { process: { ...process, states: { ...process.states, ...marked } }, first: built.first, codes: Object.keys(marked) };
+	return {
+		process: { ...process, states: { ...process.states, ...marked } },
+		first: built.first,
+		codes: Object.keys(marked)
+	};
 }

@@ -1,4 +1,4 @@
-import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
+import type { ModuleIconName } from '$lib/components/modules/ModuleIcon.svelte';
 
 /*
 	The modules a person can add to a journey, in the order and categories the module menu shows them. A module is a
@@ -8,7 +8,7 @@ import type { ModuleIconName } from '$lib/modules/ModuleIcon.svelte';
 	Each module has a key, written in lower case with underscores, which is what is saved in the group metadata of the
 	states the module adds. The words on screen come from here and are never read back from the metadata.
 
-	The modules are shared by the form and service editors. Each editor chooses which categories to show.
+	Forms and services offer the same modules.
 */
 
 export interface ModuleTile {
@@ -35,23 +35,15 @@ export interface ModuleCategory {
 	modules: ModuleTile[];
 }
 
-// The single shapes, for the cases a module does not cover. It is kept apart so an editor can offer only these.
-const basics: ModuleCategory = {
-	label: 'Basics',
-	modules: [
-		{ key: 'start', label: 'Start', description: 'Where the journey begins' },
-		{ key: 'input', label: 'Input', description: 'A single question' },
-		{ key: 'output', label: 'Message', description: 'A single message' },
-		{ key: 'decision', label: 'Decision', description: 'Split the journey' },
-		{ key: 'end', label: 'End', description: 'Where the journey finishes' }
-	]
-};
-
 export const moduleCategories: ModuleCategory[] = [
 	{
 		label: 'Feedback',
 		modules: [
-			{ key: 'start_page', label: 'Start info', description: 'Information before the journey begins' },
+			{
+				key: 'start_page',
+				label: 'Start info',
+				description: 'Information before the journey begins'
+			},
 			{ key: 'message', label: 'Message', description: 'Show information' }
 		]
 	},
@@ -59,7 +51,11 @@ export const moduleCategories: ModuleCategory[] = [
 		label: 'Ask',
 		modules: [
 			{ key: 'simple_question', label: 'Simple question', description: 'One typed answer' },
-			{ key: 'formatted_question', label: 'Formatted question', description: 'Email, phone, postcode' },
+			{
+				key: 'formatted_question',
+				label: 'Formatted question',
+				description: 'Email, phone, postcode'
+			},
 			{ key: 'boolean_question', label: 'Yes/No question', description: 'Ask yes or no' },
 			{ key: 'select_one', label: 'Select one', description: 'Ask a question with one option' },
 			{ key: 'select_many', label: 'Select many', description: 'Ask a question with many options' },
@@ -98,16 +94,24 @@ export const moduleCategories: ModuleCategory[] = [
 			{ key: 'letter', label: 'Letter', description: 'Post a letter' }
 		]
 	},
-	basics
+	{
+		label: 'Basics',
+		modules: [
+			{ key: 'start', label: 'Start', description: 'Where the journey begins' },
+			{ key: 'input', label: 'Input', description: 'A single question' },
+			{ key: 'output', label: 'Message', description: 'A single message' },
+			{ key: 'decision', label: 'Decision', description: 'Split the journey' },
+			{ key: 'end', label: 'End', description: 'Where the journey finishes' }
+		]
+	}
 ];
-
-// The category of basic shapes, on its own, for an editor that offers only those.
-export const basicCategories: ModuleCategory[] = [basics];
 
 /**
  * Finds the tile of a module by its key, such as the key kept in the group of a state the module added. Returns
  * nothing for a key that is not in the menu.
  */
 export function moduleTileFor(key: string): ModuleTile | undefined {
-	return moduleCategories.flatMap((category) => category.modules).find((module) => module.key === key);
+	return moduleCategories
+		.flatMap((category) => category.modules)
+		.find((module) => module.key === key);
 }

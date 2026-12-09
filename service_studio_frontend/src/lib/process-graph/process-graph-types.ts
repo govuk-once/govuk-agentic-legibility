@@ -14,10 +14,10 @@ export type ModuleGroup = { key: string; id: string };
 // A box for any state that is neither a decision nor an end. The state type is the schema's own name
 // for it, such as input or api_call, so a label for the person can be chosen later without changing this.
 export type ProcessStepNodeData = StepNodeData & {
+	// Every box built from a process is numbered, in journey order. The shared box shape allows one without a number.
+	stepNumber: number;
 	stateId: string;
 	stateType: State['state_type'];
-	// Set on a box for a developer state. It takes no step number, and an editor can hide it from the graph.
-	developer?: boolean;
 	moduleGroup?: ModuleGroup;
 };
 
@@ -53,12 +53,23 @@ export type ProcessNode = ProcessStepNode | ProcessDecisionNode | ProcessTermina
 // start dot. Keeping them apart lets a timeout or an error route be drawn differently from a normal one. The
 // path says where the route sits in the state it leaves, so a line chosen on the canvas can be found in the
 // process. A draft line is drawn to or from a shape that is not in the process yet.
-export type ProcessEdgeData = { kind: Route['kind'] | 'start'; path?: Route['path']; draft?: boolean };
+export type ProcessEdgeData = {
+	kind: Route['kind'] | 'start';
+	path?: Route['path'];
+	draft?: boolean;
+};
 export type ProcessEdge = Edge<ProcessEdgeData>;
 
 // Where the person has dragged boxes to, by node id. A box that is not here stays where the layout put it.
 // These positions only describe how the graph is drawn, so they are not part of the workflow and are not saved.
 export type NodePositions = Record<string, { x: number; y: number }>;
+
+// Where every box of a graph was last placed, and the round of arranging that placed them. It is empty until the graph
+// is first drawn. The graph writes to it, so an editor that holds on to it gets the same graph back after showing
+// something else.
+export type ArrangementMemory = {
+	latest?: { round: number; places: Map<string, { x: number; y: number }> };
+};
 
 export type ProcessGraphElements = {
 	nodes: ProcessNode[];
@@ -72,6 +83,15 @@ export type DeletedElements = {
 	draftLineIds: string[];
 	stateCodes: string[];
 	lines: Array<{ source: string; path: (string | number)[]; target: string }>;
+};
+
+// Whether a state can move up or down the journey, and the calls that move it, for the arrows beside it in the list
+// and on the graph.
+export type StateReorder = {
+	canMoveUp: boolean;
+	canMoveDown: boolean;
+	onMoveUp: (stateId: string) => void;
+	onMoveDown: (stateId: string) => void;
 };
 
 // A problem to mark on the strip down the edge of the canvas: the state it is about, whether it is an error or a
