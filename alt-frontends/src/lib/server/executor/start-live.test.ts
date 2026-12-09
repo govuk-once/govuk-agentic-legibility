@@ -45,6 +45,9 @@ describe.skipIf(!ENGINE || !WORKFLOW_SERVER)('startRun against the live servers'
     expect(lookup).toBeGreaterThanOrEqual(0);
     expect(start).toBeGreaterThan(lookup);
     expect(calls[start].body).toEqual({ workflow_id: expected.workflowId, version: expected.version });
+    // The engine must accept id + version first time — no inline-definition fallback.
+    expect(calls[start].status).toBe(201);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
     expect(runId).toBeTruthy();
 
     try {
