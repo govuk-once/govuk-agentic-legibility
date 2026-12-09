@@ -13,6 +13,7 @@
 		type DraftStage,
 		type SavedDraft
 	} from '$lib/drafts/draft-store';
+	import { exampleWorkflow } from '$lib/examples/example-workflow';
 	import { tidyCode } from '$lib/graph-kit/tidy-code';
 	import { noDrafts, type DraftSet } from '$lib/process-graph/drafts';
 	import { listProblems, problemPlace, type ProblemPlace } from '$lib/process-graph/problem-list';
@@ -51,6 +52,12 @@
 	// The workflow being edited. It starts as the one that was loaded and is replaced by a new copy with every change. It
 	// is not checked against the schema while it is being edited, because a journey is allowed to be unfinished then.
 	let workingWorkflow = $derived<WorkingWorkflow>(workflow);
+
+	// The version of the example the workflow was started from, which stands in for its live version. The developer
+	// view checks a version typed in the workflow settings against it. A workflow made from scratch has none.
+	const liveVersion = $derived(
+		exampleWorkflow(draft?.startedFrom ?? startedFrom)?.manifest.version
+	);
 
 	// The id the workflow is saved under, once it has one.
 	let draftId = $derived(draft?.id);
@@ -348,6 +355,7 @@
 			{process}
 			processes={workingWorkflow.processes}
 			manifest={workingWorkflow.manifest}
+			{liveVersion}
 			onChangeManifest={changeManifest}
 			{showErrorStates}
 			{showHints}

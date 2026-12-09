@@ -21,6 +21,8 @@
 	interface Props {
 		process: WorkingProcess;
 		manifest: Manifest;
+		// The version that is live, so the settings row can say which version the workflow is published as.
+		liveVersion?: string;
 		// The steps that are shown on the graph, in the same order.
 		rows: StateRow[];
 		problems: ListedProblem[];
@@ -40,6 +42,7 @@
 	let {
 		process,
 		manifest,
+		liveVersion,
 		rows,
 		problems,
 		placeOf,
@@ -82,7 +85,7 @@
 		<FlexBanner {rows} {problems} {placeOf} onOpen={onEdit} />
 	</div>
 
-	<WorkflowSettingsRow {manifest} open={settingsOpen} onEdit={onEditSettings} />
+	<WorkflowSettingsRow {manifest} {liveVersion} open={settingsOpen} onEdit={onEditSettings} />
 
 	<!-- The headings name the columns for a sighted person. Each row is named in full to a screen reader, so the
 		headings are hidden from it. -->

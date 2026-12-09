@@ -41,7 +41,7 @@
 		changes.added + changes.changed + changes.removed + (changes.settingsChanged ? 1 : 0)
 	);
 	const stateCount = $derived(changes.added + changes.changed + changes.unchanged);
-	const version = $derived(publishVersion(data.workflow, original));
+	const version = $derived(publishVersion(data.workflow.manifest, original?.manifest.version));
 
 	const connections = $derived(flexConnections(data.workflow.processes));
 	const allConnected = $derived(connections.connected === connections.total);

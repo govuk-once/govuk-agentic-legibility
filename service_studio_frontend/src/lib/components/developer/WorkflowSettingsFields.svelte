@@ -23,13 +23,15 @@
 	interface Props {
 		// The settings the form already holds, which fill the fields.
 		saved: WorkflowSettings;
+		// The version the workflow is published as when the version field is left empty, named in its hint.
+		automaticVersion: string;
 		// The journey, so the line under the run timeout can say whether the run is long enough for its longest wait.
 		process: WorkingProcess;
 		// Finds the problem with a field, after the form was last sent, so it is shown beside the field.
 		problemFor: (field: WorkflowSettingsField) => string | undefined;
 	}
 
-	let { saved, process, problemFor }: Props = $props();
+	let { saved, automaticVersion, process, problemFor }: Props = $props();
 
 	const fieldIds = workflowSettingsFieldIds;
 
@@ -180,6 +182,36 @@
 				</p>
 			{/if}
 		</fieldset>
+	</div>
+</div>
+
+<div class="edit-card-section workflow-settings-fields__section">
+	<div
+		class="govuk-form-group govuk-!-margin-bottom-0"
+		class:govuk-form-group--error={problemFor('version')}
+	>
+		<label class="govuk-label govuk-label--s" for={fieldIds.version}>
+			Versioning
+			<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">
+				version
+			</span>
+		</label>
+		<div class="govuk-hint" id="{fieldIds.version}-hint">
+			Leave empty to publish {automaticVersion}.
+		</div>
+		{@render errorMessage('version')}
+		<input
+			class="govuk-input govuk-input--width-10"
+			class:govuk-input--error={problemFor('version')}
+			id={fieldIds.version}
+			name={fieldIds.version}
+			type="text"
+			spellcheck="false"
+			aria-describedby="{fieldIds.version}-hint{problemFor('version')
+				? ` ${fieldIds.version}-error`
+				: ''}"
+			value={saved.version}
+		/>
 	</div>
 </div>
 

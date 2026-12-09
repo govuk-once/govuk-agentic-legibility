@@ -1,26 +1,30 @@
 <script lang="ts">
 	import ModuleIcon from '$lib/components/modules/ModuleIcon.svelte';
 	import { describeDuration } from '$lib/process-graph/describe-value';
+	import { publishVersion } from '$lib/publishing/workflow-version';
 	import { workflowSettingsOf } from '$lib/schema/frontend/workflow-settings';
 	import { durationFrom } from '$lib/schema/workflow/durations';
 	import type { Manifest } from '$lib/schema/workflow/workflow';
 
 	interface Props {
 		manifest: Manifest;
+		// The version that is live, so the row can say which version the workflow is published as.
+		liveVersion?: string;
 		// Whether the settings are open in the panel.
 		open: boolean;
 		onEdit: () => void;
 	}
 
-	let { manifest, open, onEdit }: Props = $props();
+	let { manifest, liveVersion, open, onEdit }: Props = $props();
 
 	// The settings of the whole workflow in a line. A call is tried as many times as max_attempts says, the first try
-	// included.
+	// included. The version is the one the workflow is published as, which is what the owner review shows too.
 	const summary = $derived.by(() => {
 		const settings = workflowSettingsOf(manifest);
 		const callTimeout = describeDuration(durationFrom(Number(settings.callTimeout), 'seconds'));
 		const tries = settings.attempts === '1' ? 'once' : `${settings.attempts} times`;
-		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API Calls time out after ${callTimeout} and are tried ${tries}.`;
+		const { version } = publishVersion(manifest, liveVersion);
+		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API Calls time out after ${callTimeout} and are tried ${tries}. Version ${version}.`;
 	});
 </script>
 

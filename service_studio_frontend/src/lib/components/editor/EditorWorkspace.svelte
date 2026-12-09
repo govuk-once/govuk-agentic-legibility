@@ -44,6 +44,8 @@
 		// The manifest, for the settings of the whole workflow that the developer view shows, and the call
 		// that hands back a changed copy of it.
 		manifest: Manifest;
+		// The version that is live, which a version set in the workflow settings must be higher than.
+		liveVersion?: string;
 		onChangeManifest: (manifest: Manifest) => void;
 		// Shows the error routes and the states that only they lead to.
 		showErrorStates: boolean;
@@ -85,6 +87,7 @@
 		process,
 		processes,
 		manifest,
+		liveVersion,
 		onChangeManifest,
 		showErrorStates,
 		showHints,
@@ -274,6 +277,7 @@
 				bind:this={shownView}
 				{process}
 				{manifest}
+				{liveVersion}
 				{rows}
 				{problems}
 				{placeOf}
@@ -296,6 +300,7 @@
 			>
 				<WorkflowSettingsPanel
 					{manifest}
+					{liveVersion}
 					{process}
 					onApply={(updated) => {
 						onChangeManifest(updated);
