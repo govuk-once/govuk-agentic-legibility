@@ -8,6 +8,8 @@ import {
 } from '$lib/server/shared/generate-json';
 import type { OnboardDetails } from '$lib/server/shared/onboard-details';
 import { readLinks } from '$lib/server/shared/read-links';
+import { recordDraftGeneration } from '$lib/server/telemetry/instruments';
+import { markSpanFailed, withSpan } from '$lib/server/telemetry/telemetry';
 
 /*
 	Turns the details a person typed into a draft workflow by asking the model for one process. A service and a
@@ -52,33 +54,55 @@ export async function generateWorkflow(
 	{ subject, system, wrap, checkProcess }: DraftKind,
 	{ client, modelId }: GenerateDependencies
 ): Promise<GenerateWorkflowResult> {
-	const { sections, warnings } = await readLinks(details.links);
-	const briefText = [
-		`${subject} name: ${details.name}`,
-		`${subject} description: ${details.description}`,
-		...sections
-	].join('\n\n');
+	// The kind of draft, such as "form", which is what the span and the metrics are grouped by.
+	const kind = subject.toLowerCase();
+	const attributes = {
+		'app.draft.kind': kind,
+		'app.links.count': details.links.filter(Boolean).length
+	};
 
-	const result = await generateJson<Workflow>({
-		client,
-		model: modelId,
-		maxTokens: MAX_TOKENS,
-		system,
-		messages: [{ role: 'user', content: briefText }],
-		check: (parsed) => {
-			const process = parseProcess(parsed);
-			if (!process.ok) return process;
+	// One draft.generate span holds the reading of the links, every call to the model and every check. Nothing the
+	// person typed is put on it.
+	return withSpan('draft.generate', attributes, async (span) => {
+		const { sections, warnings } = await readLinks(details.links);
+		const briefText = [
+			`${subject} name: ${details.name}`,
+			`${subject} description: ${details.description}`,
+			...sections
+		].join('\n\n');
 
-			const issues = checkProcess?.(process.process) ?? [];
-			if (issues.length > 0) return { ok: false, issues };
+		const result = await generateJson<Workflow>({
+			client,
+			model: modelId,
+			maxTokens: MAX_TOKENS,
+			system,
+			messages: [{ role: 'user', content: briefText }],
+			check: (parsed) => {
+				const process = parseProcess(parsed);
+				if (!process.ok) return process;
 
-			// The whole workflow is checked too, because the wrapper adds ids and routes that the process check never saw.
-			const workflow = parseWorkflow(wrap(process.process, details));
-			return workflow.ok ? { ok: true, value: workflow.workflow } : workflow;
+				const issues = checkProcess?.(process.process) ?? [];
+				if (issues.length > 0) return { ok: false, issues };
+
+				// The whole workflow is checked too, because the wrapper adds ids and routes that the process check never saw.
+				const workflow = parseWorkflow(wrap(process.process, details));
+				return workflow.ok ? { ok: true, value: workflow.workflow } : workflow;
+			}
+		});
+
+		span.setAttributes({
+			'app.outcome': result.outcome,
+			'app.generation.attempts': result.attempts,
+			'app.warnings.count': warnings.length
+		});
+		if (!result.ok) {
+			span.setAttribute('app.validation.issue_count', result.issues.length);
+			markSpanFailed(span, result.outcome);
 		}
-	});
+		recordDraftGeneration(kind, result.outcome, result.attempts);
 
-	return result.ok
-		? { ok: true, workflow: result.value, warnings }
-		: { ok: false, issues: result.issues, warnings };
+		return result.ok
+			? { ok: true, workflow: result.value, warnings }
+			: { ok: false, issues: result.issues, warnings };
+	});
 }

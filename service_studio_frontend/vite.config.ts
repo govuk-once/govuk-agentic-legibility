@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -11,10 +11,16 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
-			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-			// See https://svelte.dev/docs/kit/adapters for more information about adapters.
-			adapter: adapter()
+			// adapter-node runs the site as one long-lived Node server, which the OpenTelemetry SDK needs, and it
+			// loads src/instrumentation.server.ts before anything else. See docs/open-telemetry-plan.md.
+			adapter: adapter(),
+
+			experimental: {
+				// SvelteKit's own spans for the handle hook, load functions and form actions. They do nothing until
+				// the SDK in src/instrumentation.server.ts is started.
+				tracing: { server: true },
+				instrumentation: { server: true }
+			}
 		})
 	]
 });
