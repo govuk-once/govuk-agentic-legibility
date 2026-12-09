@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { statusLabel } from '$lib/runs/status';
+
   interface Props {
     status: string;
     clock: string;
@@ -8,7 +10,7 @@
 
   let { status, clock, messages, answers }: Props = $props();
 
-  const statusText = $derived(status === 'COMPLETED' ? 'Completed' : status.charAt(0) + status.slice(1).toLowerCase());
+  const statusText = $derived(statusLabel(status));
 </script>
 
 <div class="govuk-panel govuk-panel--confirmation">

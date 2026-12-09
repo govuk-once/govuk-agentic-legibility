@@ -1,4 +1,4 @@
-import { getRunState } from '$lib/api/client';
+import { getExecutor } from '$lib/server/executor';
 import { buildAgenticTools } from '$lib/server/agent/agentic-tools';
 import { buildContextualPrompt } from '$lib/server/agent/contextual-prompt';
 import { getAutonomyConfig } from '$lib/server/agent/conversation-store';
@@ -103,7 +103,7 @@ export const POST: RequestHandler = async ({ params }) => {
         for (let step = 0; step < MAX_AUTONOMOUS_STEPS; step++) {
           let state: RunStateDTO;
           try {
-            state = await getRunState(workflowId);
+            state = await getExecutor().getRunState(workflowId);
           } catch (error) {
             emit({
               type: 'trace',

@@ -6,12 +6,31 @@ workflow contract: `/web` (form-driven), `/chat` (natural-language),
 
 ## Architecture
 
-`durable_poc` (Python) owns Temporal and is the only source of truth for
-workflow execution: it runs the FSM interpreter, exposes the run lifecycle
-(`/api/v1/runs`, `/api/v1/workflows`, `/api/v1/profiles`) over its FastAPI
-app, and proxies the workflow-definition catalogue from a separate
-"workflow server". See `src/lib/api/client.ts` — every function that calls
-`getApiBaseUrl()` (default `http://127.0.0.1:8010`) is talking to `durable_poc`.
+Workflow execution happens in the **Workflow Execution Engine** (FastAPI over
+Temporal, docs at `<EXECUTION_ENGINE_URL>/docs`), which runs the FSM
+interpreter and exposes the run lifecycle (`/api/workflows`,
+`/api/executions`). Workflow definitions come from the separate **Workflow
+Server** (`WORKFLOW_SERVER_URL`), which the engine itself loads definitions
+from.
+
+The browser never calls either service directly. It talks to this app's own
+same-origin `/api/engine/...` routes, which front whichever executor is
+active (`src/lib/server/executor/`):
+
+| `/api/engine/...` | Engine / Workflow Server call |
+|---|---|
+| `GET workflows` | Workflow Server `GET /api/v1/workflows`, all pages, latest version of each (cached 60s) |
+| `GET workflows/[id]` | Workflow Server `GET /api/v1/workflows/{n}` (versions) then `/{n}/{latest}`, with process refs assembled from `/api/v1/processes/{id}/{version}`. `[id]` may be the numeric id, the slug (`govuk.forms.554`), `<id>@<version>`, or a run id. |
+| `POST runs` | Engine `POST /api/workflows` with the Workflow Server's numeric `workflow_id`, or the raw `definition` if there isn't one |
+| `GET runs` | Engine `GET /api/executions?status_filter=Running` |
+| `GET runs/[id]` / `POST runs/[id]/input` / `POST runs/[id]/cancel` | Engine `GET /api/workflows/{id}` / `.../input` / `.../cancel` |
+| `GET runs/[id]/events` (SSE) | Polls engine `GET /api/workflows/{id}` and streams the diffs (`executor/events.ts`), since the engine doesn't push events |
+| `GET workflows/search?q=&limit=` | Workflow search server's MCP tool (`query`, `limit`) at `WORKFLOW_SEARCH_URL/mcp`, or a local text match until that's set |
+| `GET profiles` | Local evaluation fixtures under `DURABLE_POC_ROOT` |
+
+Responses keep durable_poc's shapes (`RunStateDTO`, with `workflow_id` holding
+the engine's `execution_id`), and statuses are normalised to upper-snake
+(`RUNNING`, `COMPLETED`, `CANCELED`, `TIMED_OUT`, …) by `$lib/runs/status`.
 
 Everything LLM-related, by contrast, lives **in this app**, not in
 `durable_poc`, as same-origin SvelteKit routes under `src/routes/api/`:
@@ -28,62 +47,47 @@ Everything LLM-related, by contrast, lives **in this app**, not in
 
 The agent loop itself (`src/lib/server/agent/`) calls Bedrock by default, or
 OpenRouter if `OPENROUTER_API_KEY` is set, and drives the workflow forward by
-calling straight back into `durable_poc`'s `/api/v1/runs` endpoints
-(`startRun`/`getRunState`/`submitRunInput` in `client.ts`) — so Temporal
-stays authoritative and this app never mutates run state directly. This
+calling the executor in-process (`getExecutor()` in
+`src/lib/server/executor`), so Temporal stays authoritative and this app never
+mutates run state directly. This
 split means **this app's own `.env`** needs the AWS/Bedrock/OpenRouter
 credentials, not `durable_poc`'s — see [Environment variables](#environment-variables).
 
-## Bringing up the stack
+## Finding workflows
 
-Run these in order, from the repo root (`govuk-agentic-legibility/`), using the
-`Justfile` there.
+The Workflow Server lists hundreds of workflows whose ids (`govuk.forms.554`)
+carry no meaning, so the frontends find them through the **workflow search
+server**, an MCP server (Streamable HTTP, `<WORKFLOW_SEARCH_URL>/mcp`) whose
+search tool takes `query: str, limit: int` and returns
+`[{workflow_id, version, id, description}]` (`src/lib/server/workflow-search/`).
 
-1. **Temporal dev server** — not managed by this repo; needs the
-   [Temporal CLI](https://docs.temporal.io/cli) installed locally.
+- **Agent:** `/chat` and `/voice` get a `search_workflows` tool, and the system prompt tells the agent to use it before `start_workflow`. On `/agentic` and `/agent-original` the user types a goal, and the agent searches and picks a workflow before the run starts (`POST /api/agentic/select-workflow`, `agent/select-workflow.ts`). It can only pick a workflow its searches returned. Its reason and the other matches are shown so the user can overrule it.
+- **Manual:** `/web`, `/mvi` and `/mvi02` show a search box backed by `GET /api/engine/workflows/search`.
 
-   ```bash
-   temporal server start-dev
-   ```
+The server doesn't exist yet. Until `WORKFLOW_SEARCH_URL` is set (and always
+in mock mode), a local text match over the workflow list stands in. The tool
+name is discovered from `tools/list` (the tool taking `query`), unless
+`WORKFLOW_SEARCH_TOOL` sets it.
 
-   Must be listening on `localhost:7233` before anything else starts.
+## Running locally
 
-2. **Workflow definition/catalogue server** (port 8080) — serves
-   `GET /api/v1/workflows` and `/api/v1/workflows/{id}`. This service is **not
-   part of this checkout** — `durable_poc/agent/tools.py` and `deps.py` just
-   proxy to `WORKFLOW_SERVER_URL` (defaults to `http://localhost:8080`).
-   Point that env var at wherever it actually runs, or start it separately.
+By default this app talks to the deployed Workflow Execution Engine, so the
+only thing to run is the frontend itself:
 
-3. **Temporal worker** — executes the FSM interpreter; must be running for any
-   workflow to progress.
+```bash
+just alt-frontends-install   # first time only
+just alt-frontends-dev
+```
 
-   ```bash
-   just build          # uv sync, if you haven't
-   cd durable_poc && uv run python -m src.worker
-   ```
+Equivalent without `just`: `pnpm install` then `pnpm dev` from this
+directory.
 
-4. **durable_poc's API** — what this frontend talks to for the run lifecycle
-   (port 8010, matches `PUBLIC_DURABLE_API_URL` below).
-
-   ```bash
-   just durable-api
-   ```
-
-5. **This frontend** — SvelteKit dev server (port 5173, matches the CORS
-   origins hardcoded in `durable_poc/agent/api/app.py`).
-
-   ```bash
-   just alt-frontends-install   # first time only
-   just alt-frontends-dev
-   ```
-
-   Equivalent without `just`: `pnpm install` then `pnpm dev` from this
-   directory.
+Set `EXECUTION_ENGINE_URL` and `WORKFLOW_SERVER_URL` (see `.env.example`);
+both are required unless running with `EXECUTOR=mock`.
 
 ## Working without the executor (mock mode)
 
-To work on the UI without Temporal, the worker, `durable_poc`'s API or the
-workflow server running:
+To work on the UI without the engine or Workflow Server, or offline:
 
 ```bash
 pnpm dev:mock
@@ -93,11 +97,10 @@ or using Just:
 just alt-frontends-dev-mock
 ```
 
-This serves a stand-in executor from this app at `/mock-api/api/v1/...` and
-points `PUBLIC_DURABLE_API_URL` at it, so `client.ts`, `sse.ts` and the
-server-side agent tools behave exactly as they do against `durable_poc`. None
-of the rest of the stack is touched — plain `pnpm dev` is unchanged, and the
-`/mock-api` routes 404 unless `DURABLE_MOCK=1`.
+This sets `EXECUTOR=mock`, which makes the `/api/engine` routes and the
+server-side agent tools call an in-process stand-in executor
+(`src/lib/server/executor/mock.ts`) instead of the engine. Pages, `client.ts`
+and `sse.ts` work the same either way.
 
 What it does (`src/lib/server/mock-executor/`):
 
@@ -123,13 +126,16 @@ or AWS credentials.
 ## Environment variables
 
 Copy `.env.example` to `.env` and fill in what each route you're using needs.
-All of these are read by **this app**, not `durable_poc`.
+All of these are server-side; none are exposed to the browser.
 
 | Variable | Default | Used by |
 |---|---|---|
-| `PUBLIC_DURABLE_API_URL` | `http://127.0.0.1:8010` | Every route — base URL for `durable_poc`'s run/workflow/profile API. |
+| `EXECUTION_ENGINE_URL` | required (unless `EXECUTOR=mock`) | Run lifecycle, via `/api/engine` and the agent tools. |
+| `WORKFLOW_SERVER_URL` | required (unless `EXECUTOR=mock`) | Workflow definitions (pickers, graph view, agent `get_workflow_definition`). |
 | `DURABLE_POC_ROOT` | `../durable_poc` | `/agentic`'s profile-fixture loader, reads `evaluation/scenarios/<fixture>/conversation.json` straight off disk. Mock mode also reads workflow definitions and checkpoints from here. |
-| `DURABLE_MOCK` | unset | Set to `1` to enable the `/mock-api` stand-in executor. `pnpm dev:mock` sets this (and `PUBLIC_DURABLE_API_URL`) for you. |
+| `WORKFLOW_SEARCH_URL` | unset | Workflow search MCP server (`/mcp` is appended). Unset → local text-match stand-in. |
+| `WORKFLOW_SEARCH_TOOL` | discovered | Search tool name, if discovery picks the wrong one. |
+| `EXECUTOR` | `engine` | Set to `mock` for the in-process stand-in executor. `pnpm dev:mock` sets this for you. (`DURABLE_MOCK=1` still works.) |
 | `BEDROCK_MODEL_ID` | `anthropic.claude-sonnet-5` | `/chat`, `/agentic`, `/web` prefill — the default LLM path (via AWS Bedrock). |
 | `AWS_REGION` | `us-east-1` | Bedrock, and `/voice`'s Transcribe/Polly calls (shared AWS credential provider chain). |
 | `OPENROUTER_API_KEY` | unset | Dev-only override: when set, routes `/chat`/`/agentic`/`/web` LLM turns through OpenRouter instead of Bedrock. Never set in production. |
@@ -146,8 +152,11 @@ an instance role, etc.) in addition to the vars above.
 - `src/routes/{web,chat,agentic,voice}` — the four front doors' pages.
 - `src/routes/api/` — this app's own backend: the chat/agentic agent loops,
   `/web` prefill, and `/voice` STT/TTS proxies (see Architecture above).
-- `src/lib/api/client.ts` — typed client for `durable_poc`'s REST API, plus
-  the same-origin fetches to this app's own `api/` routes.
+- `src/lib/api/client.ts` — browser client for `/api/engine` and this app's
+  other `api/` routes.
+- `src/lib/server/executor/` — the executor adapter: `engine.ts` (Workflow
+  Execution Engine), `workflow-server.ts` (definitions), `mock.ts` (stand-in),
+  `events.ts` (polling-to-SSE), `engine-mappers.ts` (engine → app shapes).
 - `src/lib/api/sse.ts` — `EventSource` wrapper for watching a run's live
   transcript/trace events.
 - `src/lib/server/agent/` — the LLM tool-calling loop shared by `/chat` and
@@ -174,10 +183,8 @@ just alt-frontends-check   # svelte-check, 0 errors expected
 just alt-frontends-build   # production build (adapter-node)
 ```
 
-Without `just`: `pnpm check`, `pnpm build`, `pnpm preview`. There is no
-frontend test suite yet — `durable_poc`'s own tests
-(`durable_poc/tests/`) and evaluation harness (`durable_poc/evaluation/`)
-cover the executor/agent behaviour this app talks to.
+Without `just`: `pnpm check`, `pnpm build`, `pnpm preview`. `pnpm test` runs
+the executor adapter's unit tests (vitest).
 
 
 ## Deployment to AWS

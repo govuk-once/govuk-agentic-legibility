@@ -1,6 +1,7 @@
 <script lang="ts">
   // Shared (src/lib/mvi/format.ts): turns a journey id such as "dvla.change_of_address" into a readable name
   import { describeWorkflow } from '$lib/mvi/format';
+  import { isRunningStatus, statusLabel } from '$lib/runs/status';
   import type { ActiveWorkflowSummary } from '$lib/types';
 
   let {
@@ -18,7 +19,7 @@
   const VISIBLE_RUNS = 4;
   // The run the page is on goes first, as long as it is still running.
   const ordered = $derived.by(() => {
-    const current = workflows.find((w) => w.id === selectedId && w.status.toUpperCase() === 'RUNNING');
+    const current = workflows.find((w) => w.id === selectedId && isRunningStatus(w.status));
     return current ? [current, ...workflows.filter((w) => w !== current)] : workflows;
   });
   const visible = $derived(ordered.slice(0, VISIBLE_RUNS));
@@ -31,9 +32,9 @@
     return journeyId.includes('.') ? describeWorkflow(journeyId).journey : id;
   }
 
-  // "RUNNING" becomes "Running".
+  // "RUNNING" becomes "In progress", "TIMED_OUT" becomes "Timed out".
   function statusText(status: string): string {
-    return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
+    return statusLabel(status);
   }
 </script>
 

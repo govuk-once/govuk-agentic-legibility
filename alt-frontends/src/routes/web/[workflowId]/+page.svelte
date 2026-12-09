@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { statusLabel } from '$lib/runs/status';
   import { browser } from '$app/environment';
   import { page } from '$app/state';
   import { onDestroy } from 'svelte';
@@ -255,7 +256,7 @@
     {#if status}
       <p class="govuk-body govuk-!-margin-top-6">
         <strong class="govuk-tag {status === 'RUNNING' ? 'govuk-tag--green' : 'govuk-tag--grey'}">
-          {status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}
+          {statusLabel(status)}
         </strong>
         <span class="ss-muted govuk-!-margin-left-2">{workflowId.slice(-8)}</span>
       </p>

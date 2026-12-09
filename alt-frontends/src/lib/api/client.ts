@@ -1,16 +1,22 @@
-import { env } from '$env/dynamic/public';
 import type {
+  ActiveWorkflowSummary,
   AwaitingInput,
   PrefillSuggestion,
   ProfileSummary,
   RunEvent,
   RunStateDTO,
   SetAutonomyRequest,
+  WorkflowSearchResult,
   WorkflowSummary
 } from '$lib/types';
 import type { WorkflowDefinition } from '$lib/graph/fsm';
 
-const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8010';
+// Browser-side client. Workflow and run calls go to this app's own
+// `/api/engine/...` routes, which front whichever executor is active (the
+// Workflow Execution Engine, or the in-process mock under `pnpm dev:mock`) —
+// see src/lib/server/executor. Server code calls `getExecutor()` directly
+// instead of this module.
+const ENGINE_API_BASE = '/api/engine';
 
 export class DurableApiError extends Error {
   constructor(
@@ -23,30 +29,36 @@ export class DurableApiError extends Error {
 }
 
 export function getApiBaseUrl(): string {
-  return (env.PUBLIC_DURABLE_API_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '');
+  return ENGINE_API_BASE;
 }
 
 export async function listWorkflows(): Promise<WorkflowSummary[]> {
-  return request<WorkflowSummary[]>('/api/v1/workflows');
+  return request<WorkflowSummary[]>('/workflows');
+}
+
+/** Workflow search server results (or the local stand-in), via `/api/engine/workflows/search`. */
+export async function searchWorkflows(query: string, limit = 10): Promise<WorkflowSearchResult[]> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  return request<WorkflowSearchResult[]>(`/workflows/search?${params}`);
 }
 
 export async function getWorkflowDefinition(workflowId: string): Promise<WorkflowDefinition> {
-  return request<WorkflowDefinition>(`/api/v1/workflows/${encodeURIComponent(workflowId)}`);
+  return request<WorkflowDefinition>(`/workflows/${encodeURIComponent(workflowId)}`);
 }
 
 export async function startRun(workflowId: string): Promise<{ workflow_id: string }> {
-  return request<{ workflow_id: string }>('/api/v1/runs', {
+  return request<{ workflow_id: string }>('/runs', {
     method: 'POST',
     body: JSON.stringify({ workflow_id: workflowId })
   });
 }
 
-export async function listActiveRuns(): Promise<Array<{ id: string; status: string }>> {
-  return request<Array<{ id: string; status: string }>>('/api/v1/runs');
+export async function listActiveRuns(): Promise<ActiveWorkflowSummary[]> {
+  return request<ActiveWorkflowSummary[]>('/runs');
 }
 
 export async function getRunState(runId: string): Promise<RunStateDTO> {
-  return request<RunStateDTO>(`/api/v1/runs/${encodeURIComponent(runId)}`);
+  return request<RunStateDTO>(`/runs/${encodeURIComponent(runId)}`);
 }
 
 export async function submitRunInput(
@@ -54,14 +66,21 @@ export async function submitRunInput(
   token: string,
   value: unknown
 ): Promise<RunStateDTO> {
-  return request<RunStateDTO>(`/api/v1/runs/${encodeURIComponent(runId)}/input`, {
+  return request<RunStateDTO>(`/runs/${encodeURIComponent(runId)}/input`, {
     method: 'POST',
     body: JSON.stringify({ token, value })
   });
 }
 
+export async function cancelRun(runId: string, reason = ''): Promise<RunStateDTO> {
+  return request<RunStateDTO>(`/runs/${encodeURIComponent(runId)}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason })
+  });
+}
+
 export async function listProfiles(): Promise<ProfileSummary[]> {
-  return request<ProfileSummary[]>('/api/v1/profiles');
+  return request<ProfileSummary[]>('/profiles');
 }
 
 // `/api/web/{id}/context` and `/api/web/{id}/prefill` are SvelteKit's own
@@ -114,6 +133,30 @@ export async function setAutonomy(
     throw new DurableApiError(errorDetail(payload, response.statusText), response.status);
   }
   return payload as { workflow_id: string; policy: SetAutonomyRequest['policy']; profile_fixture: string };
+}
+
+export interface WorkflowSelection {
+  workflow: WorkflowSearchResult | null;
+  reason: string;
+  candidates: WorkflowSearchResult[];
+  trace: Array<{ category: string; summary: string; detail?: unknown }>;
+}
+
+/**
+ * Asks the agent to pick a workflow for a plain-language goal, searching the
+ * workflow search server's MCP tool (`/api/agentic/select-workflow`).
+ */
+export async function selectWorkflowForGoal(goal: string, facts = ''): Promise<WorkflowSelection> {
+  const response = await fetch('/api/agentic/select-workflow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ goal, facts })
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new DurableApiError(errorDetail(payload, response.statusText), response.status);
+  }
+  return payload as WorkflowSelection;
 }
 
 /** The run's saved autonomy config, or null if none has been set. */
@@ -281,7 +324,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'Unknown network error';
-    throw new DurableApiError(`Could not reach the durable workflow API: ${detail}`, 0);
+    throw new DurableApiError(`Could not reach the workflow API: ${detail}`, 0);
   }
 
   const payload: unknown = await response.json().catch(() => null);
@@ -299,5 +342,5 @@ function errorDetail(payload: unknown, fallback: string): string {
     }
     return JSON.stringify(detail);
   }
-  return fallback || 'Durable workflow API request failed';
+  return fallback || 'Workflow API request failed';
 }

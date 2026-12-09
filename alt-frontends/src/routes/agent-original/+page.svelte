@@ -1,15 +1,18 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { DurableApiError, listProfiles, listWorkflows, setAutonomy, startRun } from '$lib/api/client';
+  import { DurableApiError, listProfiles, setAutonomy, startRun } from '$lib/api/client';
   import type { PreseedExample } from '$lib/agentic/preseed-examples';
   import PreseedField from '$lib/components/PreseedField.svelte';
-  import type { AutonomyPolicy, ProfileSummary, WorkflowSummary } from '$lib/types';
+  import AgentWorkflowChooser from '$lib/components/agentic/AgentWorkflowChooser.svelte';
+  import type { AutonomyPolicy, ProfileSummary, WorkflowSearchResult } from '$lib/types';
 
-  let workflows: WorkflowSummary[] = $state([]);
   let profiles: ProfileSummary[] = $state([]);
   let loadError: string | null = $state(null);
 
-  let selectedWorkflowId = $state('');
+  // The agent picks the workflow from the user's goal (AgentWorkflowChooser).
+  let goal = $state('');
+  let selectedWorkflow = $state<WorkflowSearchResult | null>(null);
+  let chooser: AgentWorkflowChooser | undefined = $state();
   let selectedProfileFixture = $state('');
   let autonomyLevel: AutonomyPolicy['autonomy_level'] = $state('balanced');
   let notifyCategories: string[] = $state(['identity', 'payment', 'irreversible']);
@@ -19,18 +22,16 @@
   let starting = $state(false);
   let startError: string | null = $state(null);
 
-  let canStart = $derived(!!selectedWorkflowId && (!!selectedProfileFixture || !!preseed.trim()));
+  let canStart = $derived((!!selectedWorkflow || !!goal.trim()) && (!!selectedProfileFixture || !!preseed.trim()));
 
   $effect(() => {
-    Promise.all([listWorkflows(), listProfiles()])
-      .then(([workflowResult, profileResult]) => {
-        workflows = workflowResult;
+    listProfiles()
+      .then((profileResult) => {
         profiles = profileResult;
-        selectedWorkflowId ||= workflowResult[0]?.id ?? '';
         selectedProfileFixture ||= profileResult[0]?.fixture ?? '';
       })
       .catch((error: unknown) => {
-        loadError = error instanceof DurableApiError ? error.message : 'Failed to load workflows/profiles';
+        loadError = error instanceof DurableApiError ? error.message : 'Failed to load profiles';
       });
   });
 
@@ -47,7 +48,13 @@
     startError = null;
     starting = true;
     try {
-      const { workflow_id } = await startRun(selectedWorkflowId);
+      // Nobody pressed "Find workflow": let the agent choose now.
+      const workflow = selectedWorkflow ?? (await chooser?.choose()) ?? null;
+      if (!workflow) {
+        startError = 'The agent could not find a clear match for that goal. Rephrase it or pick one of the possible matches.';
+        return;
+      }
+      const { workflow_id } = await startRun(workflow.workflow_id || workflow.id);
       await setAutonomy(workflow_id, {
         policy: {
           autonomy_level: autonomyLevel,
@@ -86,14 +93,7 @@
 {/if}
 
 <div class="ss-panel govuk-!-margin-top-4">
-  <div class="govuk-form-group">
-    <label class="govuk-label" for="workflow">Workflow</label>
-    <select class="govuk-select" id="workflow" bind:value={selectedWorkflowId}>
-      {#each workflows as workflow (workflow.id)}
-        <option value={workflow.id}>{workflow.name ?? workflow.id}</option>
-      {/each}
-    </select>
-  </div>
+  <AgentWorkflowChooser bind:this={chooser} bind:goal bind:selected={selectedWorkflow} facts={preseed} />
 
   <div class="govuk-form-group">
     <label class="govuk-label" for="profile">Profile bundle</label>
@@ -105,7 +105,7 @@
     </select>
   </div>
 
-  <PreseedField workflowId={selectedWorkflowId} bind:value={preseed} onexample={applyExample} />
+  <PreseedField workflowId={selectedWorkflow?.id ?? ''} bind:value={preseed} onexample={applyExample} />
 
   <div class="govuk-form-group">
     <label class="govuk-label" for="autonomy-level">Autonomy level</label>
