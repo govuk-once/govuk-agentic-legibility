@@ -36,6 +36,8 @@ Both variables are read when the app is built, so both must be in `.env` for the
 * `AWS_BEARER_TOKEN_BEDROCK` is required to be present, but its value is optional. Leave it empty to use the examples and saved drafts only. Fill in the Bedrock key to generate drafts with the assistant.
 * `AWS_REGION` is required. It is the Bedrock region, and `.env.example` sets it to `eu-west-2`.
 
+`WORKFLOW_SERVER_URL` is read when the app runs, not when it is built, so the app starts without it. It is the base address of the workflow server, and Publish needs it: the sign-off page posts the form to this app's `/api/publish`, which sends each process to `PUT /api/v1/processes/{process_id}/{version}` and then the manifest to `PUT /api/v1/workflows/{workflow_id}/{version}`. The address stays on the server and is never sent to the browser. Put the real address in `.env`, which git ignores, and never in `.env.example`.
+
 ## Run
 
 ```sh
@@ -197,7 +199,7 @@ agent-resources/       briefs, notes and chat exports used while building, not n
 
 * Connect the Flex connections to mock APIs, in place of `src/lib/form-editor/placeholder-endpoints.ts`, and make search and filters work.
 * Check that every saved answer a step reads, such as a body value, is saved by some step in the form.
-* Make Publish save the form as its two files, the manifest and the process. This will later be replaced by sending it to the workflow server. It will only be allowed when the validation check passes.
+* Only allow Publish when the validation check passes. Publish now sends the form to the workflow server.
 * Move saved drafts to a server, with Amazon S3 behind it. Only the inside of the four actions in `src/lib/drafts/draft-store.ts` should need to change.
 
 

@@ -27,11 +27,38 @@
 	]);
 	const ready = $derived(checklist.every((item) => item.done));
 
+	// Why the last try to publish failed, shown above the form until the next try. Publishing is not allowed again
+	// while one is being sent.
+	let publishError = $state<string | undefined>();
+	let publishing = $state(false);
+
 	/**
-	 * Publishes the form. Publishing does not send it anywhere yet, so for now it deletes the draft, because a published
-	 * form is no longer a draft, and passes what the next page shows about the form with the navigation to it.
+	 * Publishes the form by sending it to the workflow server, through this app's own server so the workflow server's
+	 * address stays there. Once the server has it, the draft is deleted, because a published form is no longer a
+	 * draft, and what the next page shows about the form is passed with the navigation to it. When publishing fails
+	 * the draft is kept and the reason is shown.
 	 */
 	async function publish() {
+		publishing = true;
+		publishError = undefined;
+		try {
+			const response = await fetch(resolve('/api/publish'), {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(data.workflow)
+			});
+			const result: { ok: boolean; message?: string } = await response.json().catch(() => ({ ok: false }));
+			if (!result.ok) {
+				publishError = result.message ?? `Publishing failed (${response.status})`;
+				return;
+			}
+		} catch {
+			publishError = 'Publishing failed because Service Studio could not be reached';
+			return;
+		} finally {
+			publishing = false;
+		}
+
 		const { description, version, contact } = data.workflow.manifest;
 		await deleteDraft(data.draft.id);
 		await goto(resolve('/owner-review/form/published'), { state: { published: { description, version, contact } } });
@@ -52,6 +79,15 @@
 			{ready ? 'Ready to sign off' : 'Not ready to sign off'}
 		</p>
 	{/snippet}
+
+	{#if publishError}
+		<div class="govuk-error-summary" tabindex="-1" role="alert" {@attach (summary) => summary.focus()}>
+			<h2 class="govuk-error-summary__title">The form could not be published</h2>
+			<div class="govuk-error-summary__body">
+				<p class="govuk-body govuk-!-margin-bottom-0">{publishError}</p>
+			</div>
+		</div>
+	{/if}
 
 	<div class="sign-off__owner">
 		{#if hasOwner}
@@ -85,9 +121,8 @@
 	{#snippet actions()}
 		<a class="govuk-link" href={resolve('/owner-review/form/review')}>Back</a>
 		<SaveDraftButton onSave={() => saveDraftAsItIs(data.draft, 'Owner review')} />
-		<!-- Publishing will send the form to the workflow server. For now it deletes the draft and shows what happens after. -->
-		<button class="govuk-button govuk-!-margin-bottom-0" type="button" disabled={!ready} onclick={publish}>
-			Publish
+		<button class="govuk-button govuk-!-margin-bottom-0" type="button" disabled={!ready || publishing} onclick={publish}>
+			{publishing ? 'Publishing…' : 'Publish'}
 		</button>
 	{/snippet}
 </ReviewStep>

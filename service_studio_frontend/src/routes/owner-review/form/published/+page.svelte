@@ -9,8 +9,8 @@
 	// not there when the page is reloaded or opened directly, because it comes with the navigation from Publish.
 	const published = $derived(page.state.published);
 
-	// When the form was published. Publishing does not send it anywhere yet, so this is when the page was opened, which
-	// is straight after Publish was chosen.
+	// When the form was published. This is when the page was opened, which is straight after the workflow server took
+	// the form.
 	const publishedAt = new Date();
 	const publishedDate = publishedAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 	const publishedTime = publishedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
