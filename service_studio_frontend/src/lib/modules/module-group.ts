@@ -20,5 +20,7 @@ export function isInModule(state: WorkingState | undefined): boolean {
 export function statesOfSameModule(process: WorkingProcess, code: string): string[] {
 	const groupId = process.states[code]?.metadata?.group_id;
 	if (typeof groupId !== 'string') return [code];
-	return Object.keys(process.states).filter((each) => process.states[each].metadata?.group_id === groupId);
+	return Object.keys(process.states).filter(
+		(each) => process.states[each].metadata?.group_id === groupId
+	);
 }

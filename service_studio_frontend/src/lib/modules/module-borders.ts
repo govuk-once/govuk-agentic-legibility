@@ -34,8 +34,14 @@ export type ModuleBorderData = { label: string; groupId: string };
  * border is drawn behind the shapes and cannot be chosen or joined, and is only dragged by its move symbol, so it never gets
  * in the way of the shapes inside it.
  */
-export function moduleBorders(nodes: ProcessNode[], positionOf: (node: ProcessNode) => { x: number; y: number }): Node[] {
-	const groups = new Map<string, { key: string; left: number; top: number; right: number; bottom: number }>();
+export function moduleBorders(
+	nodes: ProcessNode[],
+	positionOf: (node: ProcessNode) => { x: number; y: number }
+): Node[] {
+	const groups = new Map<
+		string,
+		{ key: string; left: number; top: number; right: number; bottom: number }
+	>();
 
 	for (const node of nodes) {
 		const group = node.data.moduleGroup;
@@ -58,7 +64,10 @@ export function moduleBorders(nodes: ProcessNode[], positionOf: (node: ProcessNo
 		position: { x: bounds.left - borderPadding, y: bounds.top - borderPadding },
 		width: bounds.right - bounds.left + borderPadding * 2,
 		height: bounds.bottom - bounds.top + borderPadding * 2,
-		data: { label: moduleTileFor(bounds.key)?.label ?? bounds.key, groupId: id } satisfies ModuleBorderData,
+		data: {
+			label: moduleTileFor(bounds.key)?.label ?? bounds.key,
+			groupId: id
+		} satisfies ModuleBorderData,
 		dragHandle: `.${moduleBorderHandleClass}`,
 		selectable: false,
 		connectable: false,

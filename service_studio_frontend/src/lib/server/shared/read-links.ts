@@ -9,7 +9,9 @@ import { withSpan } from '$lib/server/telemetry/telemetry';
  *
  * The links are read in parallel inside one links.read span, with a link.fetch span for each.
  */
-export async function readLinks(links: string[]): Promise<{ sections: string[]; warnings: string[] }> {
+export async function readLinks(
+	links: string[]
+): Promise<{ sections: string[]; warnings: string[] }> {
 	const toRead = links.filter(Boolean);
 
 	return withSpan('links.read', { 'app.links.count': toRead.length }, async (span) => {

@@ -21,7 +21,10 @@ export type GenerationIssue = { path: string; message: string };
 export type CheckResult<T> = { ok: true; value: T } | { ok: false; issues: GenerationIssue[] };
 
 // What generateJson gives back: the result, how many calls to the model were made, and how it ended.
-export type GenerateJsonResult<T> = CheckResult<T> & { attempts: number; outcome: GenerationOutcome };
+export type GenerateJsonResult<T> = CheckResult<T> & {
+	attempts: number;
+	outcome: GenerationOutcome;
+};
 
 // What a reply from the model carries, as much of it as is used. The usage and stop reason are only recorded in
 // telemetry, so they are optional and a test's fake client can leave them out.
@@ -36,7 +39,12 @@ export type ModelReply = {
 // The part of the model client that is used, which the Bedrock client fits.
 export type ModelClient = {
 	messages: {
-		stream: (params: { model: string; max_tokens: number; system: string; messages: Anthropic.MessageParam[] }) => {
+		stream: (params: {
+			model: string;
+			max_tokens: number;
+			system: string;
+			messages: Anthropic.MessageParam[];
+		}) => {
 			finalMessage: () => Promise<ModelReply>;
 		};
 	};
@@ -73,7 +81,10 @@ export async function generateJson<T>({
 
 	try {
 		attempts = 1;
-		const first = await requestJson({ client, model, maxTokens, system, messages, check }, attempts);
+		const first = await requestJson(
+			{ client, model, maxTokens, system, messages, check },
+			attempts
+		);
 		if (first.result.ok) return { ...first.result, attempts, outcome: 'success' };
 
 		// One corrective turn: tell the model exactly what failed and ask it to try again.
@@ -84,13 +95,20 @@ export async function generateJson<T>({
 		});
 
 		attempts = 2;
-		const second = (await requestJson({ client, model, maxTokens, system, messages, check }, attempts)).result;
+		const second = (
+			await requestJson({ client, model, maxTokens, system, messages, check }, attempts)
+		).result;
 		return { ...second, attempts, outcome: second.ok ? 'success' : 'invalid_after_retry' };
 	} catch (error) {
 		// A bad or expired token, a network failure or an unavailable region all throw here and never produce
 		// anything to check, so they are reported in the same way as a check that failed.
-		logError('The call to Claude on Amazon Bedrock failed', error, { 'gen_ai.request.model': model, 'app.generation.attempt': attempts, ...apiErrorAttributes(error) });
-		const message = error instanceof AnthropicError ? error.message : 'Could not reach Claude on Amazon Bedrock.';
+		logError('The call to Claude on Amazon Bedrock failed', error, {
+			'gen_ai.request.model': model,
+			'app.generation.attempt': attempts,
+			...apiErrorAttributes(error)
+		});
+		const message =
+			error instanceof AnthropicError ? error.message : 'Could not reach Claude on Amazon Bedrock.';
 		return { ok: false, issues: [{ path: '(root)', message }], attempts, outcome: 'model_error' };
 	}
 }
@@ -123,63 +141,102 @@ async function callModel(
 		'app.generation.attempt': attempt
 	};
 
-	return tracer.startActiveSpan(`chat ${model}`, { kind: SpanKind.CLIENT, attributes }, async (span) => {
-		const started = performance.now();
-		try {
-			const message = await client.messages.stream({ model, max_tokens: maxTokens, system, messages }).finalMessage();
-			const { usage } = message;
+	return tracer.startActiveSpan(
+		`chat ${model}`,
+		{ kind: SpanKind.CLIENT, attributes },
+		async (span) => {
+			const started = performance.now();
+			try {
+				const message = await client.messages
+					.stream({ model, max_tokens: maxTokens, system, messages })
+					.finalMessage();
+				const { usage } = message;
 
-			span.setAttributes({
-				...(message.id ? { 'gen_ai.response.id': message.id } : {}),
-				...(message.stop_reason ? { 'gen_ai.response.finish_reasons': [message.stop_reason] } : {}),
-				...(usage ? { 'gen_ai.usage.input_tokens': usage.input_tokens, 'gen_ai.usage.output_tokens': usage.output_tokens } : {}),
-				...(usage?.cache_read_input_tokens ? { 'gen_ai.usage.cache_read.input_tokens': usage.cache_read_input_tokens } : {}),
-				...(usage?.cache_creation_input_tokens ? { 'gen_ai.usage.cache_creation.input_tokens': usage.cache_creation_input_tokens } : {})
-			});
-			recordModelCall({ model, seconds: (performance.now() - started) / 1000, inputTokens: usage?.input_tokens, outputTokens: usage?.output_tokens });
-			return message;
-		} catch (error) {
-			recordSpanError(span, error);
-			span.setAttributes(apiErrorAttributes(error));
-			recordModelCall({ model, seconds: (performance.now() - started) / 1000, errorType: errorType(error) });
-			throw error;
-		} finally {
-			span.end();
+				span.setAttributes({
+					...(message.id ? { 'gen_ai.response.id': message.id } : {}),
+					...(message.stop_reason
+						? { 'gen_ai.response.finish_reasons': [message.stop_reason] }
+						: {}),
+					...(usage
+						? {
+								'gen_ai.usage.input_tokens': usage.input_tokens,
+								'gen_ai.usage.output_tokens': usage.output_tokens
+							}
+						: {}),
+					...(usage?.cache_read_input_tokens
+						? { 'gen_ai.usage.cache_read.input_tokens': usage.cache_read_input_tokens }
+						: {}),
+					...(usage?.cache_creation_input_tokens
+						? { 'gen_ai.usage.cache_creation.input_tokens': usage.cache_creation_input_tokens }
+						: {})
+				});
+				recordModelCall({
+					model,
+					seconds: (performance.now() - started) / 1000,
+					inputTokens: usage?.input_tokens,
+					outputTokens: usage?.output_tokens
+				});
+				return message;
+			} catch (error) {
+				recordSpanError(span, error);
+				span.setAttributes(apiErrorAttributes(error));
+				recordModelCall({
+					model,
+					seconds: (performance.now() - started) / 1000,
+					errorType: errorType(error)
+				});
+				throw error;
+			} finally {
+				span.end();
+			}
 		}
-	});
+	);
 }
 
 /**
  * Parses the reply as JSON and runs the check on it, in a generation.check span that says whether it passed and how
  * many problems were found. The problems themselves are not recorded, because they can quote what the model wrote.
  */
-function checkReply<T>(message: ModelReply, check: (parsed: unknown) => CheckResult<T>, attempt: number): CheckResult<T> {
-	return tracer.startActiveSpan('generation.check', { attributes: { 'app.generation.attempt': attempt } }, (span) => {
-		try {
-			const textBlock = message.content.find((block): block is Anthropic.TextBlock => block.type === 'text');
-
-			let parsed: unknown;
+function checkReply<T>(
+	message: ModelReply,
+	check: (parsed: unknown) => CheckResult<T>,
+	attempt: number
+): CheckResult<T> {
+	return tracer.startActiveSpan(
+		'generation.check',
+		{ attributes: { 'app.generation.attempt': attempt } },
+		(span) => {
 			try {
-				parsed = textBlock ? JSON.parse(textBlock.text) : undefined;
-			} catch {
-				parsed = undefined;
+				const textBlock = message.content.find(
+					(block): block is Anthropic.TextBlock => block.type === 'text'
+				);
+
+				let parsed: unknown;
+				try {
+					parsed = textBlock ? JSON.parse(textBlock.text) : undefined;
+				} catch {
+					parsed = undefined;
+				}
+
+				const result: CheckResult<T> =
+					parsed === undefined
+						? {
+								ok: false,
+								issues: [{ path: '(root)', message: 'The response was not valid JSON.' }]
+							}
+						: check(parsed);
+
+				span.setAttributes({
+					'app.check.json_valid': parsed !== undefined,
+					'app.check.outcome': result.ok ? 'passed' : 'failed',
+					'app.check.issue_count': result.ok ? 0 : result.issues.length
+				});
+				return result;
+			} finally {
+				span.end();
 			}
-
-			const result: CheckResult<T> =
-				parsed === undefined
-					? { ok: false, issues: [{ path: '(root)', message: 'The response was not valid JSON.' }] }
-					: check(parsed);
-
-			span.setAttributes({
-				'app.check.json_valid': parsed !== undefined,
-				'app.check.outcome': result.ok ? 'passed' : 'failed',
-				'app.check.issue_count': result.ok ? 0 : result.issues.length
-			});
-			return result;
-		} finally {
-			span.end();
 		}
-	});
+	);
 }
 
 // The HTTP status and Bedrock request id of a failed call, when the SDK had a response to read them from. The request

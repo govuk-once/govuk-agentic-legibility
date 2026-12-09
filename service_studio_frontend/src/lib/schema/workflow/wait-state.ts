@@ -10,5 +10,4 @@ export const waitStateSchema = z.strictObject({
 	next: stateRefSchema
 });
 
-
 export type WaitState = z.infer<typeof waitStateSchema>;

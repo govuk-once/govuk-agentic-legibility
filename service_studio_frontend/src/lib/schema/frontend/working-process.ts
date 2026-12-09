@@ -14,7 +14,9 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 */
 
 // A state type that has a next key is given the same key as optional. A state type without one is left alone.
-type WithOptionalNext<Each> = Each extends { next: string } ? Omit<Each, 'next'> & { next?: string } : Each;
+type WithOptionalNext<Each> = Each extends { next: string }
+	? Omit<Each, 'next'> & { next?: string }
+	: Each;
 
 // A decision is given its default as optional, and the next of each of its rules as optional, so a way out can be
 // left leading nowhere while its rule and its place in the order are kept. Any other state type is left alone.
@@ -35,7 +37,12 @@ export type WorkingWait = Extract<WorkingState, { state_type: 'wait' }>;
 
 // A process as the editor holds it, where a state may not say where it continues to yet. The start may be missing
 // too, which is how the process is held after the state it started at is taken out and before a new one is chosen.
-export type WorkingProcess = Omit<Process, 'states' | 'start'> & { start?: string; states: Record<string, WorkingState> };
+export type WorkingProcess = Omit<Process, 'states' | 'start'> & {
+	start?: string;
+	states: Record<string, WorkingState>;
+};
 
 // A workflow as the editor holds it: the manifest as it was saved, and every process in its editing shape.
-export type WorkingWorkflow = Omit<Workflow, 'processes'> & { processes: Record<string, WorkingProcess> };
+export type WorkingWorkflow = Omit<Workflow, 'processes'> & {
+	processes: Record<string, WorkingProcess>;
+};

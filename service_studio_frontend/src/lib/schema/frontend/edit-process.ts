@@ -30,7 +30,9 @@ export function routesInto(process: WorkingProcess, code: string): IncomingRoute
  * uses this to find it.
  */
 export function assignBefore(process: WorkingProcess, code: string): string | undefined {
-	return routesInto(process, code).find(({ source, route }) => route.kind === 'next' && process.states[source].state_type === 'assign')?.source;
+	return routesInto(process, code).find(
+		({ source, route }) => route.kind === 'next' && process.states[source].state_type === 'assign'
+	)?.source;
 }
 
 /**
@@ -40,7 +42,12 @@ export function assignBefore(process: WorkingProcess, code: string): string | un
  */
 export function stepWithItsAssign(process: WorkingProcess, code: string): string[] {
 	const state = process.states[code];
-	if (state?.state_type === 'assign' && state.next !== undefined && assignBefore(process, state.next) === code) return [code, state.next];
+	if (
+		state?.state_type === 'assign' &&
+		state.next !== undefined &&
+		assignBefore(process, state.next) === code
+	)
+		return [code, state.next];
 	const assign = assignBefore(process, code);
 	return assign ? [assign, code] : [code];
 }
@@ -74,7 +81,9 @@ export function removeUnreachableStates(process: WorkingProcess, roots: string[]
 		if (code === process.start || !(code in states)) continue;
 
 		// Something that still leads here keeps it.
-		const stillLedTo = Object.values(states).some((state) => routesOf(state).some((route) => route.target === code));
+		const stillLedTo = Object.values(states).some((state) =>
+			routesOf(state).some((route) => route.target === code)
+		);
 		if (stillLedTo) continue;
 
 		// Whatever this state led to may now be on its own as well, so it is checked next.
@@ -99,7 +108,11 @@ export function setStart(process: WorkingProcess, code: string): WorkingProcess 
  * asked for is used as it is when it is free, and has a number added when it is not. The result carries the
  * name that was chosen.
  */
-export function addState(process: WorkingProcess, base: string, state: WorkingState): { process: WorkingProcess; code: string } {
+export function addState(
+	process: WorkingProcess,
+	base: string,
+	state: WorkingState
+): { process: WorkingProcess; code: string } {
 	const code = uniqueStateCode(process, base);
 	return { process: { ...process, states: { ...process.states, [code]: state } }, code };
 }

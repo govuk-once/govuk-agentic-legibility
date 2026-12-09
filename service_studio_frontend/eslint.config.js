@@ -33,7 +33,8 @@ export default defineConfig(
 					patterns: [
 						{
 							regex: '^\\.\\.?/(?!\\$types$)',
-							message: 'Import files in src/lib through $lib, such as $lib/schema/workflow/validate.'
+							message:
+								'Import files in src/lib through $lib, such as $lib/schema/workflow/validate.'
 						}
 					]
 				}

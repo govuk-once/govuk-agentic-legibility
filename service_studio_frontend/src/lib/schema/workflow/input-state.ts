@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { baseStateFields } from '$lib/schema/workflow/base-state-fields';
-import { durationOrRefSchema, stateRefSchema, variablePathSchema } from '$lib/schema/workflow/primitives';
+import {
+	durationOrRefSchema,
+	stateRefSchema,
+	variablePathSchema
+} from '$lib/schema/workflow/primitives';
 
 /*
 	The input state from section 1.7 of the unified class structure document, with its answer

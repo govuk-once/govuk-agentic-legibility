@@ -8,7 +8,7 @@ import type { ProcessNode } from '$lib/process-graph/process-graph-types';
 	right of shapes in the right half of the graph and to the left of shapes in the left half, so the note sits in
 	the space beside the journey and not over it. It is worked out from where each shape is now, so it follows a box
 	the person has dragged once the drag ends. A hint about states that are not shown, such as ones hidden with the
-	developer states, is not drawn.
+	error states, is not drawn.
 */
 
 // A best practice hint to show beside a group of states on the canvas: the states it is about, a short title, and a
@@ -32,7 +32,11 @@ export type HintNodeData = { title: string; advice: string; side: 'left' | 'righ
  * Builds one node for each hint that has a shape shown, beside the shapes it is about and as tall as them. A hint
  * cannot be chosen, dragged or joined, so it never gets in the way of the graph.
  */
-export function hintNodes(hints: CanvasHint[], nodes: ProcessNode[], positionOf: (node: ProcessNode) => { x: number; y: number }): Node[] {
+export function hintNodes(
+	hints: CanvasHint[],
+	nodes: ProcessNode[],
+	positionOf: (node: ProcessNode) => { x: number; y: number }
+): Node[] {
 	const edgesOf = (node: ProcessNode) => {
 		const { x, y } = positionOf(node);
 		const { width, height } = nodeSize(node);
@@ -41,11 +45,16 @@ export function hintNodes(hints: CanvasHint[], nodes: ProcessNode[], positionOf:
 
 	// The middle of the whole graph from left to right, which decides the side each hint is drawn on.
 	const everyEdge = nodes.map(edgesOf);
-	const graphMiddle = (Math.min(...everyEdge.map((edge) => edge.left)) + Math.max(...everyEdge.map((edge) => edge.right))) / 2;
+	const graphMiddle =
+		(Math.min(...everyEdge.map((edge) => edge.left)) +
+			Math.max(...everyEdge.map((edge) => edge.right))) /
+		2;
 	const hintWidth = hintBracketWidth + hintLineLength + hintNoteWidth;
 
 	return hints.flatMap((hint, index): Node[] => {
-		const shapes = nodes.filter((node) => node.data.stateId !== undefined && hint.stateIds.includes(node.data.stateId));
+		const shapes = nodes.filter(
+			(node) => node.data.stateId !== undefined && hint.stateIds.includes(node.data.stateId)
+		);
 		if (shapes.length === 0) return [];
 
 		const edges = shapes.map(edgesOf);

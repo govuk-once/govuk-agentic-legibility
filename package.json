@@ -1,8 +1,12 @@
 {
-  "dependencies": {
-    "marked": "^18.0.14"
+  "name": "govuk-agentic-legibility",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "devDependencies": {
-    "@types/marked": "^5.0.2"
-  }
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
 }

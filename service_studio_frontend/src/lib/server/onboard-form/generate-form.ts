@@ -1,4 +1,8 @@
-import { generateWorkflow, type GenerateDependencies, type GenerateWorkflowResult } from '$lib/server/shared/generate-workflow';
+import {
+	generateWorkflow,
+	type GenerateDependencies,
+	type GenerateWorkflowResult
+} from '$lib/server/shared/generate-workflow';
 import type { OnboardDetails } from '$lib/server/shared/onboard-details';
 import { moduleCopyProblems } from '$lib/modules/module-copies';
 import type { Process } from '$lib/schema/workflow/process';
@@ -17,10 +21,18 @@ function draftFormProblems(process: Process) {
  * cannot have or a module with the wrong states is sent back to be corrected, and the process that passes is wrapped
  * as a form.
  */
-export function generateForm(details: OnboardDetails, dependencies: GenerateDependencies): Promise<GenerateWorkflowResult> {
+export function generateForm(
+	details: OnboardDetails,
+	dependencies: GenerateDependencies
+): Promise<GenerateWorkflowResult> {
 	return generateWorkflow(
 		details,
-		{ subject: 'Form', system: FORM_SYSTEM_PROMPT, wrap: buildForm, checkProcess: draftFormProblems },
+		{
+			subject: 'Form',
+			system: FORM_SYSTEM_PROMPT,
+			wrap: buildForm,
+			checkProcess: draftFormProblems
+		},
 		dependencies
 	);
 }

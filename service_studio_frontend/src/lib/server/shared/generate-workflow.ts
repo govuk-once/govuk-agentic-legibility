@@ -1,7 +1,11 @@
 import { parseProcess, parseWorkflow } from '$lib/schema/workflow/validate';
 import type { Process } from '$lib/schema/workflow/process';
 import type { Workflow } from '$lib/schema/workflow/workflow';
-import { generateJson, type GenerationIssue, type ModelClient } from '$lib/server/shared/generate-json';
+import {
+	generateJson,
+	type GenerationIssue,
+	type ModelClient
+} from '$lib/server/shared/generate-json';
 import type { OnboardDetails } from '$lib/server/shared/onboard-details';
 import { readLinks } from '$lib/server/shared/read-links';
 import { recordDraftGeneration } from '$lib/server/telemetry/instruments';
@@ -19,7 +23,9 @@ const MAX_TOKENS = 32000;
 // in, and not imported, so the generation can be tested without calling Amazon Bedrock.
 export type GenerateDependencies = { client: ModelClient; modelId: string };
 
-export type GenerateWorkflowResult = ({ ok: true; workflow: Workflow } | { ok: false; issues: GenerationIssue[] }) & {
+export type GenerateWorkflowResult = (
+	{ ok: true; workflow: Workflow } | { ok: false; issues: GenerationIssue[] }
+) & {
 	warnings: string[];
 };
 
@@ -50,13 +56,20 @@ export async function generateWorkflow(
 ): Promise<GenerateWorkflowResult> {
 	// The kind of draft, such as "form", which is what the span and the metrics are grouped by.
 	const kind = subject.toLowerCase();
-	const attributes = { 'app.draft.kind': kind, 'app.links.count': details.links.filter(Boolean).length };
+	const attributes = {
+		'app.draft.kind': kind,
+		'app.links.count': details.links.filter(Boolean).length
+	};
 
 	// One draft.generate span holds the reading of the links, every call to the model and every check. Nothing the
 	// person typed is put on it.
 	return withSpan('draft.generate', attributes, async (span) => {
 		const { sections, warnings } = await readLinks(details.links);
-		const briefText = [`${subject} name: ${details.name}`, `${subject} description: ${details.description}`, ...sections].join('\n\n');
+		const briefText = [
+			`${subject} name: ${details.name}`,
+			`${subject} description: ${details.description}`,
+			...sections
+		].join('\n\n');
 
 		const result = await generateJson<Workflow>({
 			client,
@@ -77,13 +90,19 @@ export async function generateWorkflow(
 			}
 		});
 
-		span.setAttributes({ 'app.outcome': result.outcome, 'app.generation.attempts': result.attempts, 'app.warnings.count': warnings.length });
+		span.setAttributes({
+			'app.outcome': result.outcome,
+			'app.generation.attempts': result.attempts,
+			'app.warnings.count': warnings.length
+		});
 		if (!result.ok) {
 			span.setAttribute('app.validation.issue_count', result.issues.length);
 			markSpanFailed(span, result.outcome);
 		}
 		recordDraftGeneration(kind, result.outcome, result.attempts);
 
-		return result.ok ? { ok: true, workflow: result.value, warnings } : { ok: false, issues: result.issues, warnings };
+		return result.ok
+			? { ok: true, workflow: result.value, warnings }
+			: { ok: false, issues: result.issues, warnings };
 	});
 }

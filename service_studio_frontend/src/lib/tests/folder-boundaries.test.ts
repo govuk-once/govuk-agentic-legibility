@@ -3,30 +3,24 @@ import { dirname, join, normalize, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /*
-	Keeps the folders apart so that any one editor can be deleted without breaking the others. Every file
+	Keeps the folders apart so that form or service onboarding can be deleted without breaking the rest. Every file
 	belongs to an area, decided by where it is, and each area may only import from the areas listed for it.
-	Anything in an area that is not listed below is shared, such as the schema, graph-kit, the page
-	chrome and the example loader.
+	Anything that is not listed below is shared, such as the schema, the editor, the owner review and the
+	example loader.
 */
 
 type Area = 'shared' | 'service' | 'form';
 
 // The first matching prefix decides the area. The order matters only where one prefix sits inside another.
 const areaPrefixes: [string, Area][] = [
-	['src/lib/service-editor/', 'service'],
-	['src/routes/edit-service/', 'service'],
 	['src/lib/server/onboard-service/', 'service'],
 	['src/routes/onboard/service/', 'service'],
-	['src/lib/form-editor/', 'form'],
-	['src/routes/edit-form/', 'form'],
 	['src/lib/server/onboard-form/', 'form'],
-	['src/routes/onboard/form/', 'form'],
-	['src/routes/tech-review/form/', 'form'],
-	['src/routes/owner-review/form/', 'form']
+	['src/routes/onboard/form/', 'form']
 ];
 
-// What each area may import from. The shared area depends on nothing but itself, and no editor depends
-// on another, so each can be removed alone.
+// What each area may import from. The shared area depends on nothing but itself, and forms and services never
+// depend on each other.
 const mayImport: Record<Area, Area[]> = {
 	shared: ['shared'],
 	service: ['shared', 'service'],
