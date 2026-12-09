@@ -29,6 +29,8 @@ export interface EngineWorkflowListResponse {
 
 export interface EngineStartWorkflowRequest {
   workflow_id?: number | null;
+  /** Workflow Server version to load; sent alongside `workflow_id`. */
+  version?: string | null;
   server_url?: string | null;
   definition?: Record<string, unknown> | null;
 }

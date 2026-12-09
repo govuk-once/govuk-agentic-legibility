@@ -22,9 +22,9 @@ import type { WorkflowServerClient } from './workflow-server';
 //   GET  /api/executions?status_filter=…     list runs
 //
 // Definitions come from the Workflow Server (see workflow-server.ts). Runs
-// are started by the Workflow Server's numeric id, so the engine loads the
-// same definition the app shows; a raw definition is sent only when no
-// numeric id can be found for it.
+// are started by the Workflow Server's numeric id plus version, so the engine
+// loads the same definition the app shows; a raw definition is sent only when
+// no numeric id can be found for it.
 
 const SERVICE = 'workflow execution engine';
 const ACTIVE_RUN_LIMIT = 100;
@@ -77,24 +77,44 @@ export function createEngineExecutor({ baseUrl, workflowServer, fetchImpl = fetc
       }
     },
 
-    async startRun(workflowId) {
+    async startRun(workflowKey) {
+      const [workflowId, pinnedVersion] = workflowKey.split('@');
       const summary = await findSummary(workflowId);
       let numericId =
         numericWorkflowId(workflowId) ?? numericWorkflowId(summary?.workflow_id) ?? numericWorkflowId(summary?.id);
 
       const body: EngineStartWorkflowRequest = {};
       if (numericId === null) {
-        const definition = await workflowServer.getDefinition(summary?.id ?? workflowId);
+        const definition = await workflowServer.getDefinition(summary?.id ?? workflowKey);
         numericId = numericWorkflowId((definition as unknown as Record<string, unknown>).workflow_id);
         if (numericId === null) body.definition = definition as unknown as Record<string, unknown>;
       }
-      if (numericId !== null) body.workflow_id = numericId;
+      // Temporary: the engine can't yet work out a workflow's version itself,
+      // so look it up on the Workflow Server and send it with the id.
+      let definitionKey = summary?.id ?? workflowKey;
+      if (numericId !== null) {
+        const ref = await workflowServer.resolveVersion(pinnedVersion ? `${numericId}@${pinnedVersion}` : String(numericId));
+        body.workflow_id = ref.workflowId;
+        body.version = ref.version;
+        definitionKey = `${ref.workflowId}@${ref.version}`;
+      }
 
-      const response = await call<EngineWorkflowResponse>('/api/workflows', {
-        method: 'POST',
-        body: JSON.stringify(body)
-      });
-      runDefinitions.set(response.execution_id, numericId !== null ? String(numericId) : (summary?.id ?? workflowId));
+      const start = (payload: EngineStartWorkflowRequest) =>
+        call<EngineWorkflowResponse>('/api/workflows', { method: 'POST', body: JSON.stringify(payload) });
+
+      let response: EngineWorkflowResponse;
+      try {
+        response = await start(body);
+      } catch (error) {
+        // The engine fetches `{workflow_id}` from its own Workflow Server and
+        // currently fails to parse the Workflow/0.2 definitions it gets back
+        // ("Failed to fetch workflow definition: ValidationError: Entry process
+        // 'None' not found"). Retry with the definition inline, which it accepts.
+        if (!(body.workflow_id !== undefined && isDefinitionFetchFailure(error))) throw error;
+        const definition = await workflowServer.getDefinition(definitionKey);
+        response = await start({ definition: definition as unknown as Record<string, unknown> });
+      }
+      runDefinitions.set(response.execution_id, definitionKey);
       return { workflow_id: response.execution_id };
     },
 
@@ -126,4 +146,12 @@ export function createEngineExecutor({ baseUrl, workflowServer, fetchImpl = fetc
       );
     }
   };
+}
+
+function isDefinitionFetchFailure(error: unknown): boolean {
+  return (
+    error instanceof ExecutorError &&
+    error.status === 400 &&
+    /failed to fetch workflow definition/i.test(error.message)
+  );
 }

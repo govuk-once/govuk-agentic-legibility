@@ -42,6 +42,16 @@ export interface WorkflowServerClient {
   listWorkflows(): Promise<WorkflowSummary[]>;
   /** `key` is a numeric workflow id or a slug, optionally pinned with `@<version>`. */
   getDefinition(key: string): Promise<WorkflowDefinition>;
+  /**
+   * The numeric id and version `key` refers to: the pinned `@<version>` if
+   * given, else the newest. The engine needs both to start a run.
+   */
+  resolveVersion(key: string): Promise<WorkflowRef>;
+}
+
+export interface WorkflowRef {
+  workflowId: number;
+  version: string;
 }
 
 /** Numeric-aware semver-ish comparison: `0.10.0` sorts after `0.9.0`. */
@@ -115,24 +125,35 @@ export function createWorkflowServerClient(baseUrl: string, fetchImpl: Fetch = f
     return { ...definition, processes: assembled } as unknown as WorkflowDefinition;
   }
 
+  async function resolveRef(key: string): Promise<WorkflowRef> {
+    const [idPart, pinnedVersion] = key.split('@');
+    const workflowId = await resolveNumericId(idPart);
+    return { workflowId, version: pinnedVersion || (await latestVersion(workflowId)) };
+  }
+
+  /** Workflow Server 404/422 → a 404 naming the key the caller asked for. */
+  async function notFoundAs<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (error) {
+      if (error instanceof ExecutorError && (error.status === 404 || error.status === 422)) {
+        throw new ExecutorError(404, `Workflow not found: ${key}`);
+      }
+      throw error;
+    }
+  }
+
   return {
     async listWorkflows() {
       return (await listEntries()).map(({ workflow_id, id, version }) => ({ id, slug: id, workflow_id, version }));
     },
 
-    async getDefinition(key) {
-      const [idPart, pinnedVersion] = key.split('@');
-      try {
-        const workflowId = await resolveNumericId(idPart);
-        const version = pinnedVersion || (await latestVersion(workflowId));
-        const definition = await get<Json>(`/api/v1/workflows/${workflowId}/${encodeURIComponent(version)}`);
-        return await assemble(definition);
-      } catch (error) {
-        if (error instanceof ExecutorError && (error.status === 404 || error.status === 422)) {
-          throw new ExecutorError(404, `Workflow not found: ${key}`);
-        }
-        throw error;
-      }
-    }
+    resolveVersion: (key) => notFoundAs(key, () => resolveRef(key)),
+
+    getDefinition: (key) =>
+      notFoundAs(key, async () => {
+        const { workflowId, version } = await resolveRef(key);
+        return assemble(await get<Json>(`/api/v1/workflows/${workflowId}/${encodeURIComponent(version)}`));
+      })
   };
 }

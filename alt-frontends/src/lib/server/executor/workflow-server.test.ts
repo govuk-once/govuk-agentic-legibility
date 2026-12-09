@@ -80,6 +80,18 @@ describe('workflow server client', () => {
     expect(calls[0].url).toBe(`${WS}/api/v1/workflows/554/0.1.0`);
   });
 
+  it('resolves the latest version, or a pinned one, without fetching the definition', async () => {
+    const { impl, calls } = fakeFetch({
+      [LIST]: { body: { workflows: [{ workflow_id: 554, id: 'govuk.forms.554', version: '0.2.0' }], next_key: null } },
+      [`GET ${WS}/api/v1/workflows/554`]: { body: { workflow_id: 554, versions: ['0.9.0', '0.10.0'] } }
+    });
+    const client = createWorkflowServerClient(WS, impl);
+    expect(await client.resolveVersion('govuk.forms.554')).toEqual({ workflowId: 554, version: '0.10.0' });
+    expect(await client.resolveVersion('554@0.1.0')).toEqual({ workflowId: 554, version: '0.1.0' });
+    expect(calls.some((c) => c.url.includes('/api/v1/workflows/554/'))).toBe(false);
+    await expect(client.resolveVersion('nope')).rejects.toMatchObject({ status: 404 });
+  });
+
   it('reports unknown slugs and ids as 404s', async () => {
     const { impl } = fakeFetch({ [LIST]: { body: { workflows: [], next_key: null } } });
     const client = createWorkflowServerClient(WS, impl);

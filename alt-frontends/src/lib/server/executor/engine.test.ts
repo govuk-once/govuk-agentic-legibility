@@ -7,6 +7,7 @@ import { ExecutorError } from './types';
 import type { WorkflowServerClient } from './workflow-server';
 
 const ENGINE = 'http://engine.test';
+const LATEST = '1.0.0';
 
 function definition(id: string, workflowId?: number): WorkflowDefinition {
   return { id, workflow_id: workflowId, entry: 'main', processes: { main: { start: 'a', states: {} } } } as unknown as WorkflowDefinition;
@@ -19,11 +20,15 @@ function fakeWorkflowServer(summaries: WorkflowSummary[], defs: Record<string, W
   return {
     requested,
     listWorkflows: async () => summaries,
-    getDefinition: async (id) => {
-      requested.push(id);
-      const def = defs[id];
-      if (!def) throw new ExecutorError(404, `Workflow not found: ${id}`);
+    getDefinition: async (key) => {
+      requested.push(key);
+      const def = defs[key.split('@')[0]];
+      if (!def) throw new ExecutorError(404, `Workflow not found: ${key}`);
       return def;
+    },
+    resolveVersion: async (key) => {
+      const [id, pinned] = key.split('@');
+      return { workflowId: Number(id), version: pinned || LATEST };
     }
   };
 }
@@ -46,18 +51,25 @@ describe('engine executor', () => {
     const executor = createEngineExecutor({ baseUrl: ENGINE, workflowServer: ws, fetchImpl: impl });
 
     expect(await executor.startRun('dvla.change_of_address')).toEqual({ workflow_id: 'exec-1' });
-    expect(calls[0].body).toEqual({ workflow_id: 2 });
+    expect(calls[0].body).toEqual({ workflow_id: 2, version: LATEST });
 
     // The run id now resolves to the definition it was started from.
     await executor.getWorkflowDefinition('exec-1');
-    expect(ws.requested).toEqual(['2']);
+    expect(ws.requested).toEqual([`2@${LATEST}`]);
   });
 
   it('reads the numeric id off the definition when the summary lacks one', async () => {
     const ws = fakeWorkflowServer([{ id: 'dwp.ma1' }], { 'dwp.ma1': definition('dwp.ma1', 7) });
     const { impl, calls } = fakeFetch({ [`POST ${ENGINE}/api/workflows`]: { status: 201, body: runningResponse('exec-2') } });
     await createEngineExecutor({ baseUrl: ENGINE, workflowServer: ws, fetchImpl: impl }).startRun('dwp.ma1');
-    expect(calls[0].body).toEqual({ workflow_id: 7 });
+    expect(calls[0].body).toEqual({ workflow_id: 7, version: LATEST });
+  });
+
+  it('sends a pinned version instead of looking up the latest', async () => {
+    const ws = fakeWorkflowServer([{ id: '2' }], { '2': definition('dvla.change_of_address', 2) });
+    const { impl, calls } = fakeFetch({ [`POST ${ENGINE}/api/workflows`]: { status: 201, body: runningResponse('exec-4') } });
+    await createEngineExecutor({ baseUrl: ENGINE, workflowServer: ws, fetchImpl: impl }).startRun('2@0.1.0');
+    expect(calls[0].body).toEqual({ workflow_id: 2, version: '0.1.0' });
   });
 
   it('falls back to sending the raw definition when there is no numeric id', async () => {
