@@ -9,8 +9,8 @@
 	// not there when the page is reloaded or opened directly, because it comes with the navigation from Publish.
 	const published = $derived(page.state.published);
 
-	// When the journey was published. Publishing does not send it anywhere yet, so this is when the page was opened,
-	// which is straight after Publish was chosen.
+	// When the journey was published. This is when the page was opened, which is straight after the workflow server
+	// took the journey.
 	const publishedAt = new Date();
 	const publishedDate = publishedAt.toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -22,20 +22,16 @@
 		minute: '2-digit'
 	});
 
-	// What has happened now the journey is published. These change when publishing sends it to the workflow server.
+	// What has happened now the journey is published.
 	const nextSteps = [
 		{
-			key: 'Your files',
+			key: 'Workflow server',
 			value:
-				'A zip file has been downloaded. It holds the workflow manifest and a file for each process.'
+				'The workflow manifest and each of its processes have been sent to the workflow server.'
 		},
 		{
 			key: 'Your draft',
-			value: 'The draft has been deleted, so keep the zip file.'
-		},
-		{
-			key: 'Going live',
-			value: 'People cannot use the journey yet, because it is not sent to the workflow server.'
+			value: 'The draft has been deleted, because a published journey is no longer a draft.'
 		}
 	];
 </script>

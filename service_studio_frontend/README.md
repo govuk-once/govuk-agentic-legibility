@@ -18,7 +18,6 @@ The main libraries, which `pnpm install` adds:
 * `zod` writes the schema of a workflow, and every validation check of a file against the schema runs through it.
 * `@xyflow/svelte` (Svelte Flow) is the canvas. It draws the boxes and lines, and handles panning, zooming, dragging and drawing lines.
 * `@dagrejs/dagre` works out where each box sits when the graph is arranged.
-* `fflate` makes the zip that is downloaded when a workflow is published.
 * `@anthropic-ai/bedrock-sdk` and `@anthropic-ai/sdk` call Claude on Amazon Bedrock to write a draft. In a next iteration the draft generation will be updated to use AWS Agent Core and this may change.
 
 ## Install
@@ -39,6 +38,8 @@ Both variables are read when the server starts.
 * `AWS_REGION` is required. It is the Bedrock region, and `.env.example` sets it to `eu-west-2`.
 
 When hosted on Fargate there is no key: the task's IAM role is allowed to call the model.
+
+`WORKFLOW_SERVER_URL` is read when the app runs, not when it is built, so the app starts without it. It is the base address of the workflow server, and Publish needs it: the owner review page posts the form to this app's `/api/publish`, which sends each process to `PUT /api/v1/processes/{process_id}/{version}` and then the manifest to `PUT /api/v1/workflows/{workflow_id}/{version}`. The address stays on the server and is never sent to the browser. Put the real address in `.env`, which git ignores, and never in `.env.example`.
 
 ## Run
 
@@ -83,7 +84,7 @@ After editing, a form or service goes to its owner to review and sign off. The t
 
 * `/edit?view=developer` opens the editor in its developer view.
 * `/owner-review` is the owner review, on one page. It shows how many states were added, changed and removed since the example the form started from, whether the workflow settings changed, and the version it will be published as. It takes the owner's name, department, team and email, and optional context for the agent, which are written into the workflow manifest. Sign off and publish is on the same page.
-* `/owner-review/published` confirms the form or service is published. Publishing downloads the workflow as a zip and deletes the draft, but does not send it anywhere yet. Start a new journey goes back to the start page.
+* `/owner-review/published` confirms the form or service is published. Publishing sends the workflow to the workflow server and deletes the draft. Start a new journey goes back to the start page.
 
 The editor and the owner review both work on the saved draft that is open in the browser tab, described under Saved drafts below. The owner review says there is nothing to review when no draft is open, or when the draft has not been sent to review.
 
@@ -109,7 +110,7 @@ A form can be saved part way through and opened again later, in the editor or in
 * **What a draft holds.** The form, its name, the stage it was left at, its number of steps, when it was saved, where boxes were dragged to on the canvas, and the example it was started from, if any. Shapes placed on the canvas but not joined up, and context added for the agent on a step, are not saved.
 * **Opening a draft.** The start page lists every draft under Your drafts, newest first, with a tag for its stage. Choosing one opens it at the stage it was left at. The browser tab remembers which draft is open, in session storage, so the editor and the owner review open the same one without it being picked again.
 * **Moving between stages.** In the progress banner, completed stages link back to their page. Stages not reached yet are not links, so a check cannot be skipped. Going back does not save anything. Owner details already typed are still there when a person returns to the owner review with the browser's back button.
-* **Publishing.** Publish sets the state in the manifest to `live` and downloads a zip of the manifest and one file for each process. It then deletes the draft, because a published form is no longer a draft. The draft is deleted even if the download is cancelled, because the browser does not say whether a file was saved. This is in `src/lib/publishing/publish-workflow.ts`.
+* **Publishing.** Publish sets the state in the manifest to `live` and posts the workflow to `/api/publish`, which sends each process and then the manifest to the workflow server. Once the workflow server has taken it, the draft is deleted, because a published form is no longer a draft. If publishing fails, the draft is kept and the reason is shown. The browser side is in `src/lib/publishing/publish-workflow.ts`, and the server side is in `src/routes/api/publish/+server.ts` and `src/lib/server/shared/workflow-server.ts`.
 
 The files:
 
@@ -211,7 +212,7 @@ agent-resources/       briefs, notes and chat exports used while building, not n
 
 * Connect the Flex connections to mock APIs, in place of `src/lib/editor/placeholder-endpoints.ts`, and make search and filters work.
 * Check that every saved answer a step reads, such as a body value, is saved by some step in the form.
-* Make Publish send the manifest and the processes to the workflow server with an API call, in place of the download. Only `publishWorkflow` in `src/lib/publishing/publish-workflow.ts` should need to change, with a server route added if the workflow server needs a secret key.
+* Only allow Publish when the validation check passes.
 * Move saved drafts to a server, with Amazon S3 behind it. Only the inside of the four actions in `src/lib/drafts/draft-store.ts` should need to change.
 * Move link reading to an AWS Agent Core tool, as described under Fetching links on the server.
 * Give the public site a domain and certificate so it is served over HTTPS (see `infrastructure/cdk/README.md`).
