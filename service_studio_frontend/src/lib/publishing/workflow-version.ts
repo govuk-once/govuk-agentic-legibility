@@ -41,14 +41,15 @@ export function isHigherVersion(version: string, than: string): boolean {
 }
 
 /**
- * Works out the version a workflow is published as. The live version is that of the original the workflow was
+ * Works out the version a workflow is published as. The live manifest is that of the original the workflow was
  * started from, if it has one. A draft still holds the live version unless a developer set another, so a different
- * version is the one the developer chose.
+ * version is the one the developer chose. A developer who gives the workflow another id makes it a different journey,
+ * which replaces nothing and keeps the version it has.
  */
-export function publishVersion(manifest: Manifest, liveVersion?: string): PublishVersion {
-	if (liveVersion === undefined) return { version: manifest.version };
-	const version = manifest.version === liveVersion ? nextVersion(liveVersion) : manifest.version;
-	return { version, replaces: liveVersion };
+export function publishVersion(manifest: Manifest, live?: Manifest): PublishVersion {
+	if (live === undefined || manifest.id !== live.id) return { version: manifest.version };
+	const version = manifest.version === live.version ? nextVersion(live.version) : manifest.version;
+	return { version, replaces: live.version };
 }
 
 /**

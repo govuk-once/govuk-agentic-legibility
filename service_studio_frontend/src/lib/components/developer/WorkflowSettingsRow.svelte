@@ -8,14 +8,14 @@
 
 	interface Props {
 		manifest: Manifest;
-		// The version that is live, so the row can say which version the workflow is published as.
-		liveVersion?: string;
+		// The manifest of the live version, so the row can say which version the workflow is published as.
+		live?: Manifest;
 		// Whether the settings are open in the panel.
 		open: boolean;
 		onEdit: () => void;
 	}
 
-	let { manifest, liveVersion, open, onEdit }: Props = $props();
+	let { manifest, live, open, onEdit }: Props = $props();
 
 	// The settings of the whole workflow in a line. A call is tried as many times as max_attempts says, the first try
 	// included. The version is the one the workflow is published as, which is what the owner review shows too.
@@ -23,7 +23,7 @@
 		const settings = workflowSettingsOf(manifest);
 		const callTimeout = describeDuration(durationFrom(Number(settings.callTimeout), 'seconds'));
 		const tries = settings.attempts === '1' ? 'once' : `${settings.attempts} times`;
-		const { version } = publishVersion(manifest, liveVersion);
+		const { version } = publishVersion(manifest, live);
 		return `Run timeout ${describeDuration(manifest.executor.run_timeout)}. API Calls time out after ${callTimeout} and are tried ${tries}. Version ${version}.`;
 	});
 </script>

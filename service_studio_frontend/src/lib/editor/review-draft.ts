@@ -37,9 +37,15 @@ export async function openDraftForReview(): Promise<{ draft: SavedDraft; workflo
 
 /**
  * Saves the workflow from the owner review into its draft, at the owner review stage so the draft opens there when it is
- * picked again. Everything else is kept as it was, because the review does not add or take away steps or move boxes.
- * The promise is rejected when the browser will not store the draft.
+ * picked again. The name follows the workflow's description, because the owner can rename the service there. Everything
+ * else is kept as it was, because the review does not add or take away steps or move boxes. The promise is rejected when
+ * the browser will not store the draft.
  */
 export async function saveReviewedDraft(draft: SavedDraft, workflow: Workflow): Promise<void> {
-	await saveDraft({ ...draft, stage: 'Owner review', workflow });
+	await saveDraft({
+		...draft,
+		name: workflow.manifest.description,
+		stage: 'Owner review',
+		workflow
+	});
 }

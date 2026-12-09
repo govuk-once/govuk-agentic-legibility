@@ -53,11 +53,9 @@
 	// is not checked against the schema while it is being edited, because a journey is allowed to be unfinished then.
 	let workingWorkflow = $derived<WorkingWorkflow>(workflow);
 
-	// The version of the example the workflow was started from, which stands in for its live version. The developer
-	// view checks a version typed in the workflow settings against it. A workflow made from scratch has none.
-	const liveVersion = $derived(
-		exampleWorkflow(draft?.startedFrom ?? startedFrom)?.manifest.version
-	);
+	// The manifest of the example the workflow was started from, which stands in for its live version. The developer
+	// view checks a version and id typed in the workflow settings against it. A workflow made from scratch has none.
+	const live = $derived(exampleWorkflow(draft?.startedFrom ?? startedFrom)?.manifest);
 
 	// The id the workflow is saved under, once it has one.
 	let draftId = $derived(draft?.id);
@@ -355,7 +353,7 @@
 			{process}
 			processes={workingWorkflow.processes}
 			manifest={workingWorkflow.manifest}
-			{liveVersion}
+			{live}
 			onChangeManifest={changeManifest}
 			{showErrorStates}
 			{showHints}

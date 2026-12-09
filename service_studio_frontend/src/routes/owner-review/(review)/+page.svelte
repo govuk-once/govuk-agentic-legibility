@@ -41,7 +41,7 @@
 		changes.added + changes.changed + changes.removed + (changes.settingsChanged ? 1 : 0)
 	);
 	const stateCount = $derived(changes.added + changes.changed + changes.unchanged);
-	const version = $derived(publishVersion(data.workflow.manifest, original?.manifest.version));
+	const version = $derived(publishVersion(data.workflow.manifest, original?.manifest));
 
 	const connections = $derived(flexConnections(data.workflow.processes));
 	const allConnected = $derived(connections.connected === connections.total);
@@ -79,7 +79,7 @@
 		firstName: 'owner-first-name',
 		lastName: 'owner-last-name',
 		department: 'owner-department',
-		team: 'owner-team',
+		serviceName: 'service-name',
 		email: 'owner-email',
 		agentNotes: 'agent-notes'
 	};
@@ -338,22 +338,25 @@
 					onsubmit={signOffAndPublish}
 				>
 					<div class="owner-review__panel owner-review__fill">
+						<!-- Shows the name the journey is published with, so it follows a new service name as it is typed. -->
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Journey</h3>
-						<p class="govuk-body govuk-!-margin-bottom-0 secondary-text">
-							{data.workflow.manifest.description}
+						<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
+							{details.serviceName.trim() || data.workflow.manifest.description}
 						</p>
+						{@render textField('serviceName', 'Service name (optional)', 'text', 'off')}
 						<hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
 						<h3 class="govuk-heading-s govuk-!-margin-bottom-1">Owner</h3>
 						<p class="govuk-body govuk-!-margin-bottom-4 secondary-text">
 							Accountable for this journey once it is live.
 						</p>
-						<!-- Two fields to a row, as the details are short and full width fields would look as if they needed more.
-							An email address is often long, such as a team inbox, so it has a row of its own. -->
+						<!-- The names sit two to a row, as they are short and full width fields would look as if they needed more.
+							A department and an email address are often long, so each has a row of its own. -->
 						<div class="owner-review__field-pairs">
 							{@render textField('firstName', 'First name', 'text', 'given-name')}
 							{@render textField('lastName', 'Last name', 'text', 'family-name')}
-							{@render textField('department', 'Department', 'text', 'organization')}
-							{@render textField('team', 'Team', 'text', 'off')}
+							<div class="owner-review__full-row">
+								{@render textField('department', 'Department', 'text', 'organization')}
+							</div>
 							<div class="owner-review__full-row">
 								{@render textField('email', 'Email', 'email', 'email')}
 							</div>
