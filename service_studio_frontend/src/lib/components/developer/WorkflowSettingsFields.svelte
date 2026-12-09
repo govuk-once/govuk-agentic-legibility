@@ -17,19 +17,22 @@
 
 	/*
 		The fields of the settings of the whole workflow: the time limit and tries every API call uses unless it sets
-		its own, and how long one run may last. The form around them reads them with workflowSettingsFrom and checks
-		them with workflowSettingsProblems.
+		its own, how long one run may last, and the version and id it is published with. The form around them reads them
+		with workflowSettingsFrom and checks them with workflowSettingsProblems.
 	*/
 	interface Props {
 		// The settings the form already holds, which fill the fields.
 		saved: WorkflowSettings;
+		// The version and id the workflow is published with when their fields are left empty, named in their hints.
+		automaticVersion: string;
+		automaticIdentifier: string;
 		// The journey, so the line under the run timeout can say whether the run is long enough for its longest wait.
 		process: WorkingProcess;
 		// Finds the problem with a field, after the form was last sent, so it is shown beside the field.
 		problemFor: (field: WorkflowSettingsField) => string | undefined;
 	}
 
-	let { saved, process, problemFor }: Props = $props();
+	let { saved, automaticVersion, automaticIdentifier, process, problemFor }: Props = $props();
 
 	const fieldIds = workflowSettingsFieldIds;
 
@@ -183,6 +186,48 @@
 	</div>
 </div>
 
+<!-- A text field that may be left empty, with the key it is kept under in the manifest after its label, and a hint
+	that says what is published when it is empty. -->
+{#snippet optionalField(field: WorkflowSettingsField, label: string, key: string, hint: string)}
+	{@const problem = problemFor(field)}
+	<div class="govuk-form-group govuk-!-margin-bottom-0" class:govuk-form-group--error={problem}>
+		<label class="govuk-label govuk-label--s" for={fieldIds[field]}>
+			{label}
+			<span class="schema-value secondary-text govuk-!-font-weight-regular govuk-!-margin-left-2">
+				{key}
+			</span>
+		</label>
+		<div class="govuk-hint" id="{fieldIds[field]}-hint">{hint}</div>
+		{@render errorMessage(field)}
+		<input
+			class="govuk-input"
+			class:govuk-input--error={problem}
+			id={fieldIds[field]}
+			name={fieldIds[field]}
+			type="text"
+			spellcheck="false"
+			aria-describedby="{fieldIds[field]}-hint{problem ? ` ${fieldIds[field]}-error` : ''}"
+			value={saved[field]}
+		/>
+	</div>
+{/snippet}
+
+<!-- The version and the id sit side by side, as each is short and they are often changed together. -->
+<div class="edit-card-section workflow-settings-fields__section workflow-settings-fields__pair">
+	{@render optionalField(
+		'version',
+		'Versioning',
+		'version',
+		`Leave empty to publish ${automaticVersion}.`
+	)}
+	{@render optionalField(
+		'identifier',
+		'Identifier',
+		'id',
+		`Leave empty to keep ${automaticIdentifier}.`
+	)}
+</div>
+
 <style>
 	/* Fields that belong together sit side by side, and wrap onto a new line on a narrow screen. */
 	.workflow-settings-fields__row {
@@ -207,6 +252,28 @@
 	.workflow-settings-fields__section {
 		margin-top: 20px;
 		padding-top: 20px;
+	}
+
+	/* Two equal columns, so an error under one field does not move the other. Each column is as tall as the taller
+		one, and its input is pushed to the bottom, so the inputs stay in line when one hint wraps onto more lines. */
+	.workflow-settings-fields__pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 30px;
+	}
+
+	.workflow-settings-fields__pair .govuk-form-group {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.workflow-settings-fields__pair .govuk-input {
+		margin-top: auto;
+	}
+
+	/* An id is one long word with no spaces, so it is allowed to break anywhere rather than run past its column. */
+	.workflow-settings-fields__pair .govuk-hint {
+		overflow-wrap: anywhere;
 	}
 
 	/* .govuk-select has no width of its own and stretches across the column, so it is sized to its longest unit. */

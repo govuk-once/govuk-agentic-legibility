@@ -1,9 +1,9 @@
-import type { Workflow } from '$lib/schema/workflow/workflow';
+import type { Manifest, Workflow } from '$lib/schema/workflow/workflow';
 
 /*
 	The version a workflow is published as. Publishing a workflow that replaces a live one raises the last number of
-	the live version by one, so 0.1.0 is published as 0.1.1. A bigger change may later call for a higher number, but
-	that is not decided here. A workflow with no live version is new, and is published with the version it already has.
+	the live version by one, so 0.1.0 is published as 0.1.1, unless a developer set a higher version in the workflow
+	settings. A workflow with no live version is new, and is published with the version it already has.
 
 	A workflow holds its version in three places: the manifest, the manifest's list of processes, and each process
 	file. They are all set to the same version when the workflow is published, so they never disagree.
@@ -20,17 +20,36 @@ export interface PublishVersion {
  * -beta, belongs to the version before, so it is not carried over.
  */
 export function nextVersion(version: string): string {
-	const [major, minor, patch] = version.split(/[-+]/)[0].split('.').map(Number);
+	const [major, minor, patch] = versionNumbers(version);
 	return `${major}.${minor}.${patch + 1}`;
 }
 
+// The three numbers of a version, without anything after them such as -beta.
+function versionNumbers(version: string): number[] {
+	return version.split(/[-+]/)[0].split('.').map(Number);
+}
+
 /**
- * Works out the version a workflow is published as. The live workflow is the original it was started from, if it
- * has one.
+ * Tells whether a version is higher than another, comparing the three numbers in turn, so 1.0.0 is higher than
+ * 0.9.12.
  */
-export function publishVersion(workflow: Workflow, live: Workflow | undefined): PublishVersion {
-	if (!live) return { version: workflow.manifest.version };
-	return { version: nextVersion(live.manifest.version), replaces: live.manifest.version };
+export function isHigherVersion(version: string, than: string): boolean {
+	const numbers = versionNumbers(version);
+	const others = versionNumbers(than);
+	const differs = numbers.findIndex((number, index) => number !== others[index]);
+	return differs !== -1 && numbers[differs] > others[differs];
+}
+
+/**
+ * Works out the version a workflow is published as. The live manifest is that of the original the workflow was
+ * started from, if it has one. A draft still holds the live version unless a developer set another, so a different
+ * version is the one the developer chose. A developer who gives the workflow another id makes it a different journey,
+ * which replaces nothing and keeps the version it has.
+ */
+export function publishVersion(manifest: Manifest, live?: Manifest): PublishVersion {
+	if (live === undefined || manifest.id !== live.id) return { version: manifest.version };
+	const version = manifest.version === live.version ? nextVersion(live.version) : manifest.version;
+	return { version, replaces: live.version };
 }
 
 /**
