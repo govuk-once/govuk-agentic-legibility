@@ -105,8 +105,8 @@
 		return true;
 	}
 
-	// Whether the last try at publishing failed.
-	let publishFailed = $state(false);
+	// Why the last try at publishing failed, if it did.
+	let publishError = $state<string | undefined>();
 
 	/**
 	 * Signs off and publishes the workflow with the owner details and its new version written in. The draft is only
@@ -115,15 +115,15 @@
 	 */
 	async function signOffAndPublish(event: SubmitEvent) {
 		event.preventDefault();
-		publishFailed = false;
+		publishError = undefined;
 		const workflow = workflowWithDetails();
 		if (!workflow) return;
 
 		const liveWorkflow = asLiveVersion(workflow, version.version);
 		try {
 			await publishWorkflow(liveWorkflow);
-		} catch {
-			publishFailed = true;
+		} catch (error) {
+			publishError = error instanceof Error ? error.message : 'This could not be published.';
 			return;
 		}
 
@@ -418,12 +418,12 @@
 						<button class="govuk-button govuk-!-margin-bottom-0" type="submit" form="owner-review">
 							Sign off and publish
 						</button>
-						{#if publishFailed}
+						{#if publishError}
 							<p
 								class="govuk-error-message govuk-!-font-size-16 govuk-!-margin-bottom-0"
 								role="alert"
 							>
-								This could not be published. Try again.
+								{publishError} Try again.
 							</p>
 						{/if}
 						<SaveDraftButton onSave={saveOwnerReview} />
