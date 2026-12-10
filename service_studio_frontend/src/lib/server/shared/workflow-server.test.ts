@@ -36,7 +36,7 @@ describe('publishWorkflow', () => {
 		expect(uploaded(0).name).toBe('main.json');
 		expect(JSON.parse(await uploaded(0).text())).toEqual(workflow.processes.main);
 		expect(uploaded(2).name).toBe('workflow_manifest.json');
-		expect(JSON.parse(await uploaded(2).text())).toEqual(workflow.manifest);
+		expect(JSON.parse(await uploaded(2).text())).toEqual({ ...workflow.manifest, defaults: {} });
 		// fetch must set the multipart content type itself, with the boundary, so none is given here.
 		expect(fetchFn.mock.calls[0][1]?.headers).toBeUndefined();
 	});
@@ -47,6 +47,19 @@ describe('publishWorkflow', () => {
 
 		expect(result).toEqual({ ok: false, message: 'The workflow server refused the process "main" (500): nope' });
 		expect(fetchFn).toHaveBeenCalledTimes(1);
+	});
+
+	// TEMPORARY: remove with the line in publishWorkflow that empties the defaults.
+	it('sends the manifest with empty defaults while the workflow server cannot take them', async () => {
+		const fetchFn = fakeFetch([]);
+		const withDefaults = {
+			...workflow,
+			manifest: { ...workflow.manifest, defaults: { api_call: { retry: { backoff_coefficient: 2 } } } }
+		} as unknown as Workflow;
+		await publishWorkflow(withDefaults, 'https://wf.test', fetchFn);
+
+		const manifest = (fetchFn.mock.calls[2][1]?.body as FormData).get('file') as File;
+		expect(JSON.parse(await manifest.text()).defaults).toEqual({});
 	});
 
 	it('says when the server cannot be reached', async () => {

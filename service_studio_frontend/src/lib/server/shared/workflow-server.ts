@@ -70,7 +70,10 @@ export async function publishWorkflow(workflow: Workflow, base: string, fetchFn:
 		if (!sent.ok) return sent;
 	}
 
-	const { manifest } = workflow;
+	// TEMPORARY: the workflow server answers 500 to a manifest whose defaults hold retry.backoff_coefficient or
+	// retry.retry_on, though both are in its own schema, so every manifest is sent with empty defaults until it is
+	// fixed. Calls then use the executor's own defaults. Remove this line, and its test, once the server takes them.
+	const manifest = { ...workflow.manifest, defaults: {} };
 	return put(
 		fetchFn,
 		urlOf(base, 'workflows', String(manifest.workflow_id), manifest.version),

@@ -28,16 +28,15 @@ export const timeoutsSchema = z.strictObject({
 	heartbeat: durationSchema.optional()
 });
 
-// How a failed call is tried again. retry_on names the kinds of failure that are worth retrying.
+// How a failed call is tried again. retry_on names the kinds of failure that are worth retrying, such as "5xx",
+// "429", "timeout" or "connection". The executor team gives it as String[1..*], so any names are accepted, but at
+// least one.
 export const retryPolicySchema = z.strictObject({
 	max_attempts: z.number().int().positive().optional(),
 	initial_interval: durationSchema.optional(),
 	backoff_coefficient: z.number().positive().optional(),
 	max_interval: durationSchema.optional(),
-	retry_on: z
-		.array(z.enum(['5xx', '429', 'timeout', 'connection']))
-		.min(1)
-		.optional()
+	retry_on: z.array(z.string().min(1)).min(1).optional()
 });
 
 // Sends the workflow to another state when the call or sub process reports a named error. The name

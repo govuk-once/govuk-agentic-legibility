@@ -20,9 +20,8 @@ import { processSchema } from '$lib/schema/workflow/process';
 	   because the document calls it a namespaced identifier. The document gives no stricter format.
 	3. As with the states, a key is required when every example manifest includes it and the document
 	   gives no default. That makes executor and defaults required, and also search_attributes.
-	4. defaults is keyed by activity type. The document calls the key http_call in section 1.1 and
-	   api_call in section 1.9, so api_call is used, to match the name of the state. notify is not a
-	   state type, so it is accepted and not used until the executor team explains it.
+	4. defaults is a map from an activity type to the defaults for it, Map<String, ActivityDefaults>, as the executor
+	   team gave it, so any key is accepted. Service Studio writes api_call, to match the name of the state.
 	5. workflow_id is a number or text, as the document says, because the two examples differ.
 	6. The document gives the schema value as "Workflow/0.2", and the published schema accepts "Workflow/x.y" with
 	   any two numbers. The older value "sfsm/0.2" is refused. A draft that Service Studio writes uses "Workflow/0.2".
@@ -79,10 +78,7 @@ export const manifestSchema = z.strictObject({
 	metadata: metadataSchema.nullish(),
 	entry: processRefSchema,
 	executor: executorSchema,
-	defaults: z.strictObject({
-		api_call: activityDefaultsSchema.nullish(),
-		notify: activityDefaultsSchema.nullish()
-	}),
+	defaults: z.record(z.string(), activityDefaultsSchema),
 	processes: z.array(processReferenceSchema).min(1, 'List at least one process')
 });
 
@@ -93,5 +89,6 @@ export const workflowSchema = z.strictObject({
 	processes: z.record(processRefSchema, processSchema)
 });
 
+export type ActivityDefaults = z.infer<typeof activityDefaultsSchema>;
 export type Manifest = z.infer<typeof manifestSchema>;
 export type Workflow = z.infer<typeof workflowSchema>;
