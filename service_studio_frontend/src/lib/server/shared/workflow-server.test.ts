@@ -26,7 +26,19 @@ describe('publishWorkflow', () => {
 			['https://wf.test/api/v1/processes/sub%20process/1.0.0', 'PUT'],
 			['https://wf.test/api/v1/workflows/dwp.ma1/1.2.0', 'PUT']
 		]);
-		expect(JSON.parse(fetchFn.mock.calls[2][1]?.body as string)).toEqual(workflow.manifest);
+	});
+
+	it('sends each file as a multipart upload in the part called file', async () => {
+		const fetchFn = fakeFetch([]);
+		await publishWorkflow(workflow, 'https://wf.test', fetchFn);
+
+		const uploaded = (call: number) => (fetchFn.mock.calls[call][1]?.body as FormData).get('file') as File;
+		expect(uploaded(0).name).toBe('main.json');
+		expect(JSON.parse(await uploaded(0).text())).toEqual(workflow.processes.main);
+		expect(uploaded(2).name).toBe('workflow_manifest.json');
+		expect(JSON.parse(await uploaded(2).text())).toEqual(workflow.manifest);
+		// fetch must set the multipart content type itself, with the boundary, so none is given here.
+		expect(fetchFn.mock.calls[0][1]?.headers).toBeUndefined();
 	});
 
 	it('stops at the first refusal and does not send the manifest', async () => {

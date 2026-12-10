@@ -39,7 +39,7 @@ Both variables are read when the server starts.
 
 When hosted on Fargate there is no key: the task's IAM role is allowed to call the model.
 
-`WORKFLOW_SERVER_URL` is read when the app runs, not when it is built, so the app starts without it. It is the base address of the workflow server, and Publish needs it: the owner review page posts the form to this app's `/api/publish`, which sends each process to `PUT /api/v1/processes/{process_id}/{version}` and then the manifest to `PUT /api/v1/workflows/{workflow_id}/{version}`. The address stays on the server and is never sent to the browser. Put the real address in `.env`, which git ignores, and never in `.env.example`.
+`WORKFLOW_SERVER_URL` is read when the app runs, not when it is built, so the app starts without it. It is the base address of the workflow server, and Publish needs it: the owner review page posts the form to this app's `/api/publish`, which sends each process to `PUT /api/v1/processes/{process_id}/{version}` and then the manifest to `PUT /api/v1/workflows/{workflow_id}/{version}`, each as a multipart file upload in a part called `file`. The address stays on the server and is never sent to the browser. Put the real address in `.env`, which git ignores, and never in `.env.example`.
 
 ## Run
 

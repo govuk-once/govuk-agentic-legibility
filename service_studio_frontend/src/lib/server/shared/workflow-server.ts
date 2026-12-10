@@ -4,8 +4,12 @@ import type { Workflow } from '$lib/schema/workflow/workflow';
 	Sends a workflow to the workflow server, so it is live. The server keeps each process and the manifest apart, each
 	under its id and version:
 
-	  PUT {base}/api/v1/processes/{process_id}/{version}   the body is the process file
-	  PUT {base}/api/v1/workflows/{workflow_id}/{version}  the body is the manifest
+	  PUT {base}/api/v1/processes/{process_id}/{version}   the process file
+	  PUT {base}/api/v1/workflows/{workflow_id}/{version}  the manifest
+
+	The server takes each one as an uploaded file, so the JSON is sent as multipart form data in a part called file,
+	named as in an example folder: {process_id}.json or workflow_manifest.json. A plain JSON body is refused with a
+	422 that says the file field is missing.
 
 	Every process is sent before the manifest, so the server never holds a manifest that lists a process it does not
 	have. Sending stops at the first refusal, and the processes already sent are left there: sending the same version
@@ -22,15 +26,21 @@ function urlOf(base: string, ...parts: string[]): string {
 	return `${base.replace(/\/+$/, '')}/api/v1/${parts.map(encodeURIComponent).join('/')}`;
 }
 
-// Sends one file, and says what went wrong when the server refuses it or cannot be reached.
-async function put(fetchFn: typeof fetch, url: string, body: unknown, what: string): Promise<PublishResult> {
+// Sends one file as an upload in the part called file, and says what went wrong when the server refuses it or cannot
+// be reached. No content type is set, so fetch sets multipart/form-data with its boundary.
+async function put(
+	fetchFn: typeof fetch,
+	url: string,
+	content: unknown,
+	fileName: string,
+	what: string
+): Promise<PublishResult> {
+	const body = new FormData();
+	body.append('file', new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }), fileName);
+
 	let response: Response;
 	try {
-		response = await fetchFn(url, {
-			method: 'PUT',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(body)
-		});
+		response = await fetchFn(url, { method: 'PUT', body });
 	} catch {
 		return { ok: false, message: `The workflow server could not be reached while sending ${what}` };
 	}
@@ -54,11 +64,18 @@ export async function publishWorkflow(workflow: Workflow, base: string, fetchFn:
 			fetchFn,
 			urlOf(base, 'processes', process.process_id, process.version),
 			process,
+			`${process.process_id}.json`,
 			`the process "${process.process_id}"`
 		);
 		if (!sent.ok) return sent;
 	}
 
 	const { manifest } = workflow;
-	return put(fetchFn, urlOf(base, 'workflows', String(manifest.workflow_id), manifest.version), manifest, 'the workflow manifest');
+	return put(
+		fetchFn,
+		urlOf(base, 'workflows', String(manifest.workflow_id), manifest.version),
+		manifest,
+		'workflow_manifest.json',
+		'the workflow manifest'
+	);
 }
